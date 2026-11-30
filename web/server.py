@@ -33,12 +33,21 @@ STATIC = os.path.join(ROOT, "web", "static")
 RESULTS = os.path.join(ROOT, "results")
 os.makedirs(RESULTS, exist_ok=True)
 
+
+class NoCacheStaticFiles(StaticFiles):
+    """Serve the active frontend files after every refresh, avoiding stale JS in browsers."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        return response
+
 cfg = load_config(os.environ.get("SIM_CONFIG"))
 WEB_STEP = float(os.environ.get("WEB_STEP", "0.5"))     # s, jemnejsi krok kvoli plynulosti
 VTYPE = {"osobne": 0, "nakladne": 1, "autobus": 2}
 
 app = FastAPI(title="Simulácia križovatky")
-app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.mount("/static", NoCacheStaticFiles(directory=STATIC), name="static")
 app.mount("/results", StaticFiles(directory=RESULTS), name="results")
 
 _geometry = None
@@ -56,7 +65,9 @@ def geometry():
 
 @app.get("/")
 def index():
-    return FileResponse(os.path.join(STATIC, "index.html"))
+    response = FileResponse(os.path.join(STATIC, "index.html"))
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response
 
 
 @app.get("/api/network")
@@ -138,7 +149,9 @@ class Runner:
 @app.websocket("/ws")
 async def ws(websocket: WebSocket):
     await websocket.accept()
+    print(f"TraCI WebSocket pripojenie z {websocket.client.host if websocket.client else 'unknown'}")
     if busy.locked():
+        print("TraCI WebSocket odmietnutý: simulácia už beží v inom okne")
         await websocket.send_json({"type": "error", "msg": "Simulácia už beží v inom okne prehliadača."})
         await websocket.close()
         return
@@ -156,6 +169,7 @@ async def ws(websocket: WebSocket):
     r = Runner()
     async with busy:
         try:
+            await websocket.send_json({"type": "connected"})
             last = time.perf_counter()
             debt = 0.0
             while True:
@@ -216,6 +230,7 @@ async def ws(websocket: WebSocket):
         finally:
             reader_task.cancel()
             await loop.run_in_executor(executor, r.stop)
+            print("TraCI WebSocket odpojený")
 
 
 if __name__ == "__main__":

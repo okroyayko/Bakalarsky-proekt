@@ -118,6 +118,9 @@ nav .tab.active { color: #fff; border-bottom-color: #60a5fa; }
 .road-editor label { font-size:12px; display:flex; flex-direction:column; gap:3px; }
 .road-editor select,.road-editor button { padding:6px; border:1px solid #cfd4da; border-radius:6px; background:#f8fafc; }
 .road-editor small { color:#64748b; line-height:1.4; }
+#editStatus { max-height: 100px; overflow:auto; overflow-wrap:anywhere; }
+#editExit { background:#dcfce7; border-color:#86efac; font-weight:600; }
+#editClear { border-color:#fca5a5; color:#991b1b; }
 .edit-toggle { position:absolute; z-index:4; left:12px; top:54px; padding:8px 11px; border:0; border-radius:8px; color:white; background:#2563eb; cursor:pointer; }
 .road-editor.open + .edit-toggle { left:238px; }
 .results table { border-collapse: collapse; font-size: 13px; background: #fff; }
