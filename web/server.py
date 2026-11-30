@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import uvicorn  # noqa: E402
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect  # noqa: E402
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
@@ -31,6 +31,7 @@ from sim.simulation import Simulation, get_intersection  # noqa: E402
 from sim.sumo_api import tc  # noqa: E402
 from web.geometry import network_geometry  # noqa: E402
 from web.editor_network import build_editor_network  # noqa: E402
+from roads.input import create_editor, dispatch as dispatch_road_editor  # noqa: E402
 
 STATIC = os.path.join(ROOT, "web", "static")
 RESULTS = os.path.join(ROOT, "results")
@@ -80,6 +81,20 @@ def index():
 @app.get("/api/network")
 def api_network():
     return JSONResponse(geometry())
+
+
+@app.get("/api/roads/editor")
+def api_road_editor():
+    editor = create_editor(path(cfg["network"]["net_file"]))
+    return {"state": editor.to_dict(), "items": [], "preview": None}
+
+
+@app.post("/api/roads/editor/event")
+def api_road_editor_event(payload: dict):
+    try:
+        return dispatch_road_editor(payload.get("state", {}), payload.get("action", {}))
+    except (KeyError, TypeError, ValueError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @app.get("/api/config")

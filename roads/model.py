@@ -1,0 +1,177 @@
+"""Graphics-independent graph model for editable roads."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+Point = tuple[float, float]
+
+
+@dataclass
+class Lane:
+    id: str
+    offset: float
+    width: float = 3.2
+    direction: str = "forward"
+    kind: str = "car"
+    speed_limit: float = 13.89
+    allowed_vehicles: tuple[str, ...] = ("passenger", "bus", "truck")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"id": self.id, "offset": self.offset, "width": self.width,
+                "direction": self.direction, "kind": self.kind,
+                "speed_limit": self.speed_limit, "allowed_vehicles": list(self.allowed_vehicles)}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Lane:
+        return cls(id=str(data["id"]), offset=float(data["offset"]),
+                   width=float(data.get("width", 3.2)), direction=str(data.get("direction", "forward")),
+                   kind=str(data.get("kind", "car")), speed_limit=float(data.get("speed_limit", 13.89)),
+                   allowed_vehicles=tuple(data.get("allowed_vehicles", ("passenger", "bus", "truck"))))
+
+
+@dataclass
+class RoadType:
+    id: str
+    name: str
+    lanes: list[Lane]
+    sidewalk_width: float = 2.5
+
+    @classmethod
+    def standard(cls, lane_count: int = 1, direction: str = "both", *,
+                 lane_width: float = 3.2, sidewalk_width: float = 2.5) -> RoadType:
+        lane_count = max(1, int(lane_count))
+        directions = ("forward", "backward") if direction == "both" else (direction,)
+        lanes: list[Lane] = []
+        for flow in directions:
+            sign = 1 if flow == "forward" else -1
+            for index in range(lane_count):
+                lanes.append(Lane(f"{flow}-{index}", sign * (index + 0.5) * lane_width,
+                                  lane_width, flow))
+        return cls(f"road-{lane_count}-{direction}", f"{lane_count} lane {direction}", lanes,
+                   sidewalk_width)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"id": self.id, "name": self.name, "lanes": [lane.to_dict() for lane in self.lanes],
+                "sidewalk_width": self.sidewalk_width}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> RoadType:
+        return cls(str(data["id"]), str(data["name"]),
+                   [Lane.from_dict(lane) for lane in data.get("lanes", [])],
+                   float(data.get("sidewalk_width", 2.5)))
+
+
+@dataclass
+class Node:
+    id: str
+    x: float
+    y: float
+    elevation: float = 0.0
+    segment_ids: set[str] = field(default_factory=set)
+    flags: set[str] = field(default_factory=set)
+
+    @property
+    def point(self) -> Point:
+        return self.x, self.y
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"id": self.id, "x": self.x, "y": self.y, "elevation": self.elevation,
+                "segment_ids": sorted(self.segment_ids), "flags": sorted(self.flags)}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Node:
+        return cls(str(data["id"]), float(data["x"]), float(data["y"]),
+                   float(data.get("elevation", 0.0)), set(data.get("segment_ids", [])),
+                   set(data.get("flags", [])))
+
+
+@dataclass
+class Segment:
+    id: str
+    start_node: str
+    end_node: str
+    start_direction: Point
+    end_direction: Point
+    road_type: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"id": self.id, "start_node": self.start_node, "end_node": self.end_node,
+                "start_direction": list(self.start_direction), "end_direction": list(self.end_direction),
+                "road_type": self.road_type}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Segment:
+        return cls(str(data["id"]), str(data["start_node"]), str(data["end_node"]),
+                   tuple(map(float, data["start_direction"])), tuple(map(float, data["end_direction"])),
+                   str(data["road_type"]))
+
+
+@dataclass
+class Network:
+    nodes: dict[str, Node] = field(default_factory=dict)
+    segments: dict[str, Segment] = field(default_factory=dict)
+    road_types: dict[str, RoadType] = field(default_factory=dict)
+    next_node_id: int = 1
+    next_segment_id: int = 1
+
+    def add_node(self, point: Point, elevation: float = 0.0, *, node_id: str | None = None) -> Node:
+        node_id = node_id or f"n{self.next_node_id}"
+        if node_id in self.nodes:
+            raise ValueError(f"Node already exists: {node_id}")
+        self.next_node_id += 1
+        node = Node(node_id, float(point[0]), float(point[1]), float(elevation))
+        self.nodes[node.id] = node
+        return node
+
+    def add_segment(self, start_node: str, end_node: str, start_direction: Point,
+                    end_direction: Point, road_type: str, *, segment_id: str | None = None) -> Segment:
+        if start_node not in self.nodes or end_node not in self.nodes:
+            raise ValueError("Both segment endpoints must exist")
+        if road_type not in self.road_types:
+            raise ValueError(f"Unknown road type: {road_type}")
+        if start_node == end_node:
+            raise ValueError("A segment cannot loop back to the same node")
+        segment_id = segment_id or f"s{self.next_segment_id}"
+        if segment_id in self.segments:
+            raise ValueError(f"Segment already exists: {segment_id}")
+        self.next_segment_id += 1
+        segment = Segment(segment_id, start_node, end_node, tuple(start_direction), tuple(end_direction), road_type)
+        self.segments[segment.id] = segment
+        self.nodes[start_node].segment_ids.add(segment.id)
+        self.nodes[end_node].segment_ids.add(segment.id)
+        return segment
+
+    def remove_segment(self, segment_id: str) -> Segment:
+        segment = self.segments.pop(segment_id)
+        self.nodes[segment.start_node].segment_ids.discard(segment_id)
+        self.nodes[segment.end_node].segment_ids.discard(segment_id)
+        return segment
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"nodes": [node.to_dict() for node in self.nodes.values()],
+                "segments": [segment.to_dict() for segment in self.segments.values()],
+                "road_types": [road_type.to_dict() for road_type in self.road_types.values()],
+                "next_node_id": self.next_node_id, "next_segment_id": self.next_segment_id}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Network:
+        network = cls(
+            nodes={node.id: node for node in (Node.from_dict(item) for item in data.get("nodes", []))},
+            segments={},
+            road_types={road_type.id: road_type for road_type in
+                        (RoadType.from_dict(item) for item in data.get("road_types", []))},
+            next_node_id=int(data.get("next_node_id", 1)),
+            next_segment_id=int(data.get("next_segment_id", 1)),
+        )
+        for raw in data.get("segments", []):
+            segment = Segment.from_dict(raw)
+            network.segments[segment.id] = segment
+            network.nodes[segment.start_node].segment_ids.add(segment.id)
+            network.nodes[segment.end_node].segment_ids.add(segment.id)
+        return network
+
+    def replace_with(self, other: Network) -> None:
+        restored = self.from_dict(other.to_dict())
+        self.nodes, self.segments, self.road_types = restored.nodes, restored.segments, restored.road_types
+        self.next_node_id, self.next_segment_id = restored.next_node_id, restored.next_segment_id
