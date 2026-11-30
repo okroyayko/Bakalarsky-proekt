@@ -1,0 +1,56 @@
+# Hlavna konfiguracia projektu. Cesty su relativne k priecinku projektu.
+
+network:
+  net_file: network/synthetic/krizovatka.net.xml
+  additional:
+    - network/vtypes.add.xml
+    - network/synthetic/detektory.add.xml
+  tls_id: null            # null = automaticky vyber hlavneho semafora
+
+simulation:
+  step_length: 1.0        # s
+  warmup: 300             # s, zahriatie - nemeria sa
+  duration: 3600          # s, meracie obdobie
+  drain_max: 900          # s, po skonceni generovania dobehnu vozidla v sieti
+  teleport: -1            # -1 = vypnute teleportovanie zaseknutych vozidiel
+
+demand:
+  counts_file: data/intenzity.csv
+  hour: 10                # zakladna hodina z dat (= uroven 1.0)
+  ped_offset: 40          # m, chodci vznikaju 40 m od krizovatky
+  levels:                 # nasobok intenzity zakladnej hodiny
+    nizka: 0.5
+    stredna: 1.0
+    vysoka: 1.5
+    extremna: 2.0
+
+controllers:
+  common:
+    yellow: 3.0
+    all_red: 1.0
+    min_green: 7.0
+    ped_speed: 1.2        # m/s, navrhova rychlost chodca pre vypocet vypratavacieho casu
+    ped_min_walk: 5.0     # s, minimalny cas zeleneho pre chodcov
+    saturation_flow: 1800 # voz/h/pruh
+    startup_lost: 2.0     # s
+    pcu:                  # prepocet na jednotkove vozidla (pre Webstera)
+      rovno: 1.0
+      vpravo: 1.2         # spomalenie + chodci na priechode
+      vlavo: 2.5          # vlavo bez sipky (caka na medzeru v protismere)
+      vlavo_chranene: 1.4
+      tazke: 2.0          # nakladne auto / autobus
+  fixed:
+    cycle_min: 40
+    cycle_max: 120
+    design_level: null    # null = plan sa ratal pre aktualnu uroven; inak napr. stredna
+  actuated:
+    max_green: 45.0
+    gap: 3.0              # s, max. medzera medzi vozidlami na slucke E1
+  adaptive:
+    max_green: 60.0
+    headway: 2.0          # s/voz, saturacny odstup pri rozjazde kolony
+    gap: 3.0
+    w_ped: 1.5            # vaha cakajuceho chodca (v ekvivalentoch vozidiel)
+    w_wait: 0.05          # vaha casu cakania faz (voz/s) - ochrana proti vyhladovaniu
+    max_red: 90.0         # s, faza s dopytom nesmie cakat dlhsie
+    hysteresis: 1.3       # konkurencna faza musi mat aspon 1.3x vyssie skore

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulácia križovatky – riadenie semaforov</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%225%22 y=%221%22 width=%226%22 height=%2214%22 rx=%222%22 fill=%22%23333%22/%3E%3Ccircle cx=%228%22 cy=%224%22 r=%221.5%22 fill=%22%23e33%22/%3E%3Ccircle cx=%228%22 cy=%228%22 r=%221.5%22 fill=%22%23fc0%22/%3E%3Ccircle cx=%228%22 cy=%2212%22 r=%221.5%22 fill=%22%232c2%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1>Simulácia križovatky</h1>
+    <span class="sub">SUMO + TraCI · riadenie svetelnej signalizácie</span>
+  </div>
+  <nav>
+    <button class="tab active" data-tab="live">Živá simulácia</button>
+    <button class="tab" data-tab="results">Výsledky experimentov</button>
+  </nav>
+</header>
+
+<main id="tab-live" class="tabpage active">
+  <section class="map-wrap">
+    <canvas id="map"></canvas>
+    <div class="map-overlay">
+      <div id="clock">0:00</div>
+      <div id="conn" class="badge">odpojené</div>
+    </div>
+    <div class="legend">
+      <span><i class="sw car"></i>osobné</span>
+      <span><i class="sw truck"></i>nákladné</span>
+      <span><i class="sw bus"></i>autobus</span>
+      <span><i class="sw wait"></i>stojí</span>
+      <span><i class="dot ped"></i>chodec</span>
+      <span class="hint">koliesko = zoom, ťahanie = posun, dvojklik = reset</span>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="card">
+      <h2>Nastavenia</h2>
+      <label class="field">Algoritmus riadenia
+        <select id="controller"></select>
+      </label>
+      <div class="field">
+        <div class="row"><span>Intenzita vozidiel</span><b id="vehVal">1.0×</b></div>
+        <input type="range" id="vehLevel" min="0.1" max="2.5" step="0.05" value="1">
+        <div class="presets" id="presets"></div>
+      </div>
+      <div class="field">
+        <div class="row"><span>Intenzita chodcov</span><b id="pedVal">1.0×</b></div>
+        <input type="range" id="pedLevel" min="0" max="3" step="0.1" value="1">
+      </div>
+      <div class="field">
+        <div class="row"><span>Rýchlosť simulácie</span></div>
+        <div class="seg" id="speed">
+          <button data-v="1">1×</button><button data-v="2">2×</button><button data-v="5" class="on">5×</button><button data-v="10">10×</button><button data-v="30">30×</button>
+        </div>
+      </div>
+      <div class="buttons">
+        <button id="btnStart" class="primary">▶ Štart</button>
+        <button id="btnPause">❚❚ Pauza</button>
+        <button id="btnReset">↺ Reštart</button>
+      </div>
+      <div class="muted small">Zmena algoritmu sa prejaví po reštarte, intenzita sa mení okamžite.</div>
+    </div>
+
+    <div class="card">
+      <h2>Semafor</h2>
+      <div id="ctrlName" class="muted"></div>
+      <ol id="stages" class="stages"></ol>
+      <div class="row small"><span>Čas vo fáze</span><b id="phaseTime">–</b></div>
+      <div class="row small" id="planRow"><span>Plán</span><b id="plan">–</b></div>
+    </div>
+
+    <div class="card">
+      <h2>Metriky</h2>
+      <div class="metrics">
+        <div class="m"><span>Priem. čakanie vozidiel</span><b id="mWait">–</b><small id="mWaitRecent"></small></div>
+        <div class="m"><span>Priem. čakanie chodcov</span><b id="mPedWait">–</b></div>
+        <div class="m"><span>Priepustnosť</span><b id="mThr">–</b><small id="mPassed"></small></div>
+        <div class="m"><span>Max. kolóna</span><b id="mMaxQ">–</b><small id="mMaxQm"></small></div>
+        <div class="m"><span>Vozidlá v sieti</span><b id="mIn">–</b><small id="mPend"></small></div>
+        <div class="m"><span>Chodci</span><b id="mPed">–</b></div>
+      </div>
+      <h3>Aktuálna kolóna podľa ramena</h3>
+      <div id="queues" class="queues"></div>
+      <h3>Priebeh (posledných 10 min)</h3>
+      <canvas id="chart" height="120"></canvas>
+      <div class="chart-legend"><span class="l1"></span>kolóna spolu (voz) <span class="l2"></span>priem. čakanie (s)</div>
+    </div>
+  </aside>
+</main>
+
+<main id="tab-results" class="tabpage">
+  <div class="results">
+    <h2>Porovnanie algoritmov</h2>
+    <p class="muted">Výsledky z <code>experiments/run_experiments.py</code> (priemer ± smerodajná odchýlka cez seedy).</p>
+    <div id="resultsTable"></div>
+    <div id="resultsImages" class="imgs"></div>
+  </div>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

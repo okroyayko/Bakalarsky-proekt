@@ -1,0 +1,224 @@
+"""
+Webovy server pre interaktivnu vizualizaciu.
+
+  python web/server.py            -> http://localhost:8000
+
+Simulacia bezi na serveri (SUMO + TraCI), prehliadac dostava cez WebSocket
+polohy vozidiel a chodcov, stav semafora a metriky (cca 10x za sekundu)
+a posiela spat prikazy (start, pauza, uroven dopravy, rychlost, ...).
+"""
+import asyncio
+import csv
+import json
+import os
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import uvicorn  # noqa: E402
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+from sim.config import load_config, path  # noqa: E402
+from sim.controllers import CONTROLLERS  # noqa: E402
+from sim.simulation import Simulation, get_intersection  # noqa: E402
+from sim.sumo_api import tc  # noqa: E402
+from web.geometry import network_geometry  # noqa: E402
+
+STATIC = os.path.join(ROOT, "web", "static")
+RESULTS = os.path.join(ROOT, "results")
+os.makedirs(RESULTS, exist_ok=True)
+
+cfg = load_config(os.environ.get("SIM_CONFIG"))
+WEB_STEP = float(os.environ.get("WEB_STEP", "0.5"))     # s, jemnejsi krok kvoli plynulosti
+VTYPE = {"osobne": 0, "nakladne": 1, "autobus": 2}
+
+app = FastAPI(title="Simulácia križovatky")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app.mount("/results", StaticFiles(directory=RESULTS), name="results")
+
+_geometry = None
+executor = ThreadPoolExecutor(max_workers=1)    # SUMO volame vzdy z jedneho vlakna
+busy = asyncio.Lock()                           # naraz bezi len jedna simulacia
+
+
+def geometry():
+    global _geometry
+    if _geometry is None:
+        inter = get_intersection(path(cfg["network"]["net_file"]), cfg["network"].get("tls_id"))
+        _geometry = network_geometry(inter)
+    return _geometry
+
+
+@app.get("/")
+def index():
+    return FileResponse(os.path.join(STATIC, "index.html"))
+
+
+@app.get("/api/network")
+def api_network():
+    return JSONResponse(geometry())
+
+
+@app.get("/api/config")
+def api_config():
+    return {
+        "levels": cfg["demand"]["levels"],
+        "controllers": {k: c.label for k, c in CONTROLLERS.items()},
+        "step": WEB_STEP,
+    }
+
+
+@app.get("/api/results")
+def api_results():
+    f = os.path.join(RESULTS, "summary.csv")
+    if not os.path.exists(f):
+        return {"rows": [], "images": []}
+    with open(f, encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    images = sorted(x for x in os.listdir(RESULTS) if x.endswith(".png"))
+    return {"rows": rows, "images": images}
+
+
+class Runner:
+    """jedna bezaca simulacia pre jedno WebSocket spojenie"""
+
+    def __init__(self):
+        self.sim = None
+        self.running = False
+        self.speed = 1.0
+        self.controller = "adaptive"
+        self.level = 1.0
+        self.ped_level = 1.0
+        self.seed = 1
+        self.recent = []
+
+    def start(self):
+        self.stop()
+        self.sim = Simulation(cfg, self.controller, level=self.level, ped_level=self.ped_level,
+                              seed=self.seed, warmup=0, step_length=WEB_STEP, endless=True)
+        self.sim.start()
+
+    def stop(self):
+        if self.sim is not None:
+            self.sim.close()
+            self.sim = None
+
+    def advance(self, n):
+        for _ in range(n):
+            self.sim.step()
+
+    def frame(self):
+        s = self.sim
+        vehicles = []
+        for vid, d in s.veh.items():
+            x, y = d[tc.VAR_POSITION]
+            vehicles.append([vid, round(x, 2), round(y, 2), round(d[tc.VAR_ANGLE], 1),
+                             VTYPE.get(d[tc.VAR_TYPE], 0), 1 if d[tc.VAR_SPEED] < 0.1 else 0])
+        persons = []
+        for pid, d in s.per.items():
+            x, y = d[tc.VAR_POSITION]
+            persons.append([pid, round(x, 2), round(y, 2), 1 if d[tc.VAR_SPEED] < 0.1 else 0])
+        m = s.metrics.live()
+        done = s.metrics.done_veh[-100:]
+        m["avg_wait_recent"] = round(sum(w for _, w in done) / len(done), 1) if done else 0.0
+        m["in_network"] = len(vehicles)
+        m["persons"] = len(persons)
+        m["pending"] = s.metrics.pending_now if hasattr(s.metrics, "pending_now") else 0
+        return {"type": "frame", "t": s.t, "vehicles": vehicles, "persons": persons,
+                "tls": s.controller.state, "ctrl": s.controller.info(), "metrics": m,
+                "series": s.metrics.series[-60:],
+                "levels": {"veh": s.demand.veh_level, "ped": s.demand.ped_level}}
+
+
+@app.websocket("/ws")
+async def ws(websocket: WebSocket):
+    await websocket.accept()
+    if busy.locked():
+        await websocket.send_json({"type": "error", "msg": "Simulácia už beží v inom okne prehliadača."})
+        await websocket.close()
+        return
+    loop = asyncio.get_running_loop()
+    cmds = asyncio.Queue()
+
+    async def reader():
+        try:
+            while True:
+                cmds.put_nowait(json.loads(await websocket.receive_text()))
+        except (WebSocketDisconnect, RuntimeError):
+            cmds.put_nowait({"cmd": "_closed"})
+
+    reader_task = asyncio.create_task(reader())
+    r = Runner()
+    async with busy:
+        try:
+            last = time.perf_counter()
+            debt = 0.0
+            while True:
+                # --- prikazy z prehliadaca
+                closed = False
+                while not cmds.empty():
+                    msg = cmds.get_nowait()
+                    cmd = msg.get("cmd")
+                    if cmd == "_closed":
+                        closed = True
+                    elif cmd == "start":
+                        r.controller = msg.get("controller", r.controller)
+                        r.level = float(msg.get("level", r.level))
+                        r.ped_level = float(msg.get("ped_level", r.ped_level))
+                        r.seed = int(msg.get("seed", r.seed))
+                        await loop.run_in_executor(executor, r.start)
+                        c = r.sim.controller
+                        await websocket.send_json({
+                            "type": "started", "controller": r.controller,
+                            "stages": [{"label": st.label, "state": st.state} for st in c.stages],
+                            "plan": c.info().get("plan")})
+                        await websocket.send_json(await loop.run_in_executor(executor, r.frame))
+                        r.running = True
+                        debt = 0.0
+                    elif cmd == "pause":
+                        r.running = False
+                    elif cmd == "resume":
+                        r.running = r.sim is not None
+                    elif cmd == "stop":
+                        r.running = False
+                        await loop.run_in_executor(executor, r.stop)
+                    elif cmd == "speed":
+                        r.speed = float(msg["value"])
+                    elif cmd == "level":
+                        if msg.get("veh") is not None:
+                            r.level = float(msg["veh"])
+                        if msg.get("ped") is not None:
+                            r.ped_level = float(msg["ped"])
+                        if r.sim:
+                            r.sim.demand.set_level(veh_level=msg.get("veh"), ped_level=msg.get("ped"))
+                if closed:
+                    break
+
+                # --- simulacia bezi v realnom case * rychlost
+                now = time.perf_counter()
+                if r.running and r.sim is not None:
+                    debt += (now - last) * r.speed
+                    n = min(int(debt / WEB_STEP), 200)
+                    if n > 0:
+                        debt -= n * WEB_STEP
+                        await loop.run_in_executor(executor, r.advance, n)
+                        await websocket.send_json(await loop.run_in_executor(executor, r.frame))
+                    debt = min(debt, 4 * WEB_STEP)      # ked server nestiha, nedobiehame
+                last = now
+                await asyncio.sleep(0.05)
+        except (WebSocketDisconnect, RuntimeError):
+            pass
+        finally:
+            reader_task.cancel()
+            await loop.run_in_executor(executor, r.stop)
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "8000"))
+    print(f"Otvor v prehliadaci: http://localhost:{port}")
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

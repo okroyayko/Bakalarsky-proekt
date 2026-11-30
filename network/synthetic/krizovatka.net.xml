@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-11-28T18:22:05.131053+01:00 by Eclipse SUMO netconvert 1.28.0
+<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+
+    <input>
+        <node-files value="C:\Users\zorya\PycharmProjects\krizovatka-sim\network\synthetic\krizovatka.nod.xml"/>
+        <edge-files value="C:\Users\zorya\PycharmProjects\krizovatka-sim\network\synthetic\krizovatka.edg.xml"/>
+        <connection-files value="C:\Users\zorya\PycharmProjects\krizovatka-sim\network\synthetic\krizovatka.con.xml"/>
+    </input>
+
+    <output>
+        <output-file value="C:\Users\zorya\PycharmProjects\krizovatka-sim\network\synthetic\krizovatka.net.xml"/>
+    </output>
+
+    <tls_building>
+        <tls.yellow.time value="3"/>
+        <tls.default-type value="static"/>
+    </tls_building>
+
+    <junctions>
+        <no-turnarounds value="true"/>
+        <junctions.corner-detail value="5"/>
+    </junctions>
+
+    <pedestrian>
+        <crossings.guess value="true"/>
+        <walkingareas value="true"/>
+    </pedestrian>
+
+</netconvertConfiguration>
+-->
+
+<net version="1.20" junctionCornerDetail="5" walkingareas="true" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="300.00,250.00" convBoundary="0.00,0.00,600.00,500.00" origBoundary="-300.00,-250.00,300.00,250.00" projParameter="!"/>
+
+    <edge id=":C_0" function="internal">
+        <lane id=":C_0_0" index="0" disallow="pedestrian" speed="7.33" length="7.08" shape="298.40,263.60 298.05,259.75 297.00,257.00 296.80,256.81"/>
+    </edge>
+    <edge id=":C_1" function="internal">
+        <lane id=":C_1_0" index="0" disallow="pedestrian" speed="11.11" length="27.20" shape="298.40,263.60 298.40,236.40"/>
+    </edge>
+    <edge id=":C_2" function="internal">
+        <lane id=":C_2_0" index="0" disallow="pedestrian" speed="9.71" length="8.47" shape="298.40,263.60 299.16,257.86 300.00,255.31"/>
+    </edge>
+    <edge id=":C_14" function="internal">
+        <lane id=":C_14_0" index="0" disallow="pedestrian" speed="7.33" length="4.64" shape="296.80,256.81 295.25,255.35 292.80,254.80"/>
+    </edge>
+    <edge id=":C_15" function="internal">
+        <lane id=":C_15_0" index="0" disallow="pedestrian" speed="9.71" length="12.92" shape="300.00,255.31 301.15,251.85 303.97,247.12 307.20,245.20"/>
+    </edge>
+    <edge id=":C_3" function="internal">
+        <lane id=":C_3_0" index="0" disallow="pedestrian" speed="6.51" length="4.75" shape="307.20,258.00 304.75,258.35 303.00,259.40 302.88,259.60"/>
+    </edge>
+    <edge id=":C_4" function="internal">
+        <lane id=":C_4_0" index="0" disallow="pedestrian" speed="13.89" length="14.86" shape="307.20,258.00 302.88,257.50 300.00,256.40 297.12,255.30 292.80,254.80"/>
+        <lane id=":C_4_1" index="1" disallow="pedestrian" speed="13.89" length="14.86" shape="307.20,254.80 302.88,254.30 300.00,253.20 297.12,252.10 292.80,251.60"/>
+    </edge>
+    <edge id=":C_6" function="internal">
+        <lane id=":C_6_0" index="0" disallow="pedestrian" speed="9.32" length="3.97" shape="307.20,251.60 303.35,250.65"/>
+    </edge>
+    <edge id=":C_16" function="internal">
+        <lane id=":C_16_0" index="0" disallow="pedestrian" speed="6.51" length="4.28" shape="302.88,259.60 301.95,261.15 301.60,263.60"/>
+    </edge>
+    <edge id=":C_17" function="internal">
+        <lane id=":C_17_0" index="0" disallow="pedestrian" speed="9.32" length="15.66" shape="303.35,250.65 300.60,247.80 298.95,243.05 298.40,236.40"/>
+    </edge>
+    <edge id=":C_7" function="internal">
+        <lane id=":C_7_0" index="0" disallow="pedestrian" speed="7.33" length="7.08" shape="301.60,236.40 301.95,240.25 303.00,243.00 303.20,243.19"/>
+    </edge>
+    <edge id=":C_8" function="internal">
+        <lane id=":C_8_0" index="0" disallow="pedestrian" speed="11.11" length="27.20" shape="301.60,236.40 301.60,263.60"/>
+    </edge>
+    <edge id=":C_9" function="internal">
+        <lane id=":C_9_0" index="0" disallow="pedestrian" speed="9.71" length="8.47" shape="301.60,236.40 300.84,242.14 300.00,244.69"/>
+    </edge>
+    <edge id=":C_18" function="internal">
+        <lane id=":C_18_0" index="0" disallow="pedestrian" speed="7.33" length="4.64" shape="303.20,243.19 304.75,244.65 307.20,245.20"/>
+    </edge>
+    <edge id=":C_19" function="internal">
+        <lane id=":C_19_0" index="0" disallow="pedestrian" speed="9.71" length="12.92" shape="300.00,244.69 298.85,248.15 296.03,252.88 292.80,254.80"/>
+    </edge>
+    <edge id=":C_10" function="internal">
+        <lane id=":C_10_0" index="0" disallow="pedestrian" speed="6.51" length="4.75" shape="292.80,242.00 295.25,241.65 297.00,240.60 297.12,240.40"/>
+    </edge>
+    <edge id=":C_11" function="internal">
+        <lane id=":C_11_0" index="0" disallow="pedestrian" speed="13.89" length="14.86" shape="292.80,242.00 297.12,242.50 300.00,243.60 302.88,244.70 307.20,245.20"/>
+        <lane id=":C_11_1" index="1" disallow="pedestrian" speed="13.89" length="14.86" shape="292.80,245.20 297.12,245.70 300.00,246.80 302.88,247.90 307.20,248.40"/>
+    </edge>
+    <edge id=":C_13" function="internal">
+        <lane id=":C_13_0" index="0" disallow="pedestrian" speed="9.32" length="3.97" shape="292.80,248.40 296.65,249.35"/>
+    </edge>
+    <edge id=":C_20" function="internal">
+        <lane id=":C_20_0" index="0" disallow="pedestrian" speed="6.51" length="4.28" shape="297.12,240.40 298.05,238.85 298.40,236.40"/>
+    </edge>
+    <edge id=":C_21" function="internal">
+        <lane id=":C_21_0" index="0" disallow="pedestrian" speed="9.32" length="15.66" shape="296.65,249.35 299.40,252.20 301.05,256.95 301.60,263.60"/>
+    </edge>
+    <edge id=":C_c0" function="crossing" crossingEdges="C2N N2C">
+        <lane id=":C_c0_0" index="0" allow="pedestrian" speed="2.78" length="6.40" width="4.00" shape="303.20,261.60 296.80,261.60" outlineShape="303.20,263.60 296.80,263.60 296.69,261.40 296.36,259.60 307.20,259.60 305.98,259.71 304.98,260.04 304.20,260.60 303.64,261.38 303.31,262.38"/>
+    </edge>
+    <edge id=":C_c1" function="crossing" crossingEdges="C2E E2C">
+        <lane id=":C_c1_0" index="0" allow="pedestrian" speed="2.78" length="16.00" width="4.00" shape="305.20,243.60 305.20,259.60" outlineShape="307.20,243.50 307.20,259.60 305.98,259.71 304.98,260.04 304.20,260.60 303.64,261.38 303.53,261.71 303.20,259.60 303.20,243.60 304.00,241.28 304.20,241.80 304.98,242.80 305.98,243.40"/>
+    </edge>
+    <edge id=":C_c2" function="crossing" crossingEdges="C2S S2C">
+        <lane id=":C_c2_0" index="0" allow="pedestrian" speed="2.78" length="6.40" width="4.00" shape="296.80,238.40 303.20,238.40" outlineShape="296.80,236.40 303.20,236.40 303.31,238.60 303.64,240.40 292.80,240.40 294.02,240.29 295.02,239.96 295.80,239.40 296.36,238.62 296.69,237.62"/>
+    </edge>
+    <edge id=":C_c3" function="crossing" crossingEdges="C2W W2C">
+        <lane id=":C_c3_0" index="0" allow="pedestrian" speed="2.78" length="16.00" width="4.00" shape="294.80,256.40 294.80,240.40" outlineShape="292.80,256.40 292.80,240.30 294.02,240.29 295.02,239.96 295.80,239.40 296.36,238.62 296.47,238.29 296.80,240.40 296.80,256.40 296.00,258.72 295.80,258.20 295.02,257.20 294.02,256.60"/>
+    </edge>
+    <edge id=":C_w0" function="walkingarea">
+        <lane id=":C_w0_0" index="0" allow="pedestrian" speed="2.78" length="4.95" width="4.00" shape="292.80,256.40 292.80,258.90 294.30,263.60 296.80,263.60 296.69,261.40 296.36,259.60 295.80,258.20 295.02,257.20 294.02,256.60"/>
+    </edge>
+    <edge id=":C_w1" function="walkingarea">
+        <lane id=":C_w1_0" index="0" allow="pedestrian" speed="2.78" length="3.26" width="4.00" shape="303.20,263.60 305.70,263.60 307.20,262.10 307.20,259.60 305.98,259.71 304.98,260.04 304.20,260.60 303.64,261.38 303.31,262.38"/>
+    </edge>
+    <edge id=":C_w2" function="walkingarea">
+        <lane id=":C_w2_0" index="0" allow="pedestrian" speed="2.78" length="4.95" width="4.00" shape="307.20,243.60 307.20,241.10 305.70,236.40 303.20,236.40 303.31,238.60 303.64,240.40 304.20,241.80 304.98,242.80 305.98,243.40"/>
+    </edge>
+    <edge id=":C_w3" function="walkingarea">
+        <lane id=":C_w3_0" index="0" allow="pedestrian" speed="2.78" length="3.26" width="4.00" shape="296.80,236.40 294.30,236.40 292.80,237.90 292.80,240.40 294.02,240.29 295.02,239.96 295.80,239.40 296.36,238.62 296.69,237.62"/>
+    </edge>
+    <edge id=":E_w0" function="walkingarea">
+        <lane id=":E_w0_0" index="0" allow="pedestrian" speed="2.78" length="18.50" width="2.50" shape="600.00,259.60 600.00,262.10 600.00,241.10 600.00,243.60"/>
+    </edge>
+    <edge id=":N_w0" function="walkingarea">
+        <lane id=":N_w0_0" index="0" allow="pedestrian" speed="2.78" length="8.90" width="2.50" shape="296.80,500.00 294.30,500.00 305.70,500.00 303.20,500.00"/>
+    </edge>
+    <edge id=":S_w0" function="walkingarea">
+        <lane id=":S_w0_0" index="0" allow="pedestrian" speed="2.78" length="8.90" width="2.50" shape="303.20,0.00 305.70,0.00 294.30,0.00 296.80,0.00"/>
+    </edge>
+    <edge id=":W_w0" function="walkingarea">
+        <lane id=":W_w0_0" index="0" allow="pedestrian" speed="2.78" length="18.50" width="2.50" shape="0.00,240.40 0.00,237.90 0.00,258.90 0.00,256.40"/>
+    </edge>
+
+    <edge id="C2E" from="C" to="E" priority="-1">
+        <lane id="C2E_0" index="0" allow="pedestrian" speed="13.89" length="292.80" width="2.50" shape="307.20,242.35 600.00,242.35"/>
+        <lane id="C2E_1" index="1" disallow="pedestrian" speed="13.89" length="292.80" shape="307.20,245.20 600.00,245.20"/>
+        <lane id="C2E_2" index="2" disallow="pedestrian" speed="13.89" length="292.80" shape="307.20,248.40 600.00,248.40"/>
+    </edge>
+    <edge id="C2N" from="C" to="N" priority="-1">
+        <lane id="C2N_0" index="0" allow="pedestrian" speed="11.11" length="236.40" width="2.50" shape="304.45,263.60 304.45,500.00"/>
+        <lane id="C2N_1" index="1" disallow="pedestrian" speed="11.11" length="236.40" shape="301.60,263.60 301.60,500.00"/>
+    </edge>
+    <edge id="C2S" from="C" to="S" priority="-1">
+        <lane id="C2S_0" index="0" allow="pedestrian" speed="11.11" length="236.40" width="2.50" shape="295.55,236.40 295.55,0.00"/>
+        <lane id="C2S_1" index="1" disallow="pedestrian" speed="11.11" length="236.40" shape="298.40,236.40 298.40,0.00"/>
+    </edge>
+    <edge id="C2W" from="C" to="W" priority="-1">
+        <lane id="C2W_0" index="0" allow="pedestrian" speed="13.89" length="292.80" width="2.50" shape="292.80,257.65 0.00,257.65"/>
+        <lane id="C2W_1" index="1" disallow="pedestrian" speed="13.89" length="292.80" shape="292.80,254.80 0.00,254.80"/>
+        <lane id="C2W_2" index="2" disallow="pedestrian" speed="13.89" length="292.80" shape="292.80,251.60 0.00,251.60"/>
+    </edge>
+    <edge id="E2C" from="E" to="C" priority="-1">
+        <lane id="E2C_0" index="0" allow="pedestrian" speed="13.89" length="292.80" width="2.50" shape="600.00,260.85 307.20,260.85"/>
+        <lane id="E2C_1" index="1" disallow="pedestrian" speed="13.89" length="292.80" shape="600.00,258.00 307.20,258.00"/>
+        <lane id="E2C_2" index="2" disallow="pedestrian" speed="13.89" length="292.80" shape="600.00,254.80 307.20,254.80"/>
+        <lane id="E2C_3" index="3" disallow="pedestrian" speed="13.89" length="292.80" shape="600.00,251.60 307.20,251.60"/>
+    </edge>
+    <edge id="N2C" from="N" to="C" priority="-1">
+        <lane id="N2C_0" index="0" allow="pedestrian" speed="11.11" length="236.40" width="2.50" shape="295.55,500.00 295.55,263.60"/>
+        <lane id="N2C_1" index="1" disallow="pedestrian" speed="11.11" length="236.40" shape="298.40,500.00 298.40,263.60"/>
+    </edge>
+    <edge id="S2C" from="S" to="C" priority="-1">
+        <lane id="S2C_0" index="0" allow="pedestrian" speed="11.11" length="236.40" width="2.50" shape="304.45,0.00 304.45,236.40"/>
+        <lane id="S2C_1" index="1" disallow="pedestrian" speed="11.11" length="236.40" shape="301.60,0.00 301.60,236.40"/>
+    </edge>
+    <edge id="W2C" from="W" to="C" priority="-1">
+        <lane id="W2C_0" index="0" allow="pedestrian" speed="13.89" length="292.80" width="2.50" shape="0.00,239.15 292.80,239.15"/>
+        <lane id="W2C_1" index="1" disallow="pedestrian" speed="13.89" length="292.80" shape="0.00,242.00 292.80,242.00"/>
+        <lane id="W2C_2" index="2" disallow="pedestrian" speed="13.89" length="292.80" shape="0.00,245.20 292.80,245.20"/>
+        <lane id="W2C_3" index="3" disallow="pedestrian" speed="13.89" length="292.80" shape="0.00,248.40 292.80,248.40"/>
+    </edge>
+
+    <tlLogic id="C" type="static" programID="0" offset="0">
+        <phase duration="33" state="rrrgGGgrrrgGGgGrGr"/>
+        <phase duration="5"  state="rrrgGGgrrrgGGgrrrr"/>
+        <phase duration="3"  state="rrryyygrrryyygrrrr"/>
+        <phase duration="6"  state="rrrrrrGrrrrrrGrrrr"/>
+        <phase duration="3"  state="rrrrrryrrrrrryrrrr"/>
+        <phase duration="32" state="gGgrrrrgGgrrrrrGrG"/>
+        <phase duration="5"  state="gGgrrrrgGgrrrrrrrr"/>
+        <phase duration="3"  state="yyyrrrryyyrrrrrrrr"/>
+    </tlLogic>
+
+    <junction id="C" type="traffic_light" x="300.00" y="250.00" incLanes="N2C_0 N2C_1 E2C_0 E2C_1 E2C_2 E2C_3 S2C_0 S2C_1 W2C_0 W2C_1 W2C_2 W2C_3 :C_w1_0 :C_w2_0 :C_w3_0 :C_w0_0" intLanes=":C_14_0 :C_1_0 :C_15_0 :C_16_0 :C_4_0 :C_4_1 :C_17_0 :C_18_0 :C_8_0 :C_19_0 :C_20_0 :C_11_0 :C_11_1 :C_21_0 :C_c0_0 :C_c1_0 :C_c2_0 :C_c3_0" shape="294.30,263.60 305.70,263.60 305.87,262.77 306.07,262.48 306.37,262.27 306.74,262.14 307.20,262.10 307.20,241.10 306.37,240.58 306.07,239.92 305.87,239.01 305.74,237.84 305.70,236.40 294.30,236.40 294.13,237.23 293.93,237.53 293.63,237.73 293.26,237.86 292.80,237.90 292.80,258.90 293.63,259.42 293.93,260.07 294.13,260.99 294.26,262.16">
+        <request index="0"  response="100100000000110000" foes="100100001000110000" cont="1"/>
+        <request index="1"  response="010111110001110000" foes="010111111001110000" cont="0"/>
+        <request index="2"  response="001111100111110000" foes="001111100111110000" cont="1"/>
+        <request index="3"  response="001100000000000000" foes="001110000100000000" cont="1"/>
+        <request index="4"  response="101000001000000101" foes="101010001100000111" cont="0"/>
+        <request index="5"  response="101000001000000100" foes="101010001100000111" cont="0"/>
+        <request index="6"  response="011001111000000100" foes="011001111100000110" cont="1"/>
+        <request index="7"  response="011001100000000000" foes="011001100000000100" cont="1"/>
+        <request index="8"  response="010111100001111000" foes="010111100001111100" cont="0"/>
+        <request index="9"  response="110011100001110011" foes="110011100001110011" cont="1"/>
+        <request index="10" response="110000000000000000" foes="110000000001000010" cont="1"/>
+        <request index="11" response="101000001010000100" foes="101000001111000110" cont="0"/>
+        <request index="12" response="101000001000000100" foes="101000001111000110" cont="0"/>
+        <request index="13" response="100100001000111100" foes="100100001100111110" cont="1"/>
+        <request index="14" response="000000000000000000" foes="000010000100001111" cont="0"/>
+        <request index="15" response="000000000000000000" foes="000001100011111100" cont="0"/>
+        <request index="16" response="000000000000000000" foes="000000011111000010" cont="0"/>
+        <request index="17" response="000000000000000000" foes="000011111000110001" cont="0"/>
+    </junction>
+    <junction id="E" type="dead_end" x="600.00" y="250.00" incLanes="C2E_0 C2E_1 C2E_2" intLanes="" shape="600.00,250.00 600.00,241.10 600.00,250.00"/>
+    <junction id="N" type="dead_end" x="300.00" y="500.00" incLanes="C2N_0 C2N_1" intLanes="" shape="300.00,500.00 305.70,500.00 300.00,500.00"/>
+    <junction id="S" type="dead_end" x="300.00" y="0.00" incLanes="C2S_0 C2S_1" intLanes="" shape="300.00,0.00 294.30,0.00 300.00,0.00"/>
+    <junction id="W" type="dead_end" x="0.00" y="250.00" incLanes="C2W_0 C2W_1 C2W_2" intLanes="" shape="0.00,250.00 0.00,258.90 0.00,250.00"/>
+
+    <junction id=":C_14_0" type="internal" x="296.80" y="256.81" incLanes=":C_0_0" intLanes=":C_4_0 :C_4_1 :C_9_0 :C_c0_0 :C_c3_0"/>
+    <junction id=":C_15_0" type="internal" x="300.00" y="255.31" incLanes=":C_2_0 S2C_1" intLanes=":C_4_0 :C_4_1 :C_6_0 :C_7_0 :C_8_0 :C_11_0 :C_11_1 :C_13_0 :C_c0_0 :C_c1_0"/>
+    <junction id=":C_16_0" type="internal" x="302.88" y="259.60" incLanes=":C_3_0" intLanes=":C_8_0 :C_13_0 :C_c0_0 :C_c1_0"/>
+    <junction id=":C_17_0" type="internal" x="303.35" y="250.65" incLanes=":C_6_0 W2C_1 W2C_2" intLanes=":C_1_0 :C_2_0 :C_8_0 :C_9_0 :C_10_0 :C_11_0 :C_11_1 :C_c1_0 :C_c2_0"/>
+    <junction id=":C_18_0" type="internal" x="303.20" y="243.19" incLanes=":C_7_0" intLanes=":C_2_0 :C_11_0 :C_11_1 :C_c1_0 :C_c2_0"/>
+    <junction id=":C_19_0" type="internal" x="300.00" y="244.69" incLanes=":C_9_0 N2C_1" intLanes=":C_0_0 :C_1_0 :C_4_0 :C_4_1 :C_6_0 :C_11_0 :C_11_1 :C_13_0 :C_c2_0 :C_c3_0"/>
+    <junction id=":C_20_0" type="internal" x="297.12" y="240.40" incLanes=":C_10_0" intLanes=":C_1_0 :C_6_0 :C_c2_0 :C_c3_0"/>
+    <junction id=":C_21_0" type="internal" x="296.65" y="249.35" incLanes=":C_13_0 E2C_1 E2C_2" intLanes=":C_1_0 :C_2_0 :C_3_0 :C_4_0 :C_4_1 :C_8_0 :C_9_0 :C_c0_0 :C_c3_0"/>
+
+    <connection from="E2C" to="C2N" fromLane="1" toLane="1" via=":C_3_0" tl="C" linkIndex="3" dir="r" state="o"/>
+    <connection from="E2C" to="C2W" fromLane="1" toLane="1" via=":C_4_0" tl="C" linkIndex="4" dir="s" state="o"/>
+    <connection from="E2C" to="C2W" fromLane="2" toLane="2" via=":C_4_1" tl="C" linkIndex="5" dir="s" state="o"/>
+    <connection from="E2C" to="C2S" fromLane="3" toLane="1" via=":C_6_0" tl="C" linkIndex="6" dir="l" state="o"/>
+    <connection from="N2C" to="C2W" fromLane="1" toLane="1" via=":C_0_0" tl="C" linkIndex="0" dir="r" state="o"/>
+    <connection from="N2C" to="C2S" fromLane="1" toLane="1" via=":C_1_0" tl="C" linkIndex="1" dir="s" state="o"/>
+    <connection from="N2C" to="C2E" fromLane="1" toLane="1" via=":C_2_0" tl="C" linkIndex="2" dir="l" state="o"/>
+    <connection from="S2C" to="C2E" fromLane="1" toLane="1" via=":C_7_0" tl="C" linkIndex="7" dir="r" state="o"/>
+    <connection from="S2C" to="C2N" fromLane="1" toLane="1" via=":C_8_0" tl="C" linkIndex="8" dir="s" state="o"/>
+    <connection from="S2C" to="C2W" fromLane="1" toLane="1" via=":C_9_0" tl="C" linkIndex="9" dir="l" state="o"/>
+    <connection from="W2C" to="C2S" fromLane="1" toLane="1" via=":C_10_0" tl="C" linkIndex="10" dir="r" state="o"/>
+    <connection from="W2C" to="C2E" fromLane="1" toLane="1" via=":C_11_0" tl="C" linkIndex="11" dir="s" state="o"/>
+    <connection from="W2C" to="C2E" fromLane="2" toLane="2" via=":C_11_1" tl="C" linkIndex="12" dir="s" state="o"/>
+    <connection from="W2C" to="C2N" fromLane="3" toLane="1" via=":C_13_0" tl="C" linkIndex="13" dir="l" state="o"/>
+
+    <connection from=":C_0" to="C2W" fromLane="0" toLane="1" via=":C_14_0" dir="r" state="m"/>
+    <connection from=":C_14" to="C2W" fromLane="0" toLane="1" dir="r" state="m"/>
+    <connection from=":C_1" to="C2S" fromLane="0" toLane="1" dir="s" state="M"/>
+    <connection from=":C_2" to="C2E" fromLane="0" toLane="1" via=":C_15_0" dir="l" state="m"/>
+    <connection from=":C_15" to="C2E" fromLane="0" toLane="1" dir="l" state="m"/>
+    <connection from=":C_3" to="C2N" fromLane="0" toLane="1" via=":C_16_0" dir="r" state="m"/>
+    <connection from=":C_16" to="C2N" fromLane="0" toLane="1" dir="r" state="m"/>
+    <connection from=":C_4" to="C2W" fromLane="0" toLane="1" dir="s" state="M"/>
+    <connection from=":C_4" to="C2W" fromLane="1" toLane="2" dir="s" state="M"/>
+    <connection from=":C_6" to="C2S" fromLane="0" toLane="1" via=":C_17_0" dir="l" state="m"/>
+    <connection from=":C_17" to="C2S" fromLane="0" toLane="1" dir="l" state="m"/>
+    <connection from=":C_7" to="C2E" fromLane="0" toLane="1" via=":C_18_0" dir="r" state="m"/>
+    <connection from=":C_18" to="C2E" fromLane="0" toLane="1" dir="r" state="m"/>
+    <connection from=":C_8" to="C2N" fromLane="0" toLane="1" dir="s" state="M"/>
+    <connection from=":C_9" to="C2W" fromLane="0" toLane="1" via=":C_19_0" dir="l" state="m"/>
+    <connection from=":C_19" to="C2W" fromLane="0" toLane="1" dir="l" state="m"/>
+    <connection from=":C_10" to="C2S" fromLane="0" toLane="1" via=":C_20_0" dir="r" state="m"/>
+    <connection from=":C_20" to="C2S" fromLane="0" toLane="1" dir="r" state="m"/>
+    <connection from=":C_11" to="C2E" fromLane="0" toLane="1" dir="s" state="M"/>
+    <connection from=":C_11" to="C2E" fromLane="1" toLane="2" dir="s" state="M"/>
+    <connection from=":C_13" to="C2N" fromLane="0" toLane="1" via=":C_21_0" dir="l" state="m"/>
+    <connection from=":C_21" to="C2N" fromLane="0" toLane="1" dir="l" state="m"/>
+
+    <connection from=":C_c0" to=":C_w0" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":C_c1" to=":C_w1" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":C_c2" to=":C_w2" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":C_c3" to=":C_w3" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":C_w0" to=":C_c3" fromLane="0" toLane="0" tl="C" linkIndex="17" dir="s" state="M"/>
+    <connection from=":C_w0" to="C2W" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from="N2C" to=":C_w0" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":C_w1" to=":C_c0" fromLane="0" toLane="0" tl="C" linkIndex="14" dir="s" state="M"/>
+    <connection from=":C_w1" to="C2N" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from="E2C" to=":C_w1" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":C_w2" to=":C_c1" fromLane="0" toLane="0" tl="C" linkIndex="15" dir="s" state="M"/>
+    <connection from=":C_w2" to="C2E" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from="S2C" to=":C_w2" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":C_w3" to=":C_c2" fromLane="0" toLane="0" tl="C" linkIndex="16" dir="s" state="M"/>
+    <connection from=":C_w3" to="C2S" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from="W2C" to=":C_w3" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":E_w0" to="E2C" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from="C2E" to=":E_w0" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":N_w0" to="N2C" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from="C2N" to=":N_w0" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":S_w0" to="S2C" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from="C2S" to=":S_w0" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from=":W_w0" to="W2C" fromLane="0" toLane="0" dir="s" state="M"/>
+    <connection from="C2W" to=":W_w0" fromLane="0" toLane="0" dir="s" state="M"/>
+</net>

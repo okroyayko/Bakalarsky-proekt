@@ -1,0 +1,81 @@
+# Interaktívna simulácia mestskej dopravy – riadenie svetelnej križovatky
+
+Simulácia pešej a automobilovej premávky na svetelnej križovatke v SUMO, riadená z Pythonu cez TraCI.
+Porovnávame tri spôsoby riadenia semafora pri rôznych úrovniach dopravy:
+
+| Algoritmus | Súbor | Princíp |
+|---|---|---|
+| Pevný časový cyklus | `sim/controllers/fixed.py` | dĺžky zelených podľa Webstera, počas simulácie sa nemenia |
+| Reaktívny (detektory prítomnosti) | `sim/controllers/actuated.py` | min/max zelená, predlžovanie podľa medzier na slučke E1, preskakovanie fáz, tlačidlo pre chodcov |
+| Adaptívny (dĺžka kolóny) | `sim/controllers/adaptive.py` | zelená podľa kolóny z E2, výber fázy podľa skóre, ochrana proti vyhladovaniu |
+
+Metriky: priemerný čas čakania (vozidlá, chodci), priepustnosť [voz/h], maximálna dĺžka kolóny [voz, m].
+
+## Inštalácia
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # Windows   (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt   # obsahuje aj SUMO (balík eclipse-sumo)
+```
+
+Ak máte SUMO nainštalované z inštalátora (sumo.dlr.de), stačí mať nastavenú premennú `SUMO_HOME`.
+
+## Spustenie
+
+```bash
+# 1. sieť (testovacia križovatka) + detektory
+python network/build_network.py synthetic
+
+#    alebo reálna križovatka z OpenStreetMap (openstreetmap.org -> Export -> map.osm)
+python network/build_network.py osm --osm data/map.osm
+#    a v config/settings.yaml prepnúť net_file a detektory na network/osm/...
+
+# 2. jeden beh (výpis metrík), --gui otvorí sumo-gui
+python run_sim.py --controller adaptive --level vysoka
+python run_sim.py --controller fixed --level stredna --gui
+
+# 3. experimenty: 3 algoritmy x 4 úrovne x 5 seedov -> results/*.csv
+python experiments/run_experiments.py
+python experiments/plot_results.py         # grafy results/*.png + results/tabulka.md
+
+# 4. webová vizualizácia -> http://localhost:8000
+python web/server.py
+
+# testy
+python -m pytest -q
+```
+
+## Dáta
+
+`data/intenzity.csv` – hodinové intenzity pre každé rameno (vozidlá/h, chodci/h, podiel odbočení a ťažkých vozidiel).
+Ukážkové hodnoty treba nahradiť dátami mesta: `data/prepare_counts.py` prevedie surový export zo sčítania
+(záznam = čas, rameno, kategória, počet) do tohto formátu.
+
+## Štruktúra
+
+```
+config/settings.yaml        všetky parametre (úrovne dopravy, časy signálov, parametre algoritmov)
+network/                    tvorba siete (syntetická / OSM), detektory, typy vozidiel
+data/                       intenzity dopravy a ich príprava
+sim/intersection.py         popis križovatky zo siete (ramená, smery, priechody)
+sim/demand.py               generátor vozidiel a chodcov (Poissonov proces)
+sim/controllers/            base + 3 algoritmy riadenia
+sim/metrics.py              metriky
+sim/simulation.py           jeden beh simulácie
+experiments/                dávkové experimenty a grafy
+web/                        FastAPI server + HTML/JS vizualizácia
+results/                    výsledky experimentov
+docs/diagramy.drawio        diagramy (architektúra, algoritmy) pre draw.io
+```
+
+## Tím
+
+| Člen | Časť |
+|---|---|
+| Človek 1 | sieť križovatky z OSM, detektory, konfigurácia SUMO, integrácia |
+| Človek 2 | dáta mesta, generátor dopytu (vozidlá + chodci), úrovne dopravy |
+| Človek 3 | spoločné jadro riadenia, pevný cyklus (Webster), metriky a experimenty |
+| Človek 4 | reaktívny semafor s detektormi prítomnosti |
+| Človek 5 | adaptívny algoritmus podľa dĺžky kolóny |
+| Človek 6 | webová vizualizácia (server, canvas, ovládanie) |
