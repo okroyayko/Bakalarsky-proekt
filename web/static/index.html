@@ -22,6 +22,8 @@
 <main id="tab-live" class="tabpage active">
   <section class="map-wrap">
     <canvas id="map"></canvas>
+    <button id="editToggle" class="edit-toggle">✎ Editor</button>
+    <div class="road-editor" id="roadEditor"><strong>Editor mapy</strong><label>Prvok<select id="editKind"><option value="road">Ulica / cesta</option><option value="crossing">Priechod</option><option value="rail">Železničný prejazd</option><option value="intersection">Križovatka</option><option value="signal">Semafor</option></select></label><label>Pruhy<select id="editLanes"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><small id="editStatus">Vyber prvok. Cesty kresli dvoma klikmi priamo do mapy.</small><button id="editUndo">↶ Späť</button><button id="editSave">Uložiť JSON</button><button id="editLoad">Načítať JSON</button><input id="editFile" type="file" accept="application/json" hidden></div>
     <div class="map-overlay">
       <div id="clock">0:00</div>
       <div id="conn" class="badge">odpojené</div>

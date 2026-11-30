@@ -36,6 +36,7 @@ async function init() {
   connect();
   requestAnimationFrame(render);
   loadResults();
+  initEditor();
 }
 
 function connect() {
@@ -102,33 +103,23 @@ function buildControls() {
       t.classList.add("active");
       $("#tab-" + t.dataset.tab).classList.add("active");
       if (t.dataset.tab === "live") { resize(); }
+
       else loadResults();
     };
   });
 }
 
-function onLevel(sendIt = true) {
-  const v = +$("#vehLevel").value, p = +$("#pedLevel").value;
-  $("#vehVal").textContent = v.toFixed(2) + "×";
-  $("#pedVal").textContent = p.toFixed(1) + "×";
-  document.querySelectorAll("#presets button").forEach((b) =>
-    b.classList.toggle("on", Math.abs(+b.dataset.v - v) < 1e-6));
-  if (sendIt) send({ cmd: "level", veh: v, ped: p });
+// Editor kresli priamo nad mapou simulácie; body sú v súradniciach SUMO.
+let editItems = JSON.parse(localStorage.getItem("road-editor-items") || "[]"), editPending = null, editMode = false;
+function initEditor(){
+ $("#editToggle").onclick=()=>{editMode=!editMode;$("#roadEditor").classList.toggle("open",editMode);$("#editToggle").textContent=editMode?"Zavrieť editor":"✎ Editor";canvas.style.cursor=editMode?"crosshair":"grab";};
+ $("#editUndo").onclick=()=>{editItems.pop();saveEdit();};
+ $("#editSave").onclick=()=>{const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({format:"krizovatka-editor-v1",items:editItems},null,2)],{type:"application/json"}));a.href=u;a.download="mapa-ulic.json";a.click();URL.revokeObjectURL(u);};
+ $("#editLoad").onclick=()=>$("#editFile").click();$("#editFile").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.format!=="krizovatka-editor-v1")throw Error();editItems=d.items;saveEdit();}catch{alert("Neplatný súbor mapy.");}};
+ canvas.addEventListener("click",e=>{if(!editMode)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/view.scale+view.cx,y=view.cy-(e.clientY-r.top-r.height/2)/view.scale,k=$("#editKind").value;if(["road","crossing","rail"].includes(k)){if(!editPending){editPending=[x,y];$("#editStatus").textContent="Klikni na koniec úseku.";}else{editItems.push({kind:k,points:[editPending,[x,y]],lanes:+$("#editLanes").value});editPending=null;$("#editStatus").textContent="Pridané. Kresli ďalší úsek.";saveEdit();}}else{editItems.push({kind:k,point:[x,y]});saveEdit();}});
 }
-
-function restart() {
-  const speed = +document.querySelector("#speed button.on").dataset.v;
-  send({ cmd: "speed", value: speed });
-  send({
-    cmd: "start",
-    controller: $("#controller").value,
-    level: +$("#vehLevel").value,
-    ped_level: +$("#pedLevel").value,
-    seed: Math.floor(Math.random() * 1000) + 1,
-  });
-  prev = cur = null;
-  started = true; running = true;
-}
+function saveEdit(){localStorage.setItem("road-editor-items",JSON.stringify(editItems));}
+function drawEditItems(){for(const o of editItems){ctx.save();if(o.points){polyline(ctx,o.points);ctx.lineCap="round";ctx.lineWidth=px(o.kind==="crossing"?3:Math.max(3,o.lanes*3));ctx.strokeStyle=o.kind==="road"?"#68717b":o.kind==="rail"?"#303943":"#fff";ctx.stroke();}else{const [x,y]=W2S(...o.point);ctx.beginPath();ctx.arc(x,y,px(o.kind==="intersection"?3:1.5),0,Math.PI*2);ctx.fillStyle=o.kind==="signal"?"#ef4444":"#f59e0b";ctx.fill();}ctx.restore();}}
 
 // --------------------------------------------------------------- spravy
 function onMessage(m) {
@@ -318,6 +309,7 @@ function render() {
     drawPersons(a);
     drawApproachLabels();
   }
+  drawEditItems();
   requestAnimationFrame(render);
 }
 
@@ -395,7 +387,7 @@ function drawApproachLabels() {
 
 // ------------------------------------------------------------- zoom / posun
 let drag = null;
-canvas.addEventListener("mousedown", (e) => { drag = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy }; });
+canvas.addEventListener("mousedown", (e) => { if(editMode)return; drag = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy }; });
 window.addEventListener("mouseup", () => { drag = null; });
 window.addEventListener("mousemove", (e) => {
   if (!drag) return;
