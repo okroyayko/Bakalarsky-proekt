@@ -8,9 +8,11 @@ polohy vozidiel a chodcov, stav semafora a metriky (cca 10x za sekundu)
 a posiela spat prikazy (start, pauza, uroven dopravy, rychlost, ...).
 """
 import asyncio
+import copy
 import csv
 import json
 import os
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -28,6 +30,7 @@ from sim.controllers import CONTROLLERS  # noqa: E402
 from sim.simulation import Simulation, get_intersection  # noqa: E402
 from sim.sumo_api import tc  # noqa: E402
 from web.geometry import network_geometry  # noqa: E402
+from web.editor_network import build_editor_network  # noqa: E402
 
 STATIC = os.path.join(ROOT, "web", "static")
 RESULTS = os.path.join(ROOT, "results")
@@ -55,12 +58,16 @@ executor = ThreadPoolExecutor(max_workers=1)    # SUMO volame vzdy z jedneho vla
 busy = asyncio.Lock()                           # naraz bezi len jedna simulacia
 
 
-def geometry():
+def geometry(config=None):
     global _geometry
-    if _geometry is None:
-        inter = get_intersection(path(cfg["network"]["net_file"]), cfg["network"].get("tls_id"))
-        _geometry = network_geometry(inter)
-    return _geometry
+    config = config or cfg
+    if config is cfg:
+        if _geometry is None:
+            inter = get_intersection(path(cfg["network"]["net_file"]), cfg["network"].get("tls_id"))
+            _geometry = network_geometry(inter)
+        return _geometry
+    inter = get_intersection(path(config["network"]["net_file"]), config["network"].get("tls_id"))
+    return network_geometry(inter)
 
 
 @app.get("/")
@@ -98,7 +105,9 @@ def api_results():
 class Runner:
     """jedna bezaca simulacia pre jedno WebSocket spojenie"""
 
-    def __init__(self):
+    def __init__(self, config=None, workspace=None):
+        self.cfg = config or cfg
+        self.workspace = workspace
         self.sim = None
         self.running = False
         self.speed = 1.0
@@ -110,7 +119,7 @@ class Runner:
 
     def start(self):
         self.stop()
-        self.sim = Simulation(cfg, self.controller, level=self.level, ped_level=self.ped_level,
+        self.sim = Simulation(self.cfg, self.controller, level=self.level, ped_level=self.ped_level,
                               seed=self.seed, warmup=0, step_length=WEB_STEP, endless=True)
         self.sim.start()
 
@@ -181,11 +190,35 @@ async def ws(websocket: WebSocket):
                     if cmd == "_closed":
                         closed = True
                     elif cmd == "start":
-                        r.controller = msg.get("controller", r.controller)
-                        r.level = float(msg.get("level", r.level))
-                        r.ped_level = float(msg.get("ped_level", r.ped_level))
-                        r.seed = int(msg.get("seed", r.seed))
-                        await loop.run_in_executor(executor, r.start)
+                        await loop.run_in_executor(executor, r.stop)
+                        if r.workspace:
+                            shutil.rmtree(r.workspace["directory"], ignore_errors=True)
+                        workspace = None
+                        runtime_cfg = cfg
+                        editor_items = msg.get("editor_items") or []
+                        try:
+                            workspace = await asyncio.to_thread(
+                                build_editor_network, editor_items, path(cfg["network"]["net_file"]))
+                            if workspace:
+                                runtime_cfg = copy.deepcopy(cfg)
+                                runtime_cfg["network"]["net_file"] = workspace["net_file"]
+                                runtime_cfg["network"]["additional"] = [
+                                    path("network/vtypes.add.xml"), workspace["detectors"]]
+                                runtime_cfg["network"]["tls_id"] = workspace["tls_id"]
+                            r = Runner(runtime_cfg, workspace)
+                            r.controller = msg.get("controller", r.controller)
+                            r.level = float(msg.get("level", r.level))
+                            r.ped_level = float(msg.get("ped_level", r.ped_level))
+                            r.seed = int(msg.get("seed", r.seed))
+                            await websocket.send_json({"type": "network", "geometry": geometry(runtime_cfg),
+                                                      "editor": bool(workspace)})
+                            await loop.run_in_executor(executor, r.start)
+                        except Exception as exc:
+                            if workspace:
+                                shutil.rmtree(workspace["directory"], ignore_errors=True)
+                            r = Runner()
+                            await websocket.send_json({"type": "error", "msg": f"Nepodarilo sa zostaviť/spustiť mapu: {exc}"})
+                            continue
                         c = r.sim.controller
                         await websocket.send_json({
                             "type": "started", "controller": r.controller,
@@ -230,6 +263,8 @@ async def ws(websocket: WebSocket):
         finally:
             reader_task.cancel()
             await loop.run_in_executor(executor, r.stop)
+            if r.workspace:
+                shutil.rmtree(r.workspace["directory"], ignore_errors=True)
             print("TraCI WebSocket odpojený")
 
 

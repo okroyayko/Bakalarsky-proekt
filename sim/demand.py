@@ -7,6 +7,7 @@ pocas behu (posuvnik vo webovej aplikacii).
 """
 import csv
 import warnings
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -84,6 +85,46 @@ class TrafficDemand:
         self.vehicle_info = {}      # vid -> (cas vlozenia, rameno)
         self._n_veh = 0
         self._n_ped = 0
+        self._mean_counts = mean
+
+    def _add_editor_routes(self, mean):
+        """Add traffic routes for dead-end branches drawn outside the main TLS arms."""
+        net = self.inter.net
+        edges = [e for e in net.getEdges()
+                 if e.getFunction() == "" and any(e.allows(c) for c in ("passenger", "bus", "truck"))]
+        adjacent = {}
+        for edge in edges:
+            a, b = edge.getFromNode().getID(), edge.getToNode().getID()
+            adjacent.setdefault(a, set()).add(b)
+            adjacent.setdefault(b, set()).add(a)
+        known_sources = {a.source for a in self.inter.approaches}
+        known_sinks = {x.sink for x in self.inter.exits}
+        sources = [e for e in edges if len(adjacent[e.getFromNode().getID()]) == 1
+                   and e.getID() not in known_sources]
+        sinks = [e for e in edges if len(adjacent[e.getToNode().getID()]) == 1
+                 and e.getID() not in known_sinks]
+        rate = mean["vozidla_h"] / 3600.0
+        p_type = (1.0 - mean["nakladne"] - mean["autobusy"], mean["nakladne"], mean["autobusy"])
+        for source_index, source in enumerate(sources):
+            moves = []
+            for dest_index, dest in enumerate(sinks):
+                if source.getToNode() == dest.getFromNode():
+                    continue
+                try:
+                    route = traci.simulation.findRoute(source.getID(), dest.getID())
+                except traci.TraCIException:
+                    continue
+                route_edges = tuple(route.edges)
+                if len(route_edges) < 2 or not route_edges[0] == source.getID() or route_edges[-1] != dest.getID():
+                    continue
+                moves.append(SimpleNamespace(
+                    id=f"editor_{source_index}_{dest_index}", edges=route_edges,
+                    approach=f"editor_{source_index}", exit=f"editor_{dest_index}",
+                    dir="rovno", lanes=[]))
+            if moves:
+                self.arms.append({"name": moves[0].approach, "rate": rate, "moves": moves,
+                                  "p_move": np.full(len(moves), 1.0 / len(moves)),
+                                  "p_type": np.asarray(p_type, dtype=float)})
 
     # ------------------------------------------------------------------
     def _ped_place(self, name, as_start):
@@ -95,7 +136,14 @@ class TrafficDemand:
     def setup(self):
         """trasy vozidiel + predpocitane trasy chodcov (po spusteni SUMO)"""
         for m in self.inter.movements:
-            traci.route.add(m.id, m.edges)
+            route = traci.simulation.findRoute(m.edges[0], m.edges[-1])
+            edges = route.edges if len(route.edges) >= 2 else m.edges
+            traci.route.add(m.id, edges)
+        self._add_editor_routes(self._mean_counts)
+        for arm in self.arms:
+            for movement in arm["moves"]:
+                if movement.id.startswith("editor_"):
+                    traci.route.add(movement.id, movement.edges)
         names = list(self.ped_arms)
         for o in names:
             for d in names:

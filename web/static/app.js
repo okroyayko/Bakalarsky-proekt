@@ -23,6 +23,7 @@ let net = null, cfg = null, ws = null;
 let prev = null, cur = null, lastFrameAt = 0, frameInterval = 100;
 let stages = [], plan = null;
 let running = false, started = false;
+let pendingStart = null;
 const view = { cx: 0, cy: 0, scale: 3 };
 let staticDirty = true;
 
@@ -31,16 +32,16 @@ async function init() {
   initEditor();
   // Connect independently: loading network geometry must not keep the live link offline.
   connect();
-  loadResults().catch((err) => console.error("Načítanie výsledkov zlyhalo", err));
   // Konfigurácia, mapa a WebSocket zlyhávajú nezávisle: chyba simulácie nesmie vypnúť editor.
   try { const cr=await fetch("/api/config"); if(!cr.ok)throw Error(`Konfigurácia API: HTTP ${cr.status}`); cfg=await cr.json(); }
   catch(err){ cfg={controllers:{adaptive:"Adaptívny",fixed:"Pevný",actuated:"Reaktívny"},levels:{nizka:.5,stredna:1,vysoka:1.5,extremna:2}}; showInitError(err); }
   buildControls();
+  loadResults();
   try { const nr=await fetch("/api/network"); if(!nr.ok)throw Error(`Mapa API: HTTP ${nr.status}`); net=await nr.json(); if(!net.lanes?.length||!net.center)throw Error("API nevrátilo cestnú sieť."); }
   catch(err){ net=fallbackNetwork(); showInitError(err); }
   resize(); resetView(); requestAnimationFrame(render);
 }
-function showInitError(err){console.error("Načítanie dát zlyhalo",err);$("#conn").textContent="editor offline";$("#editStatus").textContent=`Úpravy sa ukladajú lokálne. Simulácia: ${err.message}`;}
+function showInitError(err){console.error("Inicializácia aplikácie zlyhala",err);$("#conn").textContent=`chyba aplikácie: ${err.message}`;$("#conn").classList.remove("ok");$("#editStatus").textContent=`Aplikáciu sa nepodarilo inicializovať: ${err.message}`;}
 function fallbackNetwork(){return {center:[0,0],lanes:[{kind:"road",internal:false,width:14,shape:[[-140,0],[140,0]]},{kind:"road",internal:false,width:14,shape:[[0,-140],[0,140]]}],junctions:[{shape:[[-9,-9],[9,-9],[9,9],[-9,9]]}],signals:[],ped_signals:[],approaches:[]};}
 
 let reconnectTimer = null;
@@ -55,7 +56,11 @@ function connect() {
   const socket = new WebSocket(`${proto}://${wsHost}:${port}/ws`);
   ws = socket;
   let serverMessage = "";
-  socket.onopen = () => { if (ws !== socket) return; serverMessage = ""; setConn(true); };
+  socket.onopen = () => {
+    if (ws !== socket) return;
+    serverMessage = ""; setConn(true);
+    if (pendingStart) { socket.send(JSON.stringify(pendingStart)); pendingStart = null; }
+  };
   socket.onclose = (e) => {
     if (ws !== socket) return;
     running = false;
@@ -80,7 +85,25 @@ function setConn(ok, detail = "") {
 }
 
 function send(obj) {
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  if (ws && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify(obj)); return true; }
+  return false;
+}
+
+function restart() {
+  const command = {
+    cmd: "start",
+    controller: $("#controller").value,
+    level: +$("#vehLevel").value,
+    ped_level: +$("#pedLevel").value,
+    seed: Math.floor(Math.random() * 2147483646) + 1,
+    editor_items: editItems,
+  };
+  started = false; running = false; prev = cur = null; lastFrameAt = 0;
+  $("#clock").textContent = "0:00";
+  $("#editStatus").textContent = networkDirty
+    ? "Zostavujem cestnú sieť zo zmien v editore…"
+    : "Spúšťam premávku…";
+  if (!send(command)) { pendingStart = command; connect(); }
 }
 
 // ------------------------------------------------------------- ovladanie
@@ -116,7 +139,7 @@ function buildControls() {
   });
 
   $("#btnStart").onclick = () => {
-    if (!started) restart();
+    if (!started || networkDirty) restart();
     else { send({ cmd: "resume" }); running = true; }
   };
   $("#btnPause").onclick = () => { send({ cmd: "pause" }); running = false; };
@@ -135,10 +158,25 @@ function buildControls() {
   });
 }
 
+function onLevel(updateServer = true) {
+  const vehicles = Number($("#vehLevel").value);
+  const pedestrians = Number($("#pedLevel").value);
+  $("#vehVal").textContent = `${vehicles.toFixed(1)}×`;
+  $("#pedVal").textContent = `${pedestrians.toFixed(1)}×`;
+  if (updateServer && started) send({ cmd: "level", veh: vehicles, ped: pedestrians });
+}
+
 // Editor kresli priamo nad mapou simulácie; cesty majú rzeczywiste pruhy i oznaczenia.
-let editItems = JSON.parse(localStorage.getItem("road-editor-items") || "[]"), editPending = null, editMode = false;
+ let editItems = [];
+ try {
+  const stored = JSON.parse(localStorage.getItem("road-editor-items") || "[]");
+  if (Array.isArray(stored)) editItems = stored;
+ } catch { localStorage.removeItem("road-editor-items"); }
+ let editPending = null, editControl = null, editHover = null, lastSnap = false, editMode = false;
+ let networkIncludesEdits = false;
+ let networkDirty = editItems.length > 0;
 function initEditor(){
- const closeEditor=()=>{editMode=false;editPending=null;$("#roadEditor").classList.remove("open");$("#editToggle").textContent="✎ Editor";canvas.style.cursor="grab";};
+ const closeEditor=()=>{editMode=false;editPending=null;editControl=null;$("#roadEditor").classList.remove("open");$("#editToggle").textContent="✎ Editor";canvas.style.cursor="grab";restart();};
  $("#editToggle").onclick=()=>{editMode=!editMode;$("#roadEditor").classList.toggle("open",editMode);$("#editToggle").textContent=editMode?"Zavrieť editor":"✎ Editor";canvas.style.cursor=editMode?"crosshair":"grab";};
  $("#editExit").onclick=closeEditor;
  $("#editUndo").onclick=()=>{editItems.pop();saveEdit();};
@@ -146,11 +184,22 @@ function initEditor(){
  $("#editAuto").onclick=()=>{const c=worldCenter();addIntersection(c[0],c[1],40);saveEdit();$("#editStatus").textContent="Pridané zaoblené križovatkové jadro, 4 prístupy, priechody a signály.";};
  $("#editSave").onclick=()=>{const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify({format:"krizovatka-editor-v1",items:editItems},null,2)],{type:"application/json"}));a.href=u;a.download="mapa-ulic.json";a.click();URL.revokeObjectURL(u);};
  $("#editLoad").onclick=()=>$("#editFile").click();$("#editFile").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.format!=="krizovatka-editor-v1"||!Array.isArray(d.items))throw Error();editItems=d.items;saveEdit();}catch{alert("Neplatný súbor mapy.");}};
- canvas.addEventListener("click",e=>{if(!editMode)return;const p=screenToWorld(e),k=$("#editKind").value;if(k==="delete"){deleteAt(p);return;}if(k==="road"||k==="rail"){if(!editPending){editPending=snapRoadPoint(p);$("#editStatus").textContent="Klikni na koniec úseku; blízky koniec sa automaticky spojí.";}else{const end=snapRoadPoint(p);if(Math.hypot(end[0]-editPending[0],end[1]-editPending[1])>2){editItems.push({kind:k,points:[editPending,end],lanes:+$("#editLanes").value});$("#editStatus").textContent="Cesta pridaná; pruhy a zaoblené spojenia sa vykreslia automaticky.";saveEdit();}editPending=null;}}else if(k==="crossing"){const cross=makeCrossing(p);if(cross){editItems.push(cross,{kind:"ped_signal",point:cross.points[0]},{kind:"ped_signal",point:cross.points[1]});$("#editStatus").textContent="Prechod umiestnený naprieč celou cestou, kolmo na jej os; doplnené signály chodcov.";saveEdit();}else $("#editStatus").textContent="Klikni bližšie k ceste, aby sa prechod vedel zarovnať.";}else if(k==="intersection"){addIntersection(p[0],p[1],40);saveEdit();$("#editStatus").textContent="Vytvorené spojité zaoblené križovatkové jadro s priechodmi a signálmi.";}else{editItems.push({kind:k,point:p});saveEdit();}});
+ canvas.addEventListener("mousemove",e=>{if(editMode){editHover=snapRoadPoint(screenToWorld(e));staticDirty=true;}});
+ canvas.addEventListener("click",e=>{if(!editMode)return;const p=screenToWorld(e),k=$("#editKind").value;if(k==="delete"){deleteAt(p);return;}if(k==="road"||k==="rail"){
+  if(!editPending){editPending=snapRoadPoint(p);editControl=null;$("#editStatus").textContent=$("#editCurve").value==="curve"?"Klikni koniec cesty, potom tretím klikom nastav oblúk.":"Klikni na druhý bod. Koniec sa prichytí k ceste alebo križovatke.";}
+  else if($("#editCurve").value==="curve"&&!editControl){editControl=snapRoadPoint(p);$("#editStatus").textContent="Klikni tretí raz a nastav, na ktorú stranu sa cesta vyhne.";}
+  else{const end=$("#editCurve").value==="curve"?editControl:snapRoadPoint(p),control=$("#editCurve").value==="curve"?snapRoadPoint(p):null;let points=[editPending,end];if(control){const start=editPending,finish=end;points=Array.from({length:9},(_,i)=>{const t=i/8,u=1-t;return [u*u*start[0]+2*u*t*control[0]+t*t*finish[0],u*u*start[1]+2*u*t*control[1]+t*t*finish[1]];});points[0]=start;points[8]=finish;}
+   const direction=$("#editDirection").value,lanes=+$("#editLanes").value,item={kind:k,points,lanes,lanesForward:direction==="reverse"?0:lanes,lanesReverse:direction==="forward"?0:lanes,sidewalkWidth:+$("#editSidewalk").value};
+   if(Math.hypot(points.at(-1)[0]-points[0][0],points.at(-1)[1]-points[0][1])>2){editItems.push(item);saveEdit();$("#editStatus").textContent="Cesta pridaná. Je pripojená k mape a premávka po nej pôjde po zostavení siete.";}else $("#editStatus").textContent="Začiatok a koniec sú príliš blízko.";editPending=null;editControl=null;
+  }
+ }else if(k==="crossing"){const cross=makeCrossing(p);if(cross){editItems.push(cross,{kind:"ped_signal",point:cross.points[0]},{kind:"ped_signal",point:cross.points[1]});saveEdit();$("#editStatus").textContent="Prechod zarovnaný kolmo k ceste.";}else $("#editStatus").textContent="Klikni bližšie k ceste, aby sa prechod vedel zarovnať.";}else if(k==="intersection"){addIntersection(p[0],p[1],40);saveEdit();$("#editStatus").textContent="Križovatka uložená. Stlač Štart, aby sa vytvorila v SUMO.";}else{editItems.push({kind:k,point:snapRoadPoint(p)});saveEdit();$("#editStatus").textContent="Objekt uložený. Stlač Štart, aby sa zostavila aktualizovaná mapa.";}});
 }
 function worldCenter(){return net?.center||[0,0];}
 function screenToWorld(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left-r.width/2)/view.scale+view.cx,view.cy-(e.clientY-r.top-r.height/2)/view.scale];}
-function snapRoadPoint(p){let best=p,dist=12;for(const o of editItems.filter(x=>x.kind==="road"||x.kind==="rail")){for(const q of [o.points[0],o.points.at(-1)]){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<dist){best=q;dist=d;}}}return [...best];}
+function snapRoadPoint(p){let best=[...p],dist=(14/Math.max(.05,view.scale)),roads=[];for(const o of editItems.filter(x=>x.kind==="road"||x.kind==="rail"))roads.push(o.points||[]);
+ const byEdge=new Map();for(const lane of (net?.lanes||[]).filter(l=>l.kind==="road"&&!l.internal)){const rows=byEdge.get(lane.edge)||[];rows.push(lane.shape||[]);byEdge.set(lane.edge,rows);}for(const shapes of byEdge.values()){const len=Math.min(...shapes.map(s=>s.length));if(len>1){roads.push(Array.from({length:len},(_,i)=>[shapes.reduce((v,s)=>v+s[i][0],0)/shapes.length,shapes.reduce((v,s)=>v+s[i][1],0)/shapes.length]));}}
+ for(const line of roads){for(let i=0;i<line.length-1;i++){const a=line[i],b=line[i+1],dx=b[0]-a[0],dy=b[1]-a[1],d2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/d2)),q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<dist){best=q;dist=d;}}for(const q of [line[0],line.at(-1)])if(q){const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<dist){best=q;dist=d;}}}
+ lastSnap=dist<14/Math.max(.05,view.scale);if(editPending&&!lastSnap){const dx=best[0]-editPending[0],dy=best[1]-editPending[1],length=Math.hypot(dx,dy);if(length>0){const step=Math.PI/12,angle=Math.round(Math.atan2(dy,dx)/step)*step;best=[editPending[0]+Math.cos(angle)*length,editPending[1]+Math.sin(angle)*length];}}return best;}
 function addIntersection(x,y,arm){
  const lanes=+$("#editLanes").value||2,w=lanes*3.2;
  editItems.push({kind:"road",points:[[x-arm,y],[x+arm,y]],lanes},{kind:"road",points:[[x,y-arm],[x,y+arm]],lanes},{kind:"intersection",point:[x,y],radius:w*.82});
@@ -161,10 +210,13 @@ function addIntersection(x,y,arm){
 function nearestRoad(p){let best=null,dist=Infinity;const byEdge=new Map();for(const l of (net?.lanes||[]).filter(l=>l.kind==="road"&&!l.internal)){const ent=byEdge.get(l.edge)||{points:[l.shape[0],l.shape.at(-1)],width:0};ent.width+=l.width;byEdge.set(l.edge,ent);}const candidates=[...editItems.filter(o=>o.kind==="road").map(o=>({points:o.points,width:(o.lanes||1)*3.2})),...byEdge.values()];for(const r of candidates){const [a,b]=r.points,dx=b[0]-a[0],dy=b[1]-a[1],q=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/q)),proj=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(p[0]-proj[0],p[1]-proj[1]);if(d<dist){dist=d;const len=Math.hypot(dx,dy)||1;best={proj,axis:[dx/len,dy/len],width:r.width};}}return dist<40?best:null;}
 function makeCrossing(p){const r=nearestRoad(p);if(!r)return null;const perp=[-r.axis[1],r.axis[0]],half=r.width/2+0.7;return {kind:"crossing",points:[[r.proj[0]-perp[0]*half,r.proj[1]-perp[1]*half],[r.proj[0]+perp[0]*half,r.proj[1]+perp[1]*half]],axis:r.axis,halfWidth:1.6};}
 function deleteAt(p){let idx=-1,best=8;editItems.forEach((o,i)=>{for(const q of o.points||[o.point]){if(!q)continue;const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<best){best=d;idx=i;}}});if(idx>=0){editItems.splice(idx,1);saveEdit();$("#editStatus").textContent="Objekt odstránený. Kliknutím môžeš vymazať ďalší.";}else $("#editStatus").textContent="Klikni na bod alebo čiaru objektu, ktorý chceš vymazať.";}
-function saveEdit(){localStorage.setItem("road-editor-items",JSON.stringify(editItems));}
+ function saveEdit(){localStorage.setItem("road-editor-items",JSON.stringify(editItems));networkDirty=true;}
+function drawLaneArrow(points,forward){const i=Math.max(0,Math.floor((points.length-2)/2)),a=points[i],b=points[i+1];if(!a||!b)return;const p=[(a[0]+b[0])/2,(a[1]+b[1])/2],angle=Math.atan2(b[1]-a[1],b[0]-a[0])+(forward?0:Math.PI),[x,y]=W2S(...p),size=Math.max(4,px(1.35));ctx.save();ctx.translate(x+(forward?-size*1.2:size*1.2),y);ctx.rotate(-angle);ctx.beginPath();ctx.moveTo(size,0);ctx.lineTo(-size*.65,-size*.55);ctx.lineTo(-size*.4,0);ctx.lineTo(-size*.65,size*.55);ctx.closePath();ctx.fillStyle="#e8edf2";ctx.fill();ctx.restore();}
 function drawEditItems(){
- const roads=editItems.filter(o=>o.kind==="road"||o.kind==="rail"),nodes=editItems.filter(o=>o.kind==="intersection"),crossings=editItems.filter(o=>o.kind==="crossing"),symbols=editItems.filter(o=>o.kind==="signal"||o.kind==="ped_signal");
- for(const o of roads){const [a,b]=o.points,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,n=[-dy/len,dx/len],lanes=o.kind==="road"?(o.lanes||1):1,width=lanes*3.2;ctx.save();ctx.lineCap="round";polyline(ctx,[a,b]);ctx.lineWidth=px(width+.8);ctx.strokeStyle="#c5cbd0";ctx.stroke();ctx.lineWidth=px(width);ctx.strokeStyle=o.kind==="road"?COLORS.asphalt:"#343a40";ctx.stroke();if(o.kind==="road")for(let i=1;i<lanes;i++){const off=-width/2+i*3.2,p1=W2S(a[0]+n[0]*off,a[1]+n[1]*off),p2=W2S(b[0]+n[0]*off,b[1]+n[1]*off);ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.strokeStyle="#dfe3e6";ctx.lineWidth=Math.max(1,px(.13));ctx.setLineDash([px(2),px(2)]);ctx.stroke();ctx.setLineDash([]);}ctx.restore();}
+ const showRoadOverlay=!networkIncludesEdits||networkDirty;
+ const roads=showRoadOverlay?editItems.filter(o=>o.kind==="road"||o.kind==="rail"):[],nodes=showRoadOverlay?editItems.filter(o=>o.kind==="intersection"):[],crossings=editItems.filter(o=>o.kind==="crossing"),symbols=editItems.filter(o=>o.kind==="signal"||o.kind==="ped_signal");
+ for(const o of roads){const points=o.points||[],[a,b]=[points[0],points.at(-1)];if(!a||!b)continue;const forward=o.lanesForward??o.lanes??1,reverse=o.lanesReverse??o.lanes??1;if(!showRoadOverlay){if(o.kind==="road"){if(forward)drawLaneArrow(points,true);if(reverse)drawLaneArrow(points,false);}continue;}const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,n=[-dy/len,dx/len],lanes=o.kind==="road"?forward+reverse:1,width=Math.max(1,lanes)*3.2;ctx.save();ctx.lineCap="round";polyline(ctx,points);ctx.lineWidth=px(width+.8);ctx.strokeStyle="#c5cbd0";ctx.stroke();ctx.lineWidth=px(width);ctx.strokeStyle=o.kind==="road"?COLORS.asphalt:"#343a40";ctx.stroke();if(o.kind==="road")for(let i=1;i<lanes;i++){const off=-width/2+i*3.2;ctx.beginPath();points.forEach((p,j)=>{const q=W2S(p[0]+n[0]*off,p[1]+n[1]*off);if(j)ctx.lineTo(...q);else ctx.moveTo(...q);});ctx.strokeStyle="#dfe3e6";ctx.lineWidth=Math.max(1,px(.13));ctx.setLineDash([px(2),px(2)]);ctx.stroke();ctx.setLineDash([]);}ctx.restore();if(o.kind==="road"){if(forward)drawLaneArrow(points,true);if(reverse)drawLaneArrow(points,false);}}
+ if(editMode&&editHover){const p=W2S(...editHover);ctx.beginPath();ctx.arc(p[0],p[1],lastSnap?7:4,0,Math.PI*2);ctx.fillStyle=lastSnap?"#16a34a":"#2563eb";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();if(editPending){const target=editControl||editHover;polyline(ctx,[editPending,target]);ctx.strokeStyle="#2563ebaa";ctx.lineWidth=px(1.2);ctx.setLineDash([px(2),px(1.5)]);ctx.stroke();ctx.setLineDash([]);}}
  // Round asphalt islands cover segment ends and turn seams; curved guides show vehicle turns inside junction.
  for(const o of nodes){const [x,y]=W2S(...o.point),r=px(o.radius||7);ctx.fillStyle=COLORS.asphalt;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#d1d5db";ctx.lineWidth=Math.max(1,px(.25));ctx.stroke();ctx.save();ctx.setLineDash([px(1.2),px(1)]);ctx.strokeStyle="#e3e5e8";ctx.lineWidth=Math.max(1,px(.13));for(const sign of [-1,1]){ctx.beginPath();ctx.moveTo(x-r*.95,y+sign*r*.48);ctx.bezierCurveTo(x-r*.3,y+sign*r*.48,x-r*.35,y-r*.25,x+r*.45,y-r*.62);ctx.stroke();ctx.beginPath();ctx.moveTo(x+r*.95,y-sign*r*.48);ctx.bezierCurveTo(x+r*.3,y-sign*r*.48,x+r*.35,y+r*.25,x-r*.45,y+r*.62);ctx.stroke();}ctx.restore();}
  for(const o of crossings){if(!o.points)continue;const axis=o.axis||[1,0],perp=[-axis[1],axis[0]],center=[(o.points[0][0]+o.points[1][0])/2,(o.points[0][1]+o.points[1][1])/2],span=Math.hypot(o.points[1][0]-o.points[0][0],o.points[1][1]-o.points[0][1]),half=o.halfWidth||1.5;for(let t=-span/2+.3;t<span/2;t+=.8){const p1=W2S(center[0]+perp[0]*t-axis[0]*half,center[1]+perp[1]*t-axis[1]*half),p2=W2S(center[0]+perp[0]*t+axis[0]*half,center[1]+perp[1]*t+axis[1]*half);ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.strokeStyle="#fff";ctx.lineWidth=Math.max(2,px(.48));ctx.stroke();}}
@@ -173,7 +225,15 @@ function drawEditItems(){
 
 // --------------------------------------------------------------- spravy
 function onMessage(m) {
-  if (m.type === "frame") {
+  if (m.type === "network") {
+    net = m.geometry;
+    networkIncludesEdits = !!m.editor;
+    networkDirty = false;
+    resize(); resetView(); staticDirty = true;
+    $("#editStatus").textContent = networkIncludesEdits
+      ? "Mapa je zostavená. Doprava už môže jazdiť po pridaných cestách."
+      : "Používa sa základná mapa.";
+  } else if (m.type === "frame") {
     const now = performance.now();
     if (lastFrameAt) frameInterval = Math.min(400, Math.max(30, 0.7 * frameInterval + 0.3 * (now - lastFrameAt)));
     lastFrameAt = now;
@@ -181,6 +241,7 @@ function onMessage(m) {
     cur = indexFrame(m);
     updatePanel(m);
   } else if (m.type === "started") {
+    started = true; running = true;
     stages = m.stages;
     plan = m.plan;
     $("#ctrlName").textContent = cfg.controllers[m.controller];
@@ -285,9 +346,13 @@ function resize() {
 window.addEventListener("resize", resize);
 
 function resetView() {
-  view.cx = net.center[0]; view.cy = net.center[1];
   const r = canvas.getBoundingClientRect();
-  view.scale = Math.min(r.width, r.height) / 150;     // cca 150 m okolo krizovatky
+  const [xmin, ymin, xmax, ymax] = net.bbox || [net.center[0] - 75, net.center[1] - 75,
+                                                  net.center[0] + 75, net.center[1] + 75];
+  const width = Math.max(50, xmax - xmin), height = Math.max(50, ymax - ymin);
+  view.cx = (xmin + xmax) / 2;
+  view.cy = (ymin + ymax) / 2;
+  view.scale = Math.max(0.5, Math.min(8, (r.width - 56) / width, (r.height - 56) / height));
   staticDirty = true;
 }
 
@@ -347,19 +412,28 @@ function lerpAngle(a, b, t) {
 }
 
 function render() {
-  if (!net) { requestAnimationFrame(render); return; }
-  if (staticDirty) drawStatic();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(staticLayer, 0, 0);
+  try {
+    if (net) {
+      if (staticDirty) drawStatic();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(staticLayer, 0, 0);
 
-  if (cur) {
-    const a = prev ? Math.min(1, (performance.now() - lastFrameAt) / frameInterval) : 1;
-    drawSignals(cur.tls);
-    drawVehicles(a);
-    drawPersons(a);
-    drawApproachLabels();
+      if (cur) {
+        const a = prev ? Math.min(1, (performance.now() - lastFrameAt) / frameInterval) : 1;
+        drawSignals(cur.tls);
+        drawVehicles(a);
+        drawPersons(a);
+        drawApproachLabels();
+      }
+      drawEditItems();
+    }
+  } catch (err) {
+    console.error("Kreslenie mapy zlyhalo", err);
+    const badge = $("#conn");
+    badge.textContent = `chyba mapy: ${err.message}`;
+    badge.classList.remove("ok");
+    $("#editStatus").textContent = `Mapu sa nepodarilo vykresliť: ${err.message}`;
   }
-  drawEditItems();
   requestAnimationFrame(render);
 }
 
@@ -460,8 +534,11 @@ canvas.addEventListener("dblclick", resetView);
 const LABEL_LEVEL = { nizka: "nízka", stredna: "stredná", vysoka: "vysoká", extremna: "extrémna" };
 
 async function loadResults() {
-  const res = await (await fetch("/api/results")).json();
   const box = $("#resultsTable");
+  try {
+  const response = await fetch("/api/results");
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const res = await response.json();
   if (!res.rows.length) {
     box.innerHTML = "<p>Zatiaľ nie sú výsledky. Spustite <code>python experiments/run_experiments.py</code> a potom <code>python experiments/plot_results.py</code>.</p>";
     $("#resultsImages").innerHTML = "";
@@ -476,13 +553,18 @@ async function loadResults() {
     const best = Math.min(...rows.map((r) => +r.avg_wait_veh));
     for (const r of rows) {
       html += `<tr class="${+r.avg_wait_veh === best ? "best" : ""}"><td>${LABEL_LEVEL[lv] || lv} (${r.level}×)</td>
-        <td>${cfg.controllers[r.controller] || r.controller}</td>
+        <td>${cfg?.controllers?.[r.controller] || r.controller}</td>
         <td>${f(r, "avg_wait_veh")}</td><td>${f(r, "avg_wait_ped")}</td><td>${f(r, "throughput_veh_h", 0)}</td>
         <td>${(+r.demand_veh_h).toFixed(0)}</td><td>${f(r, "max_queue_veh", 1)}</td><td>${f(r, "max_queue_m", 0)}</td></tr>`;
     }
   }
   box.innerHTML = html + "</table>";
   $("#resultsImages").innerHTML = res.images.map((i) => `<img src="/results/${i}" alt="${i}">`).join("");
+  } catch (err) {
+    console.error("Načítanie výsledkov zlyhalo", err);
+    box.innerHTML = `<p class="error">Výsledky sa nepodarilo načítať: ${err.message}</p>`;
+    $("#resultsImages").innerHTML = "";
+  }
 }
 
-init();
+init().catch(showInitError);
