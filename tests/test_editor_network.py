@@ -51,6 +51,43 @@ def test_compiled_asymmetric_road_keeps_lane_counts_and_speed():
         shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
+def test_angled_tee_junction_stays_connected_without_guessing_a_crosswalk():
+    workspace = build_editor_network([{
+        "kind": "road", "points": [[260, 250], [360, 250]],
+        "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5,
+    }, {
+        "kind": "road", "points": [[280, 220], [340, 250]],
+        "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5,
+    }], path(load_config()["network"]["net_file"]))
+    try:
+        from roads.model import Network
+        from sim.sumo_api import sumolib
+
+        graph = Network.from_dict(workspace["graph"])
+        junction = min((node for node in graph.nodes.values() if len(node.segment_ids) == 3),
+                       key=lambda node: (node.x - 340) ** 2 + (node.y - 250) ** 2)
+        assert junction.point == pytest.approx((340, 250))
+        compiled = sumolib.net.readNet(workspace["net_file"], withInternal=True)
+        sumo_junction = compiled.getNode(junction.id)
+        incoming = [edge for edge in sumo_junction.getIncoming()
+                    if edge.getID() in workspace["custom_edges"]]
+        outgoing = [edge for edge in sumo_junction.getOutgoing()
+                    if edge.getID() in workspace["custom_edges"]]
+        assert any(compiled.getShortestPath(source, target)[0]
+                   for source in incoming for target in outgoing)
+
+        root = ET.parse(workspace["net_file"]).getroot()
+        crossings = [edge for edge in root.findall("edge")
+                     if edge.get("function") == "crossing"
+                     and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]
+        assert crossings == []
+        custom = [edge for edge in root.findall("edge")
+                  if edge.get("id") in workspace["custom_edges"]]
+        assert custom and all(edge.findall("lane") for edge in custom)
+    finally:
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
 def test_explicit_crosswalk_is_exported_as_split_sumo_crossings():
     config = load_config()
     items = [
@@ -62,7 +99,9 @@ def test_explicit_crosswalk_is_exported_as_split_sumo_crossings():
     workspace = build_editor_network(items, path(config["network"]["net_file"]))
     try:
         root = ET.parse(workspace["net_file"]).getroot()
-        crossings = ET.parse(os.path.join(workspace["directory"], "roads.con.xml")).getroot().findall("crossing")
+        crossings = [crossing for crossing in ET.parse(
+            os.path.join(workspace["directory"], "roads.con.xml")).getroot().findall("crossing")
+                     if set(crossing.get("edges", "").split()).intersection(workspace["custom_edges"])]
         compiled_crossings = [edge for edge in root.findall("edge") if edge.get("function") == "crossing"
                               and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]
         assert len(crossings) == 2 and all(len(crossing.get("edges", "").split()) == 2
@@ -86,7 +125,9 @@ def test_multilane_crosswalk_spans_all_lanes_in_both_directions():
     workspace = build_editor_network(items, path(config["network"]["net_file"]))
     try:
         root = ET.parse(workspace["net_file"]).getroot()
-        graph_crossings = ET.parse(os.path.join(workspace["directory"], "roads.con.xml")).getroot().findall("crossing")
+        graph_crossings = [crossing for crossing in ET.parse(
+            os.path.join(workspace["directory"], "roads.con.xml")).getroot().findall("crossing")
+                           if set(crossing.get("edges", "").split()).intersection(workspace["custom_edges"])]
         crossings = [edge for edge in root.findall("edge")
                      if edge.get("function") == "crossing"
                      and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]

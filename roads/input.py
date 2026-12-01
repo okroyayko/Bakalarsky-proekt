@@ -50,7 +50,9 @@ def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = N
             ids.append(node_ids[point])
         start, end = source.a, source.b
         delta = ((end[0] - start[0]) / 3, (end[1] - start[1]) / 3)
-        network.add_segment(ids[0], ids[1], delta, delta, road_id)
+        segment = network.add_segment(ids[0], ids[1], delta, delta, road_id)
+        segment.crosswalk_start = source.crosswalk_a
+        segment.crosswalk_end = source.crosswalk_b
     editor = Editor(network)
     import_road_items(editor, items or [])
     return editor

@@ -226,7 +226,10 @@ def export_network(network: Network, directory: str | os.PathLike[str], *,
     command = [netconvert or sumolib.checkBinary("netconvert"),
                "--node-files", files["nodes"], "--edge-files", files["edges"],
                "--connection-files", files["connections"], "--tllogic-files", files["tls"],
-               "--crossings.guess", "true", "--sidewalks.guess", "false",
+               # Crosswalks are explicit graph data. Letting netconvert guess
+               # them at every node creates surprise zebra strips at road
+               # joins and can make a simple T-junction look disconnected.
+               "--crossings.guess", "false", "--sidewalks.guess", "false",
                "--walkingareas", "true",
                "--no-turnarounds", "true", "--tls.default-type", "static",
                "--tls.yellow.time", "3", "--junctions.corner-detail", "5",

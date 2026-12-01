@@ -128,6 +128,12 @@ def test_base_map_is_imported_into_graph_and_exported_without_geometry_rebuild(t
     }])
     assert any(node.id == "base-node-C" and node.type == "traffic_light"
                for node in editor.network.nodes.values())
+    base_center = editor.network.nodes["base-node-C"]
+    base_crosswalks = [segment for segment_id in base_center.segment_ids
+                       if ((segment := editor.network.segments[segment_id]).start_node == base_center.id
+                           and segment.crosswalk_start)
+                       or (segment.end_node == base_center.id and segment.crosswalk_end)]
+    assert len(base_crosswalks) == 4
     output = export_network(editor.network, tmp_path)
     compiled = sumolib.net.readNet(output["net"], withInternal=True,
                                    withPedestrianConnections=True)
@@ -135,6 +141,9 @@ def test_base_map_is_imported_into_graph_and_exported_without_geometry_rebuild(t
     assert {light.getID() for light in compiled.getTrafficLights()} == {"base-node-C"}
     assert any(edge.getFunction() == "walkingarea"
                for edge in compiled.getEdges(withInternal=True))
+    compiled_crossings = [edge for edge in compiled.getEdges(withInternal=True)
+                          if edge.getFunction() == "crossing"]
+    assert len(compiled_crossings) == 4
 
 
 def test_three_arm_junction_stays_priority_until_user_sets_a_signal(tmp_path):
