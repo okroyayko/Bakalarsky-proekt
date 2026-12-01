@@ -17,7 +17,8 @@ def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = N
     network = Network()
     node_ids: dict[tuple[float, float], str] = {}
     for point, (source_id, source_type, elevation) in source_nodes.items():
-        node = network.add_node(point, elevation, node_id=f"base-node-{source_id}")
+        # The editor currently runs on a single flat level.
+        node = network.add_node(point, 0.0, node_id=f"base-node-{source_id}")
         if source_type == "traffic_light":
             node.type = "traffic_light"
         elif source_type in ("priority_stop", "allway_stop"):
@@ -53,6 +54,49 @@ def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = N
     editor = Editor(network)
     import_road_items(editor, items or [])
     return editor
+
+
+def flatten_network(network: Network) -> Network:
+    """Normalize a saved graph to the editor's current single-level mode."""
+    for node in network.nodes.values():
+        node.elevation = 0.0
+    for segment in network.segments.values():
+        segment.structure = "ground"
+
+    # Bridges saved in earlier versions may have separate nodes at the same
+    # screen position. Once all roads share one level, merge those endpoints.
+    canonical: dict[tuple[int, int], str] = {}
+    for node_id in list(network.nodes):
+        node = network.nodes.get(node_id)
+        if node is None:
+            continue
+        key = round(node.x * 1000), round(node.y * 1000)
+        existing_id = canonical.get(key)
+        if existing_id is None:
+            canonical[key] = node_id
+            continue
+        existing = network.nodes[existing_id]
+        existing.segment_ids.update(node.segment_ids)
+        existing.flags.update(node.flags)
+        if node.type == "traffic_light":
+            existing.type = node.type
+            existing.signal_plan = node.signal_plan
+        if node.manual_connections or existing.manual_connections:
+            # The merged node now has a different lane set. Drop stale lane
+            # overrides and regenerate legal movements from its new topology.
+            existing.manual_connections = False
+            existing.connections.clear()
+        for segment_id in node.segment_ids:
+            segment = network.segments[segment_id]
+            if segment.start_node == node_id:
+                segment.start_node = existing_id
+            if segment.end_node == node_id:
+                segment.end_node = existing_id
+        del network.nodes[node_id]
+
+    if network.segments:
+        Editor(network)._split_crossings(list(network.segments))
+    return network
 
 
 def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
@@ -268,13 +312,12 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Nová poloha uzla musí obsahovať súradnice x a y.")
         result["changed"] = editor.move_node(node_id, tuple(map(float, point)))
     elif command == "set_node_elevation":
-        result["changed"] = editor.set_node_elevation(
-            str(action.get("node_id", "")), float(action.get("elevation", 0.0)))
+        raise ValueError("Úprava výšky je momentálne vypnutá; všetky cesty zostávajú na jednom úrovni.")
     elif command == "remove_node":
         result["changed"] = editor.remove_node(str(action.get("node_id", "")))
     elif command == "load_graph":
         graph = Network.from_dict(action.get("network", {}))
-        editor.network.replace_with(graph)
+        editor.network.replace_with(flatten_network(graph))
         editor.cancel_pending()
         result["changed"] = True
     elif command == "set_node_type":

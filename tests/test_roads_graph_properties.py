@@ -220,3 +220,37 @@ def test_elevation_tool_rejects_an_impossible_ramp_without_mutating_the_graph():
         editor.set_node_elevation(end.id, 20)
     assert editor.network.to_dict() == before
 
+
+def test_editor_flattens_saved_bridge_nodes_and_reconnects_them():
+    from roads.input import flatten_network
+
+    network = Network()
+    road = RoadType.from_lane_counts(1, 1, sidewalk_width=0)
+    network.road_types[road.id] = road
+    left = network.add_node((-50, 0), 0, node_id="left")
+    junction_ground = network.add_node((0, 0), 0, node_id="junction-ground")
+    junction_bridge = network.add_node((0, 0), 5, node_id="junction-bridge")
+    right = network.add_node((50, 0), 5, node_id="right")
+    first = network.add_segment(left.id, junction_ground.id, (50 / 3, 0), (50 / 3, 0), road.id)
+    second = network.add_segment(junction_bridge.id, right.id, (50 / 3, 0), (50 / 3, 0), road.id)
+    second.structure = "bridge"
+
+    flattened = flatten_network(network)
+
+    assert len(flattened.nodes) == 3
+    center = next(node for node in flattened.nodes.values() if node.x == 0)
+    assert len(center.segment_ids) == 2
+    assert all(node.elevation == 0 for node in flattened.nodes.values())
+    assert all(segment.structure == "ground" for segment in flattened.segments.values())
+    assert flattened.segments[first.id].end_node == flattened.segments[second.id].start_node
+
+
+def test_editor_api_rejects_height_changes_in_single_level_mode():
+    from roads.editor import Editor
+    from roads.input import dispatch_editor
+
+    network, center = four_way_graph()
+    with pytest.raises(ValueError, match="všetky cesty zostávajú na jednom úrovni"):
+        dispatch_editor(Editor(network), {"type": "set_node_elevation",
+                                          "node_id": center.id, "elevation": 5})
+

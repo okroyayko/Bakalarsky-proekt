@@ -22,8 +22,10 @@ def test_slip_lane_export_is_one_way_and_reports_merge_coordinates():
             "slipLane": True}
     workspace = build_editor_network([item], path(load_config()["network"]["net_file"]))
     try:
-        assert len(workspace["slip_lane_nodes"]) == 1
-        assert workspace["slip_lane_nodes"][0] == pytest.approx((340, 250))
+        assert len(workspace["slip_lane_nodes"]) == 2
+        coordinates = sorted(workspace["slip_lane_nodes"])
+        assert coordinates[0] == pytest.approx((300, 240))
+        assert coordinates[1] == pytest.approx((340, 250))
         root = ET.parse(workspace["net_file"]).getroot()
         custom = [edge for edge in root.findall("edge") if edge.get("id") in workspace["custom_edges"]]
         assert sum(len(edge.findall("lane")) for edge in custom) == 1

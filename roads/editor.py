@@ -165,8 +165,7 @@ class Editor:
         eligible = [node for node in self.network.nodes.values()
                     if abs(node.elevation - elevation) <= config.ELEVATION_CONNECT_THRESHOLD]
         node = min(eligible, key=lambda item: math.dist(point, item.point), default=None)
-        if node and math.dist(point, node.point) <= config.SNAP_RADIUS:
-            return SnapResult(node.point, "node", node_id=node.id)
+        node_distance = math.dist(point, node.point) if node else math.inf
         best: tuple[float, Segment, float, Point] | None = None
         for segment in self.network.segments.values():
             if (abs(self.network.nodes[segment.start_node].elevation - elevation) > config.ELEVATION_CONNECT_THRESHOLD
@@ -176,7 +175,13 @@ class Editor:
             t, projected, distance = nearest_point_on_bezier(point, curve)
             if distance <= config.SNAP_RADIUS and (best is None or distance < best[0]):
                 best = distance, segment, t, projected
-        if best:
+        segment_distance = best[0] if best else math.inf
+        # A nearby node used to win even when the cursor was much closer to
+        # the middle of another road, leaving the new road visibly detached.
+        # Prefer the closest graph target; nodes win ties within one metre.
+        if node and node_distance <= config.SNAP_RADIUS and node_distance <= segment_distance + 1.0:
+            return SnapResult(node.point, "node", node_id=node.id)
+        if best and segment_distance <= config.SNAP_RADIUS:
             _, segment, t, projected = best
             return SnapResult(projected, "segment", segment_id=segment.id, t=t)
         return SnapResult((float(point[0]), float(point[1])), "free")

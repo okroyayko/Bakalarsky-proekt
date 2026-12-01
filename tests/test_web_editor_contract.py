@@ -43,15 +43,19 @@ def test_road_palette_and_graph_inspector_are_wired_to_canvas_tools():
     assert 'lane.point[0]' in script and 'lane.point[1]' in script
 
 
-def test_height_and_structure_controls_reach_graph_and_map_drawing():
+def test_editor_keeps_roads_flat_and_uses_graph_snapping():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
     markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
-    for control in ("editStartElevation", "editEndElevation", "editStructure", "nodeElevation"):
-        assert f'id="{control}"' in markup
-    assert 'start_elevation:Number($("#editStartElevation").value)' in script
-    assert 'structure:$("#editStructure").value' in script
-    assert 'type:"set_node_elevation"' in script
-    assert 'structureRoads=editItems.filter' in script
+    styles = (ROOT / "web/static/style.css").read_text(encoding="utf-8")
+    assert 'start_elevation:0,elevation:0,structure:"ground"' in script
+    assert 'point:p,...settings' in script
+    assert 'data-tool="elevation"' not in markup
+    assert 'id="editStartElevation"' not in markup
+    assert '<details class="editor-advanced">' in markup
+    assert 'id="editExit"' in markup
+    assert 'Všetky cesty sa vytvárajú na jednej úrovni.' in markup
+    assert 'data-tool="road" class="selected"' in markup
+    assert '.edit-toggle.editor-open { left:290px; }' in styles
 
 
 def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live():
@@ -59,16 +63,17 @@ def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live(
     assert 'forward>0&&reverse>0&&boundary===reverse?"solid":"dashed"' in script
     assert 'drawRoadLaneMarkings(points,forward,reverse)' in script
     assert 'networkDirty=true;staticDirty=true;rebuildSnapIndex()' in script
-    assert 'point:editHover||snapRoadPoint(p)' in script
+    assert 'point:p,...settings' in script
     assert "mapa sa automaticky zostavuje." in script
 
 
-def test_sidewalks_and_waiting_areas_are_painted_over_junction_asphalt():
+def test_sidewalks_are_painted_under_the_carriageway():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    sidewalk_fill = script.index("// Pavements go down first")
+    road_fill = script.index('const roads = net.lanes.filter')
     junction_fill = script.index("// plocha krizovatky")
-    pedestrian_fill = script.index("// Sidewalks and pedestrian waiting areas")
     crosswalk_fill = script.index("// priechody - zebra")
-    assert junction_fill < pedestrian_fill < crosswalk_fill
+    assert sidewalk_fill < road_fill < junction_fill < crosswalk_fill
     assert "sidewalk_areas" not in script
 
 

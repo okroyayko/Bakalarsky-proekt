@@ -45,10 +45,19 @@ def test_cubic_intersection_reports_parameters_for_crossing_lines():
     assert hits[0][2] == pytest.approx((50, 0), abs=0.1)
 
 
-def test_snap_prefers_existing_node_over_closer_segment_projection():
+def test_snap_prefers_the_closest_road_projection_over_a_distant_nearby_node():
     editor = Editor()
     draw_straight(editor, (0, 0), (100, 0))
     node = editor.network.add_node((50, 5))
+    result = editor.snap((50, 0))
+    assert result.kind == "segment"
+    assert result.segment_id == next(iter(editor.network.segments))
+
+
+def test_snap_keeps_node_priority_when_node_and_road_are_equally_close():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    node = editor.network.add_node((50, 0.5))
     result = editor.snap((50, 0))
     assert result.kind == "node"
     assert result.node_id == node.id

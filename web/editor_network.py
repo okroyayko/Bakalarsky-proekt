@@ -6,7 +6,7 @@ import shutil
 import tempfile
 
 from network.make_detectors import write_detectors
-from roads.input import migrate_legacy_map
+from roads.input import flatten_network, migrate_legacy_map
 from roads.model import Network
 from roads.sumo_export import export_network
 from sim.sumo_api import sumolib
@@ -19,7 +19,7 @@ def build_editor_network(items, base_net_file, *, graph=None):
     try:
         network = (migrate_legacy_map({"format": "krizovatka-editor", "version": 2,
                                        "items": items}, base_net_file)
-                   if graph is None else Network.from_dict(graph))
+                   if graph is None else flatten_network(Network.from_dict(graph)))
         compiled = export_network(network, temp_dir)
         net = sumolib.net.readNet(compiled["net"])
         traffic_lights = net.getTrafficLights()

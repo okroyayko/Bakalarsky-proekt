@@ -113,16 +113,24 @@ nav .tab.active { color: #fff; border-bottom-color: #60a5fa; }
 .editor-help { position: absolute; bottom: 10px; left: 12px; padding: 7px 10px; border-radius: 7px; background: #ffffffdf; color: var(--muted); font-size: 12px; }
 .editor-page .panel { width: 330px; }
 .editor-page #editClear { padding: 7px 10px; border: 1px solid #cfd4da; border-radius: 6px; cursor: pointer; }
-.road-editor { display:none; position:absolute; z-index:5; left:12px; top:54px; width:250px; max-height:calc(100% - 112px); overflow:auto; padding:12px; border-radius:10px; background:#fff; box-shadow:0 4px 18px #17203344; }
+.road-editor { display:none; position:absolute; z-index:5; left:12px; top:54px; width:270px; max-height:calc(100% - 112px); overflow:auto; padding:12px; border-radius:10px; background:#fff; box-shadow:0 4px 18px #17203344; }
 .road-editor.open { display:flex; flex-direction:column; gap:8px; }
 .road-editor label { font-size:12px; display:flex; flex-direction:column; gap:3px; }
 .road-editor select,.road-editor button,.road-editor textarea { padding:6px; border:1px solid #cfd4da; border-radius:6px; background:#f8fafc; }
 .road-editor small { color:#64748b; line-height:1.4; }
 .road-editor .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.editor-heading { display:flex; flex-direction:column; gap:2px; padding-bottom:4px; }
+.editor-heading strong { font-size:17px; }
+.editor-heading small { font-size:11px; color:var(--muted); }
+.road-editor details { border:1px solid #e2e8f0; border-radius:7px; padding:7px; }
+.road-editor summary { cursor:pointer; font-size:12px; font-weight:600; color:#334155; }
+.editor-advanced[open] { display:flex; flex-direction:column; gap:7px; }
 .tool-group { display:flex; flex-direction:column; gap:5px; }
 .tool-group>b { font-size:12px; color:#475569; }
 .tool-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
-.road-editor .tool-grid button { min-height:32px; font-size:11px; }
+.road-editor .tool-grid button { min-height:34px; font-size:11px; }
+.road-editor .profile-grid button { min-height:38px; font-weight:600; }
+.road-editor .editor-done { background:#dcfce7; border-color:#86efac; font-weight:700; padding:9px; }
 .road-editor .tool-grid button.selected { background:#2563eb; border-color:#2563eb; color:#fff; }
 .node-inspector { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid #dbe1e8; border-radius:8px; background:#f8fafc; }
 .node-inspector label { font-size:11px; }
@@ -132,7 +140,7 @@ nav .tab.active { color: #fff; border-bottom-color: #60a5fa; }
 #editExit { background:#dcfce7; border-color:#86efac; font-weight:600; }
 #editClear { border-color:#fca5a5; color:#991b1b; }
 .edit-toggle { position:absolute; z-index:4; left:12px; top:54px; padding:8px 11px; border:0; border-radius:8px; color:white; background:#2563eb; cursor:pointer; }
-.edit-toggle.editor-open { left:274px; }
+.edit-toggle.editor-open { left:290px; }
 .results table { border-collapse: collapse; font-size: 13px; background: #fff; }
 .results th, .results td { border: 1px solid var(--line); padding: 6px 10px; text-align: right; }
 .results th { background: #f1f5f9; }
