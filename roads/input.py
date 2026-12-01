@@ -1,6 +1,7 @@
 """Translate pointer events and legacy editor JSON into road-core operations."""
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from roads.editor import Editor
@@ -102,6 +103,115 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             imported_ids.append(segment.id)
     if imported_ids:
         editor._split_crossings(imported_ids)
+
+
+def migrate_legacy_map(data: dict[str, Any], base_network_file: str | None = None) -> Network:
+    """Migrate road-core snapshots and legacy Canvas JSON into graph data.
+
+    Existing downloads use ``{format: krizovatka-editor, version: 2,
+    items: [...]}``. Their road geometry is imported first; old crossing and
+    signal markers then become flags/types on the nearest graph nodes and
+    segment ends. No legacy Canvas records are retained in the returned map.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("Súbor mapy musí obsahovať objekt JSON.")
+    if "nodes" in data and "segments" in data:
+        return Network.from_dict(data)
+    if isinstance(data.get("network"), dict):
+        return Network.from_dict(data["network"])
+    items = data.get("items")
+    if data.get("format") not in (None, "krizovatka-editor", "krizovatka-editor-v1"):
+        raise ValueError("Súbor mapy má neznámy formát.")
+    if not isinstance(items, list):
+        raise ValueError("V staršom súbore mapy chýba zoznam prvkov.")
+
+    editor = create_editor(base_network_file, []) if base_network_file else Editor()
+    import_road_items(editor, items)
+    network = editor.network
+
+    def nearest_node(point: tuple[float, float], limit: float = 32.0):
+        return min((node for node in network.nodes.values()
+                    if math.dist(node.point, point) <= limit),
+                   key=lambda node: math.dist(node.point, point), default=None)
+
+    def lane_center(lane_key: str, node_id: str) -> tuple[float, float] | None:
+        segment_id, _, lane_id = lane_key.partition(":")
+        segment = network.segments.get(segment_id)
+        if segment is None:
+            return None
+        lane = next((candidate for candidate in network.road_types[segment.road_type].lanes
+                     if candidate.id == lane_id), None)
+        if lane is None:
+            return None
+        tangent = (segment.start_direction if node_id == segment.start_node
+                   else (-segment.end_direction[0], -segment.end_direction[1]))
+        magnitude = math.hypot(*tangent) or 1.0
+        normal = (-tangent[1] / magnitude, tangent[0] / magnitude)
+        node = network.nodes[node_id]
+        return node.x + normal[0] * lane.offset, node.y + normal[1] * lane.offset
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        kind = item.get("kind")
+        if kind == "signal":
+            point = item.get("point")
+            if isinstance(point, (list, tuple)) and len(point) == 2:
+                node = nearest_node(tuple(map(float, point)))
+                if node:
+                    network.set_node_type(node.id, "traffic_light")
+        elif kind == "ped_signal":
+            point = item.get("point")
+            if isinstance(point, (list, tuple)) and len(point) == 2:
+                node = nearest_node(tuple(map(float, point)))
+                if node:
+                    node.flags.add("pedestrian_signal")
+        elif kind == "crossing":
+            points = item.get("points")
+            if not isinstance(points, list) or len(points) != 2:
+                continue
+            start, end = tuple(map(float, points[0])), tuple(map(float, points[1]))
+            center = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+            snap = editor.snap(center)
+            if snap.kind not in ("segment", "node"):
+                continue
+            node = editor._materialize(snap, network.nodes[snap.node_id].elevation
+                                       if snap.node_id else 0.0)
+            axis = item.get("axis")
+            if isinstance(axis, (list, tuple)) and len(axis) == 2:
+                axis_vector = tuple(map(float, axis))
+            else:
+                axis_vector = (end[1] - start[1], start[0] - end[0])
+            axis_length = math.hypot(*axis_vector) or 1.0
+            for segment_id in list(node.segment_ids):
+                segment = network.segments[segment_id]
+                tangent = (segment.start_direction if segment.start_node == node.id
+                           else segment.end_direction)
+                tangent_length = math.hypot(*tangent) or 1.0
+                alignment = abs((axis_vector[0] * tangent[0] + axis_vector[1] * tangent[1])
+                                / (axis_length * tangent_length))
+                if alignment < 0.7:
+                    continue
+                network.set_crosswalk(segment_id, segment.start_node == node.id)
+        elif kind == "lane_connection":
+            points = item.get("points")
+            if not isinstance(points, list) or len(points) != 2:
+                continue
+            source, target = tuple(map(float, points[0])), tuple(map(float, points[1]))
+            node = nearest_node(source)
+            if node is None or math.dist(node.point, target) > 40.0:
+                continue
+            choices = network.auto_connections(node.id)
+            if not choices:
+                continue
+            connection = min(choices, key=lambda value: (
+                math.dist(lane_center(value.in_lane, node.id) or node.point, source)
+                + math.dist(lane_center(value.out_lane, node.id) or node.point, target)))
+            manual = list(node.connections) if node.manual_connections else []
+            if connection not in manual:
+                manual.append(connection)
+            network.set_node_connections(node.id, manual)
+    return network
 
 
 def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:

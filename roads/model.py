@@ -1,10 +1,50 @@
 """Graphics-independent graph model for editable roads."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
 Point = tuple[float, float]
+NODE_TYPES = {"priority", "right_before_left", "stop", "yield", "traffic_light"}
+
+
+@dataclass(frozen=True)
+class Connection:
+    in_lane: str
+    out_lane: str
+    turn: str
+
+    def to_dict(self) -> dict[str, str]:
+        return {"in_lane": self.in_lane, "out_lane": self.out_lane, "turn": self.turn}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Connection:
+        return cls(str(data["in_lane"]), str(data["out_lane"]), str(data.get("turn", "straight")))
+
+
+@dataclass
+class SignalPlan:
+    phases: list[list[str]] = field(default_factory=list)
+    durations: list[float] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.phases = [list(map(str, phase)) for phase in self.phases]
+        self.durations = list(map(float, self.durations))
+        if len(self.phases) != len(self.durations):
+            raise ValueError("Každá fáza semaforu musí mať vlastnú dĺžku.")
+        if any(duration <= 0 for duration in self.durations):
+            raise ValueError("Dĺžka fázy semaforu musí byť kladná.")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"phases": [phase[:] for phase in self.phases],
+                "durations": self.durations[:]}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None) -> SignalPlan | None:
+        if data is None:
+            return None
+        return cls(data.get("phases", []), data.get("durations", []))
 
 
 @dataclass
@@ -91,6 +131,14 @@ class Node:
     elevation: float = 0.0
     segment_ids: set[str] = field(default_factory=set)
     flags: set[str] = field(default_factory=set)
+    type: str = "priority"
+    connections: list[Connection] = field(default_factory=list)
+    manual_connections: bool = False
+    signal_plan: SignalPlan | None = None
+
+    def __post_init__(self) -> None:
+        if self.type not in NODE_TYPES:
+            raise ValueError(f"Neznámy typ križovatky: {self.type}.")
 
     @property
     def point(self) -> Point:
@@ -98,13 +146,19 @@ class Node:
 
     def to_dict(self) -> dict[str, Any]:
         return {"id": self.id, "x": self.x, "y": self.y, "elevation": self.elevation,
-                "segment_ids": sorted(self.segment_ids), "flags": sorted(self.flags)}
+                "segment_ids": sorted(self.segment_ids), "flags": sorted(self.flags),
+                "type": self.type, "connections": [item.to_dict() for item in self.connections],
+                "manual_connections": self.manual_connections,
+                "signal_plan": self.signal_plan.to_dict() if self.signal_plan else None}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Node:
         return cls(str(data["id"]), float(data["x"]), float(data["y"]),
                    float(data.get("elevation", 0.0)), set(data.get("segment_ids", [])),
-                   set(data.get("flags", [])))
+                   set(data.get("flags", [])), str(data.get("type", "priority")),
+                   [Connection.from_dict(item) for item in data.get("connections", [])],
+                   bool(data.get("manual_connections", False)),
+                   SignalPlan.from_dict(data.get("signal_plan")))
 
 
 @dataclass
@@ -116,17 +170,21 @@ class Segment:
     end_direction: Point
     road_type: str
     role: str = "road"
+    crosswalk_start: bool = False
+    crosswalk_end: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {"id": self.id, "start_node": self.start_node, "end_node": self.end_node,
                 "start_direction": list(self.start_direction), "end_direction": list(self.end_direction),
-                "road_type": self.road_type, "role": self.role}
+                "road_type": self.road_type, "role": self.role,
+                "crosswalk_start": self.crosswalk_start, "crosswalk_end": self.crosswalk_end}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Segment:
         return cls(str(data["id"]), str(data["start_node"]), str(data["end_node"]),
                    tuple(map(float, data["start_direction"])), tuple(map(float, data["end_direction"])),
-                   str(data["road_type"]), str(data.get("role", "road")))
+                   str(data["road_type"]), str(data.get("role", "road")),
+                   bool(data.get("crosswalk_start", False)), bool(data.get("crosswalk_end", False)))
 
 
 @dataclass
@@ -136,6 +194,70 @@ class Network:
     road_types: dict[str, RoadType] = field(default_factory=dict)
     next_node_id: int = 1
     next_segment_id: int = 1
+
+    @staticmethod
+    def _lane_key(segment: Segment, lane: Lane) -> str:
+        return f"{segment.id}:{lane.id}"
+
+    def auto_connections(self, node_id: str) -> list[Connection]:
+        """Generate every legal in/out lane pair from graph topology."""
+        if node_id not in self.nodes:
+            raise ValueError(f"Uzol {node_id} sa v cestnej sieti nenašiel.")
+        incoming: list[tuple[Segment, Lane, Point]] = []
+        outgoing: list[tuple[Segment, Lane, Point]] = []
+        for segment_id in sorted(self.nodes[node_id].segment_ids):
+            segment = self.segments[segment_id]
+            road_type = self.road_types[segment.road_type]
+            for lane in road_type.lanes:
+                if lane.kind not in ("car", "bus", "bicycle"):
+                    continue
+                forward = lane.direction == "forward"
+                if segment.end_node == node_id and forward:
+                    incoming.append((segment, lane, segment.end_direction))
+                elif segment.start_node == node_id and not forward:
+                    incoming.append((segment, lane, (-segment.start_direction[0],
+                                                      -segment.start_direction[1])))
+                if segment.start_node == node_id and forward:
+                    outgoing.append((segment, lane, segment.start_direction))
+                elif segment.end_node == node_id and not forward:
+                    outgoing.append((segment, lane, (-segment.end_direction[0],
+                                                      -segment.end_direction[1])))
+
+        result = []
+        for in_segment, in_lane, in_vector in incoming:
+            for out_segment, out_lane, out_vector in outgoing:
+                if in_segment.id == out_segment.id:
+                    continue
+                dot = in_vector[0] * out_vector[0] + in_vector[1] * out_vector[1]
+                cross = in_vector[0] * out_vector[1] - in_vector[1] * out_vector[0]
+                angle = math.atan2(cross, dot)
+                turn = "left" if angle > 0.52 else "right" if angle < -0.52 else "straight"
+                result.append(Connection(self._lane_key(in_segment, in_lane),
+                                         self._lane_key(out_segment, out_lane), turn))
+        return result
+
+    def connections_for_node(self, node_id: str) -> list[Connection]:
+        node = self.nodes[node_id]
+        return list(node.connections) if node.manual_connections else self.auto_connections(node_id)
+
+    def set_node_connections(self, node_id: str, connections: list[Connection] | None) -> None:
+        node = self.nodes[node_id]
+        node.manual_connections = connections is not None
+        node.connections = list(connections or [])
+
+    def set_node_type(self, node_id: str, node_type: str) -> None:
+        if node_type not in NODE_TYPES:
+            raise ValueError(f"Neznámy typ križovatky: {node_type}.")
+        self.nodes[node_id].type = node_type
+        if node_type != "traffic_light":
+            self.nodes[node_id].signal_plan = None
+
+    def set_crosswalk(self, segment_id: str, at_start: bool, enabled: bool = True) -> None:
+        segment = self.segments[segment_id]
+        if at_start:
+            segment.crosswalk_start = bool(enabled)
+        else:
+            segment.crosswalk_end = bool(enabled)
 
     def add_node(self, point: Point, elevation: float = 0.0, *, node_id: str | None = None) -> Node:
         node_id = node_id or f"n{self.next_node_id}"
@@ -173,13 +295,21 @@ class Network:
         return segment
 
     def to_dict(self) -> dict[str, Any]:
-        return {"nodes": [node.to_dict() for node in self.nodes.values()],
+        return {"format": "krizovatka-roads", "version": 2,
+                "nodes": [node.to_dict() for node in self.nodes.values()],
                 "segments": [segment.to_dict() for segment in self.segments.values()],
                 "road_types": [road_type.to_dict() for road_type in self.road_types.values()],
                 "next_node_id": self.next_node_id, "next_segment_id": self.next_segment_id}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Network:
+        # Older road-core snapshots omitted node controls, lane overrides,
+        # crossing flags, and schema metadata. Dataclass loaders supply safe
+        # defaults so those snapshots remain loadable.
+        if data.get("format") not in (None, "krizovatka-roads"):
+            raise ValueError("Súbor neobsahuje cestný graf.")
+        if int(data.get("version", 1)) > 2:
+            raise ValueError("Súbor cestnej siete má novšiu nepodporovanú verziu.")
         network = cls(
             nodes={node.id: node for node in (Node.from_dict(item) for item in data.get("nodes", []))},
             segments={},
