@@ -29,7 +29,7 @@
       <div class="tool-group"><b>Križovatky</b><div class="tool-grid"><button data-tool="junction">Vybrať križovatku</button><button data-tool="lane_connection">Spojiť pruhy</button><button data-tool="crossing">Priechod</button><button data-tool="signal">Semafor</button><button data-tool="ped_signal">Signál chodcov</button><button data-tool="intersection">Vzorová križovatka</button></div></div>
       <div class="tool-group"><b>Správa</b><div class="tool-grid"><button data-tool="delete">Guma</button><button data-tool="delete_node">Buldozér</button><button data-tool="slip_lane_convert">Premeniť na zjazd</button><button data-tool="rail">Železnica</button></div></div>
       <label>Прухи в напрямку малювання<select id="editLanes"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label><label>Прухи у зворотному напрямку<select id="editReverseLanes"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label><label>Швидкість<select id="editSpeed"><option value="8.333333">30 km/h</option><option value="13.888889" selected>50 km/h</option><option value="19.444444">70 km/h</option><option value="25">90 km/h</option></select></label><label>Ширина тротуара<select id="editSidewalk"><option value="0">Немає</option><option value="1.5">1,5 м</option><option value="2.5" selected>2,5 м</option><option value="4">4 м</option></select></label><label>Форма дороги<select id="editCurve"><option value="straight">Пряма</option><option value="curve">Крива · 3 кліки</option></select></label>
-      <div class="node-inspector" id="nodeInspector"><b>Uzol križovatky</b><small id="selectedNodeLabel">Najprv vyber nástroj križovatky, potom klikni na jej uzol.</small><label>Pravidlá prednosti<select id="nodeType"><option value="priority">Hlavná cesta</option><option value="right_before_left">Prednosť sprava</option><option value="stop">STOP</option><option value="yield">Daj prednosť</option><option value="traffic_light">Semafor</option></select></label><button id="applyNodeType">Použiť na uzol</button></div>
+      <div class="node-inspector" id="nodeInspector"><b>Uzol križovatky</b><small id="selectedNodeLabel">Najprv vyber nástroj križovatky, potom klikni na jej uzol.</small><label>Pravidlá prednosti<select id="nodeType"><option value="priority">Hlavná cesta</option><option value="right_before_left">Prednosť sprava</option><option value="stop">STOP</option><option value="yield">Daj prednosť</option><option value="traffic_light">Semafor</option></select></label><small id="nodeConnections">Spojenia jazdných pruhov: automaticky podľa grafu.</small><label>Fázy semafora · jedna fáza na riadok<br><small>Formát: sekundy | vstupný_pruh&gt;výstupný_pruh, ďalšie_spojenie</small><textarea id="signalPlan" rows="3" placeholder="20 | s1:forward-0&gt;s2:backward-0"></textarea></label><button id="applyNodeType">Použiť typ križovatky</button><button id="applySignalPlan">Uložiť fázy semafora</button></div>
       <small id="editStatus">Úpravy sa zapisujú priamo do grafu cestnej siete.</small><button id="editUndo">↶ Späť</button><button id="editRedo">↷ Znovu</button><button id="editAuto">＋ Vzorová križovatka</button><button id="editClear">Vyčistiť mapu</button><button id="editSave">Uložiť mapu</button><button id="editLoad">Načítať mapu</button><button id="editExit">Hotovo – zavrieť a spustiť premávku</button><input id="editFile" type="file" accept="application/json" hidden></div>
     <div class="map-overlay">
       <div id="clock">0:00</div>
@@ -80,6 +80,11 @@
       <ol id="stages" class="stages"></ol>
       <div class="row small"><span>Čas vo fáze</span><b id="phaseTime">–</b></div>
       <div class="row small" id="planRow"><span>Plán</span><b id="plan">–</b></div>
+    </div>
+
+    <div class="card">
+      <h2>Premávka podľa križovatky</h2>
+      <div id="junctionMetrics" class="junction-metrics muted small">Zatiaľ sa nespustila.</div>
     </div>
 
     <div class="card">

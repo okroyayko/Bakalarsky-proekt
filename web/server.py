@@ -222,9 +222,20 @@ class Runner:
         m["pending"] = s.metrics.pending_now if hasattr(s.metrics, "pending_now") else 0
         tls_states = {tls_id: traci.trafficlight.getRedYellowGreenState(tls_id)
                       for tls_id in traci.trafficlight.getIDList()}
+        junction_metrics = {}
+        for tls_id, controller in s.controllers.items():
+            queues = {approach.name: sum(traci.lane.getLastStepHaltingNumber(lane)
+                                         for lane in approach.lanes)
+                      for approach in controller.inter.approaches}
+            junction_metrics[tls_id] = {
+                "queues": queues,
+                "waiting_pedestrians": sum(controller.peds_waiting().values()),
+                "phase": controller.info(),
+            }
         return {"type": "frame", "t": s.t, "vehicles": vehicles, "persons": persons,
                 "tls": s.controller.state, "tls_states": tls_states,
                 "ctrl": s.controller.info(), "metrics": m,
+                "junction_metrics": junction_metrics,
                 "series": s.metrics.series[-60:],
                 "levels": {"veh": s.demand.veh_level, "ped": s.demand.ped_level}}
 

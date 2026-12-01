@@ -409,6 +409,10 @@ def test_drawn_road_is_built_and_used_by_traffic(controller):
         pedestrian_routes = [route for route in sim.demand.ped_routes.values()
                              if set(route[2]).intersection(workspace["custom_edges"])]
         assert pedestrian_routes
+        assert sim.demand.network_ped_routes
+        assert any(set(edges).intersection(workspace["custom_edges"])
+                   for _origin, (_position, destinations) in sim.demand.network_ped_routes.items()
+                   for _dest, edges, _pos in destinations)
 
         for _ in range(150):
             sim.step()
@@ -418,3 +422,37 @@ def test_drawn_road_is_built_and_used_by_traffic(controller):
         if sim is not None:
             sim.close()
         shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
+def test_simulation_controls_each_user_signal_and_reports_its_queues(tmp_path):
+    from roads.input import create_editor
+    from roads.sumo_export import export_network
+
+    config = copy.deepcopy(load_config())
+    editor = create_editor(path(config["network"]["net_file"]), [
+        {"kind": "road", "points": [[420, 250], [480, 250]],
+         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5},
+        {"kind": "road", "points": [[450, 220], [450, 280]],
+         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5},
+    ])
+    added_junction = min(editor.network.nodes.values(),
+                         key=lambda node: (node.x - 450) ** 2 + (node.y - 250) ** 2)
+    editor.network.set_node_type(added_junction.id, "traffic_light")
+    workspace = export_network(editor.network, tmp_path)
+    config["network"]["net_file"] = workspace["net"]
+    config["network"]["tls_id"] = "base-node-C"
+    config["network"]["additional"] = [path("network/vtypes.add.xml")]
+    from web.server import Runner
+
+    runner = Runner(config, workspace)
+    runner.seed = 17
+    try:
+        runner.start()
+        assert set(runner.sim.controllers) == {"base-node-C", added_junction.id}
+        runner.advance(1)
+        frame = runner.frame()
+        assert set(frame["junction_metrics"]) == {"base-node-C", added_junction.id}
+        assert all(controller.state is not None
+                   for controller in runner.sim.controllers.values())
+    finally:
+        runner.stop()

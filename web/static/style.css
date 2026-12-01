@@ -116,7 +116,7 @@ nav .tab.active { color: #fff; border-bottom-color: #60a5fa; }
 .road-editor { display:none; position:absolute; z-index:5; left:12px; top:54px; width:250px; max-height:calc(100% - 112px); overflow:auto; padding:12px; border-radius:10px; background:#fff; box-shadow:0 4px 18px #17203344; }
 .road-editor.open { display:flex; flex-direction:column; gap:8px; }
 .road-editor label { font-size:12px; display:flex; flex-direction:column; gap:3px; }
-.road-editor select,.road-editor button { padding:6px; border:1px solid #cfd4da; border-radius:6px; background:#f8fafc; }
+.road-editor select,.road-editor button,.road-editor textarea { padding:6px; border:1px solid #cfd4da; border-radius:6px; background:#f8fafc; }
 .road-editor small { color:#64748b; line-height:1.4; }
 .road-editor .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .tool-group { display:flex; flex-direction:column; gap:5px; }
@@ -126,6 +126,8 @@ nav .tab.active { color: #fff; border-bottom-color: #60a5fa; }
 .road-editor .tool-grid button.selected { background:#2563eb; border-color:#2563eb; color:#fff; }
 .node-inspector { display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid #dbe1e8; border-radius:8px; background:#f8fafc; }
 .node-inspector label { font-size:11px; }
+.junction-metrics { display:flex; flex-direction:column; gap:5px; }
+.junction-metric { display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px solid #e8edf2; }
 #editStatus { max-height: 100px; overflow:auto; overflow-wrap:anywhere; }
 #editExit { background:#dcfce7; border-color:#86efac; font-weight:600; }
 #editClear { border-color:#fca5a5; color:#991b1b; }

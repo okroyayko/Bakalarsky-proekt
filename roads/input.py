@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 from roads.editor import Editor
-from roads.model import Lane, Network, RoadType
+from roads.model import Lane, Network, RoadType, SignalPlan
 from roads.render import junction_items, preview_item, road_items, road_node_items
 
 
@@ -275,6 +275,12 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
     elif command == "set_node_type":
         node_id = str(action.get("node_id", ""))
         editor.network.set_node_type(node_id, str(action.get("node_type", "priority")))
+        result["changed"] = True
+    elif command == "set_signal_plan":
+        node = editor.network.nodes[str(action.get("node_id", ""))]
+        if node.type != "traffic_light":
+            raise ValueError("Plán možno nastaviť iba na uzle so semaforom.")
+        node.signal_plan = SignalPlan(action.get("phases", []), action.get("durations", []))
         result["changed"] = True
     elif command == "toggle_crosswalk":
         segment_id = str(action.get("segment_id", ""))

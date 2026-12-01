@@ -52,7 +52,14 @@ class Simulation:
         params = controller_params(cfg, controller)
         if params.get("design_level"):
             params["design_level_value"] = dc["levels"][params["design_level"]]
-        self.controller = CONTROLLERS[controller](self.inter, params, self.demand, self.dt)
+        self.controllers = {}
+        for tls in self.inter.net.getTrafficLights():
+            intersection = (self.inter if tls.getID() == self.inter.tls_id
+                            else get_intersection(net, tls.getID()))
+            demand = self.demand if tls.getID() == self.inter.tls_id else None
+            self.controllers[tls.getID()] = CONTROLLERS[controller](
+                intersection, params.copy(), demand, self.dt)
+        self.controller = self.controllers[self.inter.tls_id]
         self.metrics = Metrics(self.inter, self.demand, self.warmup, self.gen_end, self.dt)
         self.veh = {}
         self.per = {}
@@ -86,7 +93,8 @@ class Simulation:
         traci.start(self.sumo_cmd())
         self.running = True
         self.demand.setup()
-        self.controller.setup()
+        for controller in self.controllers.values():
+            controller.setup()
         self.t = traci.simulation.getTime()
 
     def step(self):
@@ -105,7 +113,8 @@ class Simulation:
         self.veh = traci.vehicle.getAllSubscriptionResults()
         self.per = traci.person.getAllSubscriptionResults()
 
-        self.controller.step(t)
+        for controller in self.controllers.values():
+            controller.step(t)
         self.metrics.step(t, self.veh, self.per,
                           traci.simulation.getArrivedIDList(),
                           traci.simulation.getArrivedPersonIDList(),
@@ -134,7 +143,9 @@ class Simulation:
         finally:
             self.close()
         res.update({"controller": self.controller_name, "seed": self.seed,
-                    "level": self.demand.veh_level, "switches": self.controller.switches})
+                    "level": self.demand.veh_level,
+                    "switches": sum(controller.switches for controller in self.controllers.values()),
+                    "controller_nodes": sorted(self.controllers)})
         return res
 
     def close(self):
