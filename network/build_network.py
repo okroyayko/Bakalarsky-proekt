@@ -32,6 +32,9 @@ def build_synthetic(out_dir):
         "--node-files", os.path.join(d, "krizovatka.nod.xml"),
         "--edge-files", os.path.join(d, "krizovatka.edg.xml"),
         "--connection-files", os.path.join(d, "krizovatka.con.xml"),
+        # Respect sidewalkWidth attributes in synthetic edge definitions.
+        "--sidewalks.guess", "true",
+        "--sidewalks.guess.max-speed", "19.5",
         "--crossings.guess", "true",
         "--walkingareas", "true",
         "--no-turnarounds", "true",

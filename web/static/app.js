@@ -405,14 +405,6 @@ function drawStatic() {
   g.fillRect(0, 0, staticLayer.width, staticLayer.height);
   g.lineJoin = "round";
 
-  // chodniky a pesie plochy
-  for (const l of net.lanes) {
-    if (l.kind === "walkingarea") {
-      polyline(g, l.shape); g.closePath(); g.fillStyle = COLORS.sidewalk; g.fill();
-    } else if (l.kind === "sidewalk") {
-      polyline(g, l.shape); g.strokeStyle = COLORS.sidewalk; g.lineWidth = px(l.width); g.lineCap = "butt"; g.stroke();
-    }
-  }
   // vozovka: najprv sirsia svetla (vodorovne znacenie), potom asfalt
   const roads = net.lanes.filter((l) => l.kind === "road" && !l.internal);
   for (const l of roads) {
@@ -424,6 +416,14 @@ function drawStatic() {
   // plocha krizovatky
   for (const j of net.junctions) {
     polyline(g, j.shape); g.closePath(); g.fillStyle = COLORS.asphalt; g.fill();
+  }
+  // Sidewalks and pedestrian waiting areas must sit above junction asphalt.
+  for (const l of net.lanes) {
+    if (l.kind === "walkingarea") {
+      polyline(g, l.shape); g.closePath(); g.fillStyle = COLORS.sidewalk; g.fill();
+    } else if (l.kind === "sidewalk") {
+      polyline(g, l.shape); g.strokeStyle = COLORS.sidewalk; g.lineWidth = px(l.width); g.lineCap = "butt"; g.stroke();
+    }
   }
   // priechody - zebra
   for (const l of net.lanes) {

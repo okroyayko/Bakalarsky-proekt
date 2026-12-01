@@ -37,3 +37,12 @@ def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live(
     assert 'networkDirty=true;staticDirty=true;rebuildSnapIndex()' in script
     assert 'point:editHover||snapRoadPoint(p)' in script
     assert "mapa bola okamžite aktualizovaná." in script
+
+
+def test_sidewalks_and_waiting_areas_are_painted_over_junction_asphalt():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    junction_fill = script.index("// plocha krizovatky")
+    pedestrian_fill = script.index("// Sidewalks and pedestrian waiting areas")
+    crosswalk_fill = script.index("// priechody - zebra")
+    assert junction_fill < pedestrian_fill < crosswalk_fill
+    assert "sidewalk_areas" not in script
