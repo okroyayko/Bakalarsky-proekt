@@ -538,18 +538,20 @@ def _build_graph(base_nodes, segments, items, base_count=None):
     return root, edges, custom_edges, no_sidewalk_edges, connections, crossings
 
 
-def build_editor_network(items, base_net_file):
+def build_editor_network(items, base_net_file, *, graph=None):
     """Compile the road graph directly; legacy Canvas files are migrated on load."""
     from roads.editor import Editor
     from roads.input import migrate_legacy_map
+    from roads.model import Network
     from roads.sumo_export import export_network
 
     temp_dir = tempfile.mkdtemp(prefix="krizovatka-editor-")
     det_file = os.path.join(temp_dir, "detectors.add.xml")
     try:
-        graph = migrate_legacy_map({"format": "krizovatka-editor", "version": 2,
-                                    "items": items}, base_net_file)
-        editor = Editor(graph)
+        road_graph = (migrate_legacy_map({"format": "krizovatka-editor", "version": 2,
+                                          "items": items}, base_net_file)
+                      if graph is None else Network.from_dict(graph))
+        editor = Editor(road_graph)
         workspace = export_network(editor.network, temp_dir)
         net_file = workspace["net"]
         net = sumolib.net.readNet(net_file)

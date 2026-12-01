@@ -154,3 +154,24 @@ def test_three_arm_junction_stays_priority_until_user_sets_a_signal(tmp_path):
     assert compiled.getTrafficLights() == []
     assert compiled.getNode(center.id).getType() == "priority"
 
+
+def test_editor_actions_update_junction_type_and_manual_lane_pair():
+    from roads.editor import Editor
+    from roads.input import dispatch_editor
+
+    network, center = four_way_graph()
+    editor = Editor(network)
+    choices = network.auto_connections(center.id)
+    chosen = choices[0]
+    result = dispatch_editor(editor, {"type": "connect_lanes", "node_id": center.id,
+                                      "in_lane": chosen.in_lane, "out_lane": chosen.out_lane})
+    assert result["changed"]
+    assert editor.network.nodes[center.id].manual_connections
+    assert chosen not in editor.network.connections_for_node(center.id)
+    result = dispatch_editor(editor, {"type": "set_node_type", "node_id": center.id,
+                                      "node_type": "traffic_light"})
+    assert result["changed"]
+    serialized = {node["id"]: node for node in result["network"]["nodes"]}
+    assert serialized[center.id]["type"] == "traffic_light"
+    assert editor.network.nodes[center.id].type == "traffic_light"
+

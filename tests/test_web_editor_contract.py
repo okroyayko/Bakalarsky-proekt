@@ -21,7 +21,8 @@ def test_editor_has_asymmetric_lane_speed_and_bulldoze_controls():
     assert 'id="editLanes"' in markup and 'id="editReverseLanes"' in markup
     assert 'id="editSpeed"' in markup and 'value="delete_node"' in markup
     assert 'if(k==="move_node"){return;}' in script
-    assert "format:\"krizovatka-editor\",version:2" in script
+    assert "format:\"krizovatka-editor\",version:3,items:editItems,network:roadCoreGraph" in script
+    assert 'type:"load_graph",network:d.network' in script
     assert 'd.format==="krizovatka-editor-v1"' in script
     assert 'value="slip_lane"' in markup
     assert 'value="slip_lane_convert"' in markup
@@ -30,13 +31,25 @@ def test_editor_has_asymmetric_lane_speed_and_bulldoze_controls():
     assert 'function convertRoadToSlipLane(p)' in script
 
 
+def test_road_palette_and_graph_inspector_are_wired_to_canvas_tools():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
+    for preset in ("two", "four", "oneway", "avenue"):
+        assert f'data-road-preset="{preset}"' in markup
+    for tool in ("road", "upgrade", "move_node", "lane_connection", "crossing", "signal", "delete"):
+        assert f'data-tool="{tool}"' in markup
+    assert 'type:"set_node_type",node_id:selectedRoadNode' in script
+    assert 'type:"connect_lanes",node_id:hit.node.nodeId' in script
+    assert 'lane.point[0]' in script and 'lane.point[1]' in script
+
+
 def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
     assert 'forward>0&&reverse>0&&boundary===reverse?"solid":"dashed"' in script
     assert 'drawRoadLaneMarkings(points,forward,reverse)' in script
     assert 'networkDirty=true;staticDirty=true;rebuildSnapIndex()' in script
     assert 'point:editHover||snapRoadPoint(p)' in script
-    assert "mapa bola okamžite aktualizovaná." in script
+    assert "mapa sa automaticky zostavuje." in script
 
 
 def test_sidewalks_and_waiting_areas_are_painted_over_junction_asphalt():
@@ -46,3 +59,18 @@ def test_sidewalks_and_waiting_areas_are_painted_over_junction_asphalt():
     crosswalk_fill = script.index("// priechody - zebra")
     assert junction_fill < pedestrian_fill < crosswalk_fill
     assert "sidewalk_areas" not in script
+
+
+def test_road_changes_are_applied_while_editor_remains_open():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    assert "function scheduleNetworkApply()" in script
+    assert "if(changed){editorRevision++;networkDirty=true;staticDirty=true;rebuildSnapIndex();scheduleNetworkApply();}" in script
+    assert "networkAutoApplying=true" in script
+
+
+def test_static_map_draws_generated_lane_styles_without_gutters():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    assert "net.road_markings || []" in script
+    assert "l.width + 0.4" in script and "l.width + 0.1" in script
+    assert 'const dash = Math.max(3, px(2.2))' in script
+    assert "isJunction(points[0])?7:0" in script

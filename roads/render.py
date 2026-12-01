@@ -60,8 +60,37 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
             surface.extend([list(point) for point in sample_bezier(curve, 8)[:-1]])
         if len(surface) < 3:
             continue
+        lanes = []
+        for segment in incident:
+            road = editor.network.road_types[segment.road_type]
+            at_start = segment.start_node == node.id
+            tangent = segment.start_direction if at_start else segment.end_direction
+            magnitude = math.hypot(*tangent) or 1.0
+            normal = (-tangent[1] / magnitude, tangent[0] / magnitude)
+            for lane in road.lanes:
+                if lane.kind not in ("car", "bus", "bicycle"):
+                    continue
+                incoming = ((at_start and lane.direction == "backward")
+                            or (not at_start and lane.direction == "forward"))
+                if incoming and at_start:
+                    direction = (-tangent[0], -tangent[1])
+                elif incoming:
+                    direction = (tangent[0], tangent[1])
+                elif at_start:
+                    direction = (tangent[0], tangent[1])
+                else:
+                    direction = (-tangent[0], -tangent[1])
+                offset = lane.offset if lane.direction == "forward" else -lane.offset
+                lanes.append({"key": f"{segment.id}:{lane.id}",
+                              "role": "in" if incoming else "out",
+                              "point": [node.x + normal[0] * offset + direction[0] * 5,
+                                        node.y + normal[1] * offset + direction[1] * 5]})
         result.append({"nodeId": node.id, "center": [node.x, node.y], "surface": surface,
-                       "corners": [[[x, y] for x, y in curve] for curve in curves]})
+                       "corners": [[[x, y] for x, y in curve] for curve in curves],
+                       "type": node.type,
+                       "crosswalks": [segment.id for segment in incident
+                                      if segment.crosswalk_start or segment.crosswalk_end],
+                       "lanes": lanes})
     return result
 
 

@@ -30,7 +30,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from sim.config import load_config, path  # noqa: E402
 from sim.controllers import CONTROLLERS  # noqa: E402
 from sim.simulation import Simulation, get_intersection  # noqa: E402
-from sim.sumo_api import tc  # noqa: E402
+from sim.sumo_api import tc, traci  # noqa: E402
 from web.geometry import network_geometry  # noqa: E402
 from web.editor_network import build_editor_network  # noqa: E402
 from roads.input import create_editor, dispatch_editor as dispatch_road_editor  # noqa: E402
@@ -220,8 +220,11 @@ class Runner:
         m["in_network"] = len(vehicles)
         m["persons"] = len(persons)
         m["pending"] = s.metrics.pending_now if hasattr(s.metrics, "pending_now") else 0
+        tls_states = {tls_id: traci.trafficlight.getRedYellowGreenState(tls_id)
+                      for tls_id in traci.trafficlight.getIDList()}
         return {"type": "frame", "t": s.t, "vehicles": vehicles, "persons": persons,
-                "tls": s.controller.state, "ctrl": s.controller.info(), "metrics": m,
+                "tls": s.controller.state, "tls_states": tls_states,
+                "ctrl": s.controller.info(), "metrics": m,
                 "series": s.metrics.series[-60:],
                 "levels": {"veh": s.demand.veh_level, "ped": s.demand.ped_level}}
 
@@ -269,7 +272,8 @@ async def ws(websocket: WebSocket):
                         editor_items = msg.get("editor_items") or []
                         try:
                             workspace = await asyncio.to_thread(
-                                build_editor_network, editor_items, path(cfg["network"]["net_file"]))
+                                build_editor_network, editor_items, path(cfg["network"]["net_file"]),
+                                graph=msg.get("editor_graph"))
                             if workspace:
                                 runtime_cfg = copy.deepcopy(cfg)
                                 runtime_cfg["network"]["net_file"] = workspace["net_file"]
@@ -281,7 +285,7 @@ async def ws(websocket: WebSocket):
                             r.level = float(msg.get("level", r.level))
                             r.ped_level = float(msg.get("ped_level", r.ped_level))
                             r.seed = int(msg.get("seed", r.seed))
-                            await websocket.send_json({"type": "network", "geometry": geometry(
+                            await websocket.send_json({"type": "network", "edit_revision": msg.get("edit_revision"), "geometry": geometry(
                                 runtime_cfg, suppress_junctions=workspace.get("slip_lane_nodes", []) if workspace else []),
                                                       "editor": bool(workspace)})
                             await loop.run_in_executor(executor, r.start)

@@ -267,6 +267,39 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         result["changed"] = editor.move_node(node_id, tuple(map(float, point)))
     elif command == "remove_node":
         result["changed"] = editor.remove_node(str(action.get("node_id", "")))
+    elif command == "load_graph":
+        graph = Network.from_dict(action.get("network", {}))
+        editor.network.replace_with(graph)
+        editor.cancel_pending()
+        result["changed"] = True
+    elif command == "set_node_type":
+        node_id = str(action.get("node_id", ""))
+        editor.network.set_node_type(node_id, str(action.get("node_type", "priority")))
+        result["changed"] = True
+    elif command == "toggle_crosswalk":
+        segment_id = str(action.get("segment_id", ""))
+        segment = editor.network.segments[segment_id]
+        endpoint = str(action.get("endpoint", "start"))
+        if endpoint not in ("start", "end"):
+            raise ValueError("Koncový bod prechodu musí byť start alebo end.")
+        current = segment.crosswalk_start if endpoint == "start" else segment.crosswalk_end
+        editor.network.set_crosswalk(segment_id, endpoint == "start", not current)
+        result["changed"] = True
+    elif command == "connect_lanes":
+        node_id = str(action.get("node_id", ""))
+        pair = next((candidate for candidate in editor.network.auto_connections(node_id)
+                     if candidate.in_lane == str(action.get("in_lane", ""))
+                     and candidate.out_lane == str(action.get("out_lane", ""))), None)
+        if pair is None:
+            raise ValueError("Zvolені смуги не утворюють дозволений поворот.")
+        node = editor.network.nodes[node_id]
+        overrides = list(node.connections) if node.manual_connections else editor.network.auto_connections(node_id)
+        if pair in overrides:
+            overrides.remove(pair)
+        else:
+            overrides.append(pair)
+        editor.network.set_node_connections(node_id, overrides)
+        result["changed"] = True
     elif command == "move" and point:
         preview = editor.move(tuple(map(float, point)), elevation)
         result["preview"] = preview.to_dict() if preview else None
@@ -284,6 +317,7 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
     result.update({"items": road_items(editor), "preview": preview_item(editor),
                    "junctions": junction_items(editor), "phase": editor.phase,
                    "nodes": road_node_items(editor),
+                   "network": editor.network.to_dict(),
                    "start_snap": editor.start_snap.to_dict() if editor.start_snap else None,
                    "control_point": list(editor.control_point) if editor.control_point else None,
                    "mode": editor.mode})
