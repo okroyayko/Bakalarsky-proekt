@@ -61,6 +61,7 @@ class Editor:
         self.history = CommandHistory()
         self.last_error = ""
         self.pending_role = "road"
+        self.pending_start_elevation = 0.0
 
     def set_road_type(self, road_type: RoadType) -> None:
         self.road_type = road_type
@@ -74,12 +75,14 @@ class Editor:
         self.control_point = None
         self.preview = None
         self.pending_role = "road"
+        self.pending_start_elevation = 0.0
 
     def cancel_pending(self) -> None:
         """Cancel the road currently being placed without changing the graph."""
         self.phase, self.start_snap, self.control_point, self.preview = "start", None, None, None
         self.last_error = ""
         self.pending_role = "road"
+        self.pending_start_elevation = 0.0
 
     def move_node(self, node_id: str, point: Point) -> bool:
         """Move one editable junction node and preserve its connected road tangents."""
@@ -103,6 +106,28 @@ class Editor:
             self._validate_graph(set(node.segment_ids))
             after = copy.deepcopy(self.network.to_dict())
             self.history.execute(NetworkSnapshotCommand.between("Move road node", before, after), self.network)
+        except Exception:
+            self.network.replace_with(Network.from_dict(before))
+            raise
+        return True
+
+    def set_node_elevation(self, node_id: str, elevation: float) -> bool:
+        """Change a junction level while validating every attached road slope."""
+        node = self.network.nodes.get(node_id)
+        if node is None:
+            raise ValueError("Uzol cesty sa nenašiel.")
+        if "base" in node.flags:
+            raise ValueError("Výšku uzla základnej mapy nemožno meniť.")
+        target = float(elevation)
+        if abs(target - node.elevation) < 1e-6:
+            return False
+        before = copy.deepcopy(self.network.to_dict())
+        try:
+            node.elevation = target
+            self._validate_graph(set(node.segment_ids))
+            after = copy.deepcopy(self.network.to_dict())
+            self.history.execute(NetworkSnapshotCommand.between("Change node elevation", before, after),
+                                 self.network)
         except Exception:
             self.network.replace_with(Network.from_dict(before))
             raise
@@ -156,7 +181,8 @@ class Editor:
             return SnapResult(projected, "segment", segment_id=segment.id, t=t)
         return SnapResult((float(point[0]), float(point[1])), "free")
 
-    def move(self, point: Point, elevation: float = 0.0) -> Preview | None:
+    def move(self, point: Point, elevation: float = 0.0,
+             start_elevation: float | None = None) -> Preview | None:
         if self.phase == "start" or self.start_snap is None:
             self.preview = None
             return None
@@ -168,20 +194,26 @@ class Editor:
         else:
             curve = self._make_curve(start, snap.point, self.control_point)
             candidate = sample_bezier(curve, 32)
-            valid, message = self._validate_curve(curve, self.start_snap, snap, elevation)
+            valid, message = self._validate_curve(
+                curve, self.start_snap, snap, elevation,
+                self.pending_start_elevation if start_elevation is None else start_elevation)
         self.preview = Preview(candidate, valid, message, snap.kind)
         return self.preview
 
-    def click(self, point: Point, elevation: float = 0.0, *, role: str = "road") -> dict[str, Any]:
+    def click(self, point: Point, elevation: float = 0.0, *, start_elevation: float | None = None,
+              role: str = "road", structure: str = "ground") -> dict[str, Any]:
         if role not in ("road", "slip_lane"):
             role = "road"
-        snap = self.snap(point, elevation)
         if self.phase == "start":
+            start_level = float(elevation if start_elevation is None else start_elevation)
+            snap = self.snap(point, start_level)
             self.start_snap = snap
+            self.pending_start_elevation = start_level
             self.pending_role = role if role in ("road", "slip_lane") else "road"
             self.phase = "end" if self.mode == "straight" else "control"
             self.last_error = ""
             return {"committed": False, "snap": snap.to_dict(), "message": "Začiatok vybraný"}
+        snap = self.snap(point, elevation)
         if self.mode == "curve" and self.phase == "control":
             self.control_point = snap.point
             self.phase = "end"
@@ -189,7 +221,9 @@ class Editor:
         assert self.start_snap is not None
         control = self.control_point
         try:
-            self._commit(self.start_snap, snap, control, elevation, role=self.pending_role)
+            self._commit(self.start_snap, snap, control, elevation,
+                         start_elevation=self.pending_start_elevation,
+                         role=self.pending_role, structure=structure)
         except ValueError as exc:
             self.last_error = str(exc)
             self.preview = Preview(sample_bezier(self._make_curve(self.start_snap.point, snap.point, control), 32),
@@ -199,16 +233,19 @@ class Editor:
         self.preview = None
         self.last_error = ""
         self.pending_role = "road"
+        self.pending_start_elevation = 0.0
         return {"committed": True, "snap": snap.to_dict(), "message": "Cesta pridaná"}
 
     def undo(self) -> bool:
         self.phase, self.start_snap, self.control_point, self.preview = "start", None, None, None
         self.pending_role = "road"
+        self.pending_start_elevation = 0.0
         return self.history.undo(self.network)
 
     def redo(self) -> bool:
         self.phase, self.start_snap, self.control_point, self.preview = "start", None, None, None
         self.pending_role = "road"
+        self.pending_start_elevation = 0.0
         return self.history.redo(self.network)
 
     def to_dict(self) -> dict[str, Any]:
@@ -216,6 +253,7 @@ class Editor:
                 "phase": self.phase, "start_snap": self.start_snap.to_dict() if self.start_snap else None,
                 "control_point": list(self.control_point) if self.control_point else None,
                 "road_type": self.road_type.to_dict(), "pending_role": self.pending_role,
+                "pending_start_elevation": self.pending_start_elevation,
                 "preview": self.preview.to_dict() if self.preview else None,
                 "last_error": self.last_error}
 
@@ -229,6 +267,7 @@ class Editor:
         control = data.get("control_point")
         editor.control_point = tuple(map(float, control)) if control else None
         editor.pending_role = data.get("pending_role", "road")
+        editor.pending_start_elevation = float(data.get("pending_start_elevation", 0.0))
         preview = data.get("preview")
         if preview:
             editor.preview = Preview([tuple(map(float, point)) for point in preview["points"]],
@@ -238,10 +277,11 @@ class Editor:
         return editor
 
     def _commit(self, start: SnapResult, end: SnapResult, control: Point | None,
-                end_elevation: float, *, role: str = "road") -> None:
+                end_elevation: float, *, start_elevation: float = 0.0,
+                role: str = "road", structure: str = "ground") -> None:
         before = copy.deepcopy(self.network.to_dict())
         try:
-            start_node = self._materialize(start, self._elevation_at(start))
+            start_node = self._materialize(start, self._elevation_at(start, start_elevation))
             current_end = self.snap(end.point, end_elevation)
             end_node = self._materialize(current_end, end_elevation)
             if start_node.id == end_node.id:
@@ -252,7 +292,8 @@ class Editor:
             valid, reason = self._validate_curve(curve, start_attachment, end_attachment, end_node.elevation)
             if not valid:
                 raise ValueError(reason)
-            new_ids = self._add_length_limited_curve(curve, start_node.id, end_node.id, role=role)
+            new_ids = self._add_length_limited_curve(curve, start_node.id, end_node.id,
+                                                     role=role, structure=structure)
             self._split_crossings(new_ids)
             if role == "slip_lane":
                 for node_id in (start_node.id, end_node.id):
@@ -290,19 +331,23 @@ class Editor:
         node = self.network.add_node(point, elevation)
         road_type = segment.road_type
         role = segment.role
+        structure = segment.structure
         self.network.remove_segment(segment.id)
-        self._add_curve_piece(first, segment.start_node, node.id, road_type, role=role)
-        self._add_curve_piece(second, node.id, segment.end_node, road_type, role=role)
+        self._add_curve_piece(first, segment.start_node, node.id, road_type, role=role,
+                              structure=structure).crosswalk_start = segment.crosswalk_start
+        self._add_curve_piece(second, node.id, segment.end_node, road_type, role=role,
+                              structure=structure).crosswalk_end = segment.crosswalk_end
         return node
 
     def _add_length_limited_curve(self, curve: Bezier, start_id: str, end_id: str,
-                                  *, role: str = "road") -> list[str]:
+                                  *, role: str = "road", structure: str = "ground") -> list[str]:
         length = bezier_length(curve, config.GEOMETRY_SAMPLES)
         if length < config.MIN_SEGMENT_LENGTH:
             raise ValueError(f"Cesta musí mať dĺžku aspoň {config.MIN_SEGMENT_LENGTH:g} m.")
         count = max(1, math.ceil(length / config.MAX_SEGMENT_LENGTH))
         if count == 1:
-            return [self._add_curve_piece(curve, start_id, end_id, self.road_type.id, role=role).id]
+            return [self._add_curve_piece(curve, start_id, end_id, self.road_type.id,
+                                          role=role, structure=structure).id]
         sample_count = config.GEOMETRY_SAMPLES * count
         points = sample_bezier(curve, sample_count)
         segment_lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
@@ -327,15 +372,18 @@ class Editor:
         for t in target_ts:
             node_ids.append(self.network.add_node(bezier_point(curve, t), self._elevation_between(start_id, end_id, t)).id)
         node_ids.append(end_id)
-        return [self._add_curve_piece(piece, node_ids[index], node_ids[index + 1], self.road_type.id, role=role).id
+        return [self._add_curve_piece(piece, node_ids[index], node_ids[index + 1], self.road_type.id,
+                                      role=role, structure=structure).id
                 for index, piece in enumerate(pieces)]
 
     def _add_curve_piece(self, curve: Bezier, start_id: str, end_id: str, road_type: str,
-                         *, role: str = "road") -> Segment:
-        return self.network.add_segment(start_id, end_id,
-                                        (curve[1][0] - curve[0][0], curve[1][1] - curve[0][1]),
-                                        (curve[3][0] - curve[2][0], curve[3][1] - curve[2][1]),
-                                        road_type, role=role)
+                         *, role: str = "road", structure: str = "ground") -> Segment:
+        segment = self.network.add_segment(start_id, end_id,
+                                           (curve[1][0] - curve[0][0], curve[1][1] - curve[0][1]),
+                                           (curve[3][0] - curve[2][0], curve[3][1] - curve[2][1]),
+                                           road_type, role=role)
+        segment.structure = structure
+        return segment
 
     def _split_crossings(self, new_ids: list[str]) -> None:
         candidates = list(self.network.segments.values())
@@ -354,6 +402,10 @@ class Editor:
                 if abs(first_height - second_height) > config.ELEVATION_CONNECT_THRESHOLD:
                     continue
                 for ta, tb, point in bezier_intersections(self._curve(first), self._curve(second), 48):
+                    first_z = self._elevation_between(first.start_node, first.end_node, ta)
+                    second_z = self._elevation_between(second.start_node, second.end_node, tb)
+                    if abs(first_z - second_z) > config.ELEVATION_CONNECT_THRESHOLD:
+                        continue
                     if 0.01 < ta < 0.99 and 0.01 < tb < 0.99:
                         split_points.setdefault(first.id, []).append((ta, point))
                         split_points.setdefault(second.id, []).append((tb, point))
@@ -388,17 +440,22 @@ class Editor:
             pieces.append((remaining, start_node, segment.end_node))
             road_type = segment.road_type
             role = segment.role
+            structure = segment.structure
+            crosswalk_start, crosswalk_end = segment.crosswalk_start, segment.crosswalk_end
             self.network.remove_segment(segment.id)
-            for piece, start, end in pieces:
-                self._add_curve_piece(piece, start, end, road_type, role=role)
+            for index, (piece, start, end) in enumerate(pieces):
+                created = self._add_curve_piece(piece, start, end, road_type, role=role,
+                                                structure=structure)
+                created.crosswalk_start = crosswalk_start and index == 0
+                created.crosswalk_end = crosswalk_end and index == len(pieces) - 1
 
     def _validate_curve(self, curve: Bezier, start: SnapResult, end: SnapResult,
-                        end_elevation: float) -> tuple[bool, str]:
+                        end_elevation: float, start_elevation: float = 0.0) -> tuple[bool, str]:
         length = bezier_length(curve)
         valid, message = self._validate_length(length)
         if not valid:
             return valid, message
-        start_elevation = self._elevation_at(start)
+        start_elevation = self._elevation_at(start, start_elevation)
         actual_end_elevation = self._elevation_at(end) if end.node_id else end_elevation
         if abs(actual_end_elevation - start_elevation) / max(length, 1e-9) > config.MAX_SLOPE:
             return False, f"Maximálny sklon cesty je {config.MAX_SLOPE:.0%}."
@@ -502,14 +559,14 @@ class Editor:
                   end[1] + (control[1] - end[1]) * 2 / 3)
         return start, first, second, end
 
-    def _elevation_at(self, snap: SnapResult) -> float:
+    def _elevation_at(self, snap: SnapResult, fallback: float = 0.0) -> float:
         if snap.node_id and snap.node_id in self.network.nodes:
             return self.network.nodes[snap.node_id].elevation
         if snap.segment_id and snap.segment_id in self.network.segments:
             segment = self.network.segments[snap.segment_id]
             t = snap.t or 0.0
             return self._elevation_between(segment.start_node, segment.end_node, t)
-        return 0.0
+        return float(fallback)
 
     def _elevation_between(self, start_id: str, end_id: str, t: float) -> float:
         start, end = self.network.nodes[start_id], self.network.nodes[end_id]

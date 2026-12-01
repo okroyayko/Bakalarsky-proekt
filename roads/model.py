@@ -172,19 +172,26 @@ class Segment:
     role: str = "road"
     crosswalk_start: bool = False
     crosswalk_end: bool = False
+    structure: str = "ground"
+
+    def __post_init__(self) -> None:
+        if self.structure not in ("ground", "bridge", "tunnel"):
+            raise ValueError(f"Neznáma konštrukcia cesty: {self.structure}.")
 
     def to_dict(self) -> dict[str, Any]:
         return {"id": self.id, "start_node": self.start_node, "end_node": self.end_node,
                 "start_direction": list(self.start_direction), "end_direction": list(self.end_direction),
                 "road_type": self.road_type, "role": self.role,
-                "crosswalk_start": self.crosswalk_start, "crosswalk_end": self.crosswalk_end}
+                "crosswalk_start": self.crosswalk_start, "crosswalk_end": self.crosswalk_end,
+                "structure": self.structure}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Segment:
         return cls(str(data["id"]), str(data["start_node"]), str(data["end_node"]),
                    tuple(map(float, data["start_direction"])), tuple(map(float, data["end_direction"])),
                    str(data["road_type"]), str(data.get("role", "road")),
-                   bool(data.get("crosswalk_start", False)), bool(data.get("crosswalk_end", False)))
+                   bool(data.get("crosswalk_start", False)), bool(data.get("crosswalk_end", False)),
+                   str(data.get("structure", "ground")))
 
 
 @dataclass

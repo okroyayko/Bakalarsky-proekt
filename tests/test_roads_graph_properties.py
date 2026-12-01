@@ -175,3 +175,48 @@ def test_editor_actions_update_junction_type_and_manual_lane_pair():
     assert serialized[center.id]["type"] == "traffic_light"
     assert editor.network.nodes[center.id].type == "traffic_light"
 
+
+def test_bridge_ramp_keeps_z_profile_in_sumo_plainxml(tmp_path):
+    from roads.editor import Editor
+    import xml.etree.ElementTree as ET
+
+    editor = Editor()
+    editor.click((0, 0), 0, start_elevation=0, structure="bridge")
+    result = editor.click((100, 0), 5, start_elevation=0, structure="bridge")
+    assert result["committed"]
+    segment = next(iter(editor.network.segments.values()))
+    assert segment.structure == "bridge"
+    assert editor.network.nodes[segment.start_node].elevation == 0
+    assert editor.network.nodes[segment.end_node].elevation == 5
+    output = export_network(editor.network, tmp_path)
+    root = ET.parse(output["edges"]).getroot()
+    shape = root.find("edge").get("shape").split()
+    assert float(shape[0].split(",")[2]) == 0
+    assert float(shape[-1].split(",")[2]) == 5
+
+
+def test_crossing_roads_at_different_elevations_remain_disconnected():
+    from roads.editor import Editor
+
+    editor = Editor()
+    editor.click((-50, 0), 0)
+    editor.click((50, 0), 0)
+    editor.click((0, -50), 5, start_elevation=5)
+    editor.click((0, 50), 5, start_elevation=5, structure="bridge")
+    assert len(editor.network.nodes) == 4
+    assert len(editor.network.segments) == 2
+    assert not any(len(node.segment_ids) > 1 for node in editor.network.nodes.values())
+
+
+def test_elevation_tool_rejects_an_impossible_ramp_without_mutating_the_graph():
+    from roads.editor import Editor
+
+    editor = Editor()
+    editor.click((0, 0), 0)
+    editor.click((50, 0), 0)
+    end = next(node for node in editor.network.nodes.values() if node.x == 50)
+    before = editor.network.to_dict()
+    with pytest.raises(ValueError, match="Maximálny sklon"):
+        editor.set_node_elevation(end.id, 20)
+    assert editor.network.to_dict() == before
+

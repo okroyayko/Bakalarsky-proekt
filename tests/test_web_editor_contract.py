@@ -43,6 +43,17 @@ def test_road_palette_and_graph_inspector_are_wired_to_canvas_tools():
     assert 'lane.point[0]' in script and 'lane.point[1]' in script
 
 
+def test_height_and_structure_controls_reach_graph_and_map_drawing():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
+    for control in ("editStartElevation", "editEndElevation", "editStructure", "nodeElevation"):
+        assert f'id="{control}"' in markup
+    assert 'start_elevation:Number($("#editStartElevation").value)' in script
+    assert 'structure:$("#editStructure").value' in script
+    assert 'type:"set_node_elevation"' in script
+    assert 'structureRoads=editItems.filter' in script
+
+
 def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
     assert 'forward>0&&reverse>0&&boundary===reverse?"solid":"dashed"' in script

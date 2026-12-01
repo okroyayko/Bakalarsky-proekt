@@ -247,6 +247,8 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     point = action.get("point")
     elevation = float(action.get("elevation", 0.0))
+    start_elevation = float(action.get("start_elevation", elevation))
+    structure = str(action.get("structure", "ground"))
     if command == "import":
         import_road_items(editor, action.get("items", []))
     elif command == "reset":
@@ -265,6 +267,9 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         if not point or len(point) != 2:
             raise ValueError("Nová poloha uzla musí obsahovať súradnice x a y.")
         result["changed"] = editor.move_node(node_id, tuple(map(float, point)))
+    elif command == "set_node_elevation":
+        result["changed"] = editor.set_node_elevation(
+            str(action.get("node_id", "")), float(action.get("elevation", 0.0)))
     elif command == "remove_node":
         result["changed"] = editor.remove_node(str(action.get("node_id", "")))
     elif command == "load_graph":
@@ -307,11 +312,12 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         editor.network.set_node_connections(node_id, overrides)
         result["changed"] = True
     elif command == "move" and point:
-        preview = editor.move(tuple(map(float, point)), elevation)
+        preview = editor.move(tuple(map(float, point)), elevation, start_elevation)
         result["preview"] = preview.to_dict() if preview else None
     elif command == "click" and point:
         result["event"] = editor.click(tuple(map(float, point)), elevation,
-                                       role=str(action.get("role", "road")))
+                                       start_elevation=start_elevation,
+                                       role=str(action.get("role", "road")), structure=structure)
     elif command == "undo":
         result["changed"] = editor.undo()
     elif command == "redo":

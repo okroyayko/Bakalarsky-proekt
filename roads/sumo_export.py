@@ -175,8 +175,11 @@ def write_plain_files(network: Network, directory: str | os.PathLike[str]) -> di
         attrs = {"id": row["id"], "from": row["from"], "to": row["to"],
                  "numLanes": str(len(lanes)), "speed": f"{speed:.3f}",
                  "spreadType": "center",
-                 "shape": " ".join(f"{x:.3f},{y:.3f},{network.nodes[row['from']].elevation:.3f}"
-                                    for x, y in row["shape"])}
+                 "shape": " ".join(
+                     f"{x:.3f},{y:.3f},{(network.nodes[row['from']].elevation +
+                                           (network.nodes[row['to']].elevation - network.nodes[row['from']].elevation)
+                                           * index / max(1, len(row['shape']) - 1)):.3f}"
+                     for index, (x, y) in enumerate(row["shape"]))}
         if road.sidewalk_width > 0:
             attrs["sidewalkWidth"] = f"{road.sidewalk_width:.2f}"
         edge = ET.SubElement(edges, "edge", **attrs)

@@ -23,7 +23,10 @@ def road_items(editor: Editor, *, include_base: bool = False) -> list[dict[str, 
                       "lanes": max(lanes_forward, lanes_reverse, 1), "lanesForward": lanes_forward,
                       "lanesReverse": lanes_reverse, "sidewalkWidth": road_type.sidewalk_width,
                       "speed": speed, "slipLane": segment.role == "slip_lane",
-                      "segmentId": segment.id, "bezier": [list(point) for point in curve]})
+                      "segmentId": segment.id, "structure": segment.structure,
+                      "elevationStart": editor.network.nodes[segment.start_node].elevation,
+                      "elevationEnd": editor.network.nodes[segment.end_node].elevation,
+                      "bezier": [list(point) for point in curve]})
     return items
 
 
