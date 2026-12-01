@@ -23,6 +23,11 @@ def test_editor_has_asymmetric_lane_speed_and_bulldoze_controls():
     assert 'if(k==="move_node"){return;}' in script
     assert "format:\"krizovatka-editor\",version:2" in script
     assert 'd.format==="krizovatka-editor-v1"' in script
+    assert 'value="slip_lane"' in markup
+    assert 'value="slip_lane_convert"' in markup
+    assert 'role:k==="slip_lane"?"slip_lane":"road"' in script
+    assert 'lanes_forward:1,lanes_reverse:0,sidewalk_width:0' in script
+    assert 'function convertRoadToSlipLane(p)' in script
 
 
 def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live():

@@ -115,17 +115,18 @@ class Segment:
     start_direction: Point
     end_direction: Point
     road_type: str
+    role: str = "road"
 
     def to_dict(self) -> dict[str, Any]:
         return {"id": self.id, "start_node": self.start_node, "end_node": self.end_node,
                 "start_direction": list(self.start_direction), "end_direction": list(self.end_direction),
-                "road_type": self.road_type}
+                "road_type": self.road_type, "role": self.role}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Segment:
         return cls(str(data["id"]), str(data["start_node"]), str(data["end_node"]),
                    tuple(map(float, data["start_direction"])), tuple(map(float, data["end_direction"])),
-                   str(data["road_type"]))
+                   str(data["road_type"]), str(data.get("role", "road")))
 
 
 @dataclass
@@ -146,7 +147,8 @@ class Network:
         return node
 
     def add_segment(self, start_node: str, end_node: str, start_direction: Point,
-                    end_direction: Point, road_type: str, *, segment_id: str | None = None) -> Segment:
+                    end_direction: Point, road_type: str, *, segment_id: str | None = None,
+                    role: str = "road") -> Segment:
         if start_node not in self.nodes or end_node not in self.nodes:
             raise ValueError("Oba koncové uzly cestného úseku musia existovať.")
         if road_type not in self.road_types:
@@ -157,7 +159,8 @@ class Network:
         if segment_id in self.segments:
             raise ValueError(f"Cestný úsek s ID {segment_id} už existuje.")
         self.next_segment_id += 1
-        segment = Segment(segment_id, start_node, end_node, tuple(start_direction), tuple(end_direction), road_type)
+        segment = Segment(segment_id, start_node, end_node, tuple(start_direction), tuple(end_direction),
+                          road_type, role)
         self.segments[segment.id] = segment
         self.nodes[start_node].segment_ids.add(segment.id)
         self.nodes[end_node].segment_ids.add(segment.id)

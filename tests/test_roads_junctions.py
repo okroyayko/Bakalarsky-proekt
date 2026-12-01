@@ -4,6 +4,7 @@ import math
 from roads.geometry import bezier_tangent, rounded_junction_corners
 from roads.editor import Editor
 from roads.render import junction_items
+from roads.model import RoadType
 
 
 def draw_straight(editor, start, end):
@@ -46,3 +47,18 @@ def test_crossing_junction_geometry_is_derived_from_connected_graph():
     assert max(radii) - min(radii) > 0.1  # The hub follows rounded corners, not a circle.
     assert len(junctions[0]["corners"]) == 4
     assert not any("junction" in node.flags for node in editor.network.nodes.values())
+
+
+def test_slip_lane_merge_is_rendered_as_a_merge_not_an_intersection_island():
+    editor = Editor()
+    road_type = RoadType.standard(1, "forward", sidewalk_width=0)
+    editor.network.road_types[road_type.id] = road_type
+    west = editor.network.add_node((-50, 0))
+    center = editor.network.add_node((0, 0))
+    east = editor.network.add_node((50, 0))
+    north = editor.network.add_node((0, 50))
+    editor.network.add_segment(west.id, center.id, (50, 0), (50, 0), road_type.id)
+    editor.network.add_segment(center.id, east.id, (50, 0), (50, 0), road_type.id)
+    editor.network.add_segment(center.id, north.id, (0, 50), (0, 50), road_type.id,
+                               role="slip_lane")
+    assert junction_items(editor) == []

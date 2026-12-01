@@ -91,9 +91,14 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             start_node = editor.network.nodes[nodes[start_key]] if start_key in nodes else editor.network.add_node(start)
             end_node = editor.network.nodes[nodes[end_key]] if end_key in nodes else editor.network.add_node(end)
             nodes[start_key], nodes[end_key] = start_node.id, end_node.id
+            if item.get("slipLane"):
+                for node in (start_node, end_node):
+                    if "base" not in node.flags:
+                        node.flags.add("slip_lane_merge")
             segment = editor.network.add_segment(start_node.id, end_node.id,
                                                  (curve[1][0] - start[0], curve[1][1] - start[1]),
-                                                 (end[0] - curve[2][0], end[1] - curve[2][1]), road_type.id)
+                                                 (end[0] - curve[2][0], end[1] - curve[2][1]), road_type.id,
+                                                 role="slip_lane" if item.get("slipLane") else "road")
             imported_ids.append(segment.id)
     if imported_ids:
         editor._split_crossings(imported_ids)
@@ -148,7 +153,8 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         preview = editor.move(tuple(map(float, point)), elevation)
         result["preview"] = preview.to_dict() if preview else None
     elif command == "click" and point:
-        result["event"] = editor.click(tuple(map(float, point)), elevation)
+        result["event"] = editor.click(tuple(map(float, point)), elevation,
+                                       role=str(action.get("role", "road")))
     elif command == "undo":
         result["changed"] = editor.undo()
     elif command == "redo":

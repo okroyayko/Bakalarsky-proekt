@@ -33,6 +33,45 @@ def test_editor_road_settings_keep_direction_and_sidewalk_width():
     assert connections == []
 
 
+def test_slip_lane_export_is_one_way_and_reports_merge_coordinates():
+    item = {"kind": "road", "points": [[300, 240], [340, 250]],
+            "bezier": [[300, 240], [312, 240], [328, 250], [340, 250]],
+            "lanesForward": 1, "lanesReverse": 0, "sidewalkWidth": 0,
+            "slipLane": True}
+    segments = _editor_segments([item])
+    assert len(segments) == 1 and segments[0].slip_lane
+    assert (segments[0].ab, segments[0].ba, segments[0].sidewalk_width) == (1, 0, 0)
+    workspace = build_editor_network([item], path(load_config()["network"]["net_file"]))
+    try:
+        assert workspace["slip_lane_nodes"] == [segments[0].a, segments[0].b]
+        root = ET.parse(workspace["net_file"]).getroot()
+        custom = [edge for edge in root.findall("edge") if edge.get("id") in workspace["custom_edges"]]
+        assert sum(len(edge.findall("lane")) for edge in custom) == 1
+    finally:
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
+def test_free_turn_slip_lane_connects_inbound_to_outbound_as_a_separate_route():
+    items = [
+        {"kind": "road", "points": [[0, 100], [0, -100]],
+         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 0},
+        {"kind": "road", "points": [[30, 0], [100, 0]],
+         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 0},
+        {"kind": "road", "points": [[0, 30], [30, 0]],
+         "bezier": [[0, 30], [2, 8], [16, 0], [30, 0]],
+         "lanesForward": 1, "lanesReverse": 0, "sidewalkWidth": 0, "slipLane": True},
+    ]
+    segments = _editor_segments(items)
+    _nodes, edges, _custom, _no_sidewalk, connections, _crossings = _build_graph(
+        {}, segments, items, base_count=0)
+    slip = next(segment for segment in segments if segment.slip_lane)
+    slip_edge = next(edge.get("id") for edge in edges.findall("edge")
+                     if len(edge.get("shape", "").split()) > 2)
+    assert any(connection["to"] == slip_edge for connection in connections)
+    assert any(connection["from"] == slip_edge for connection in connections)
+    assert (slip.ab, slip.ba) == (1, 0)
+
+
 def test_asymmetric_road_lanes_and_speed_limit_reach_sumo():
     segments = _editor_segments([{
         "kind": "road", "points": [[0, 0], [30, 0]], "lanes": 3,

@@ -156,6 +156,36 @@ def test_web_editor_settings_create_asymmetric_road_with_speed():
     assert road["speed"] == pytest.approx(19.44)
 
 
+def test_committed_road_returns_connected_junctions_before_leaving_editor():
+    editor = create_editor(path(load_config()["network"]["net_file"]))
+    settings = {"mode": "straight", "lanes_forward": 1, "lanes_reverse": 1}
+    # Use large world coordinates: endpoint intersections are most prone to
+    # tiny floating-point errors there, and must still connect immediately.
+    dispatch_editor(editor, {"type": "click", "point": [-50, 8000], **settings})
+    dispatch_editor(editor, {"type": "click", "point": [50, 8000], **settings})
+    dispatch_editor(editor, {"type": "click", "point": [0, 7950], **settings})
+    result = dispatch_editor(editor, {"type": "click", "point": [0, 8050], **settings})
+    assert result["event"]["committed"]
+    assert len(result["junctions"]) == 1
+    assert any(node["point"] == [0.0, 8000.0] and node["degree"] == 4
+               for node in result["nodes"])
+
+
+def test_free_right_slip_lane_is_one_way_and_keeps_its_role():
+    editor = Editor()
+    settings = {"mode": "curve", "role": "slip_lane", "lanes_forward": 1,
+                "lanes_reverse": 0, "sidewalk_width": 0}
+    dispatch_editor(editor, {"type": "click", "point": [0, 0], **settings})
+    dispatch_editor(editor, {"type": "click", "point": [12, 0], **settings})
+    result = dispatch_editor(editor, {"type": "click", "point": [24, 24], **settings})
+    assert result["event"]["committed"]
+    road = result["items"][0]
+    assert road["slipLane"] is True
+    assert (road["lanesForward"], road["lanesReverse"]) == (1, 0)
+    restored = Editor.from_dict(editor.to_dict())
+    assert next(iter(restored.network.segments.values())).role == "slip_lane"
+
+
 def test_server_editor_bulldoze_action_returns_updated_graph_for_canvas():
     editor = Editor()
     draw_straight(editor, (0, 0), (100, 0))

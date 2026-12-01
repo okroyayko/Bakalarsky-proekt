@@ -24,6 +24,7 @@ class Segment:
     sidewalk_width: float = 2.5
     splits: list[tuple[float, tuple[float, float]]] | None = None
     shape: list[tuple[float, float]] | None = None
+    slip_lane: bool = False
 
     def path(self):
         return self.shape or [self.a, self.b]
@@ -300,6 +301,7 @@ def _editor_segments(items):
             reverse = int(item.get("lanesReverse", lanes))
             sidewalk = float(item.get("sidewalkWidth", 2.5))
             speed = float(item.get("speed", 13.89))
+            slip_lane = bool(item.get("slipLane"))
         except (TypeError, ValueError, IndexError):
             continue
         lanes = min(4, max(1, lanes))
@@ -325,7 +327,7 @@ def _editor_segments(items):
                  if index == 0 or math.dist(shape[index - 1], point) > 0.02]
         if len(shape) >= 2 and math.dist(shape[0], shape[-1]) >= 4:
             result.append(Segment(shape[0], shape[-1], forward, reverse, speed, True,
-                                  sidewalk, shape=shape))
+                                  sidewalk, shape=shape, slip_lane=slip_lane))
     return result
 
 
@@ -572,4 +574,6 @@ def build_editor_network(items, base_net_file):
         shutil.rmtree(temp_dir, ignore_errors=True)
         raise
     return {"directory": temp_dir, "net_file": net_file, "detectors": det_file,
-            "tls_id": tls.getID(), "custom_edges": custom_edges}
+            "tls_id": tls.getID(), "custom_edges": custom_edges,
+            "slip_lane_nodes": [point for segment in roads if segment.slip_lane
+                                for point in (segment.a, segment.b) if point not in base_nodes]}

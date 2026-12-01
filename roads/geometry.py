@@ -63,7 +63,12 @@ def line_intersection(a: Point, b: Point, c: Point, d: Point) -> tuple[float, fl
     qx, qy = c[0] - a[0], c[1] - a[1]
     t = (qx * sy - qy * sx) / denominator
     u = (qx * ry - qy * rx) / denominator
-    if 0 <= t <= 1 and 0 <= u <= 1:
+    # Intersections often land exactly on a sampled segment endpoint. At
+    # map-scale coordinates, floating point can report t/u as 1 + 1e-16 and
+    # falsely leave the roads disconnected until SUMO rebuilds the network.
+    epsilon = 1e-9
+    if -epsilon <= t <= 1 + epsilon and -epsilon <= u <= 1 + epsilon:
+        t, u = min(1.0, max(0.0, t)), min(1.0, max(0.0, u))
         return t, u, (a[0] + t * rx, a[1] + t * ry)
     return None
 

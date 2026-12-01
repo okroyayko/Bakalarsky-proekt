@@ -12,7 +12,7 @@ def _shape(sh):
     return [[_r(x), _r(y)] for x, y in sh]
 
 
-def network_geometry(inter):
+def network_geometry(inter, *, suppress_junctions=()):
     net = inter.net
     lanes = []
     for e in net.getEdges(withInternal=True):
@@ -33,7 +33,10 @@ def network_geometry(inter):
                           "shape": _shape(ln.getShape())})
 
     junctions = []
+    suppressed = [tuple(map(float, point)) for point in suppress_junctions]
     for n in net.getNodes():
+        if any(math.dist(n.getCoord(), point) < 0.1 for point in suppressed):
+            continue
         sh = n.getShape()
         if sh and len(sh) > 2:
             junctions.append({"id": n.getID(), "shape": _shape(sh)})

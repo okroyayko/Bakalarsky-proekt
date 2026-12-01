@@ -22,7 +22,7 @@ def road_items(editor: Editor, *, include_base: bool = False) -> list[dict[str, 
         items.append({"kind": "road", "points": [list(point) for point in sample_bezier(curve, count)],
                       "lanes": max(lanes_forward, lanes_reverse, 1), "lanesForward": lanes_forward,
                       "lanesReverse": lanes_reverse, "sidewalkWidth": road_type.sidewalk_width,
-                      "speed": speed,
+                      "speed": speed, "slipLane": segment.role == "slip_lane",
                       "segmentId": segment.id, "bezier": [list(point) for point in curve]})
     return items
 
@@ -44,6 +44,11 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
         if len(incident) < 2 or not any(
                 not editor.network.road_types[segment.road_type].id.startswith("base-")
                 for segment in incident):
+            continue
+        if "slip_lane_merge" in node.flags or (
+                "base" not in node.flags and any(segment.role == "slip_lane" for segment in incident)):
+            # A slip lane merges into the through road without a bulbous
+            # intersection island at either merge point.
             continue
         curves = editor.junction_corners(node.id)
         if not curves:

@@ -65,7 +65,7 @@ road_editor_lock = threading.RLock()
 ROAD_EDITOR_SESSION_TTL = 2 * 60 * 60
 
 
-def geometry(config=None):
+def geometry(config=None, *, suppress_junctions=()):
     global _geometry
     config = config or cfg
     if config is cfg:
@@ -74,7 +74,7 @@ def geometry(config=None):
             _geometry = network_geometry(inter)
         return _geometry
     inter = get_intersection(path(config["network"]["net_file"]), config["network"].get("tls_id"))
-    return network_geometry(inter)
+    return network_geometry(inter, suppress_junctions=suppress_junctions)
 
 
 @app.get("/")
@@ -281,7 +281,8 @@ async def ws(websocket: WebSocket):
                             r.level = float(msg.get("level", r.level))
                             r.ped_level = float(msg.get("ped_level", r.ped_level))
                             r.seed = int(msg.get("seed", r.seed))
-                            await websocket.send_json({"type": "network", "geometry": geometry(runtime_cfg),
+                            await websocket.send_json({"type": "network", "geometry": geometry(
+                                runtime_cfg, suppress_junctions=workspace.get("slip_lane_nodes", []) if workspace else []),
                                                       "editor": bool(workspace)})
                             await loop.run_in_executor(executor, r.start)
                         except Exception as exc:
