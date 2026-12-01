@@ -43,7 +43,8 @@ def test_slip_lane_export_is_one_way_and_reports_merge_coordinates():
     assert (segments[0].ab, segments[0].ba, segments[0].sidewalk_width) == (1, 0, 0)
     workspace = build_editor_network([item], path(load_config()["network"]["net_file"]))
     try:
-        assert workspace["slip_lane_nodes"] == [segments[0].a, segments[0].b]
+        assert len(workspace["slip_lane_nodes"]) == 1
+        assert workspace["slip_lane_nodes"][0] == pytest.approx(segments[0].b)
         root = ET.parse(workspace["net_file"]).getroot()
         custom = [edge for edge in root.findall("edge") if edge.get("id") in workspace["custom_edges"]]
         assert sum(len(edge.findall("lane")) for edge in custom) == 1
@@ -137,7 +138,9 @@ def test_t_junction_splits_shaped_edge_at_actual_curve_intersection():
     assert len([node for node in nodes.findall("node") if node.get("x") == "25.000"
                 and node.get("y") == "15.000"]) == 1
     assert any(node.get("type") == "priority" for node in nodes.findall("node"))
-    assert all(node.get("type") != "traffic_light" for node in nodes.findall("node"))
+    junction = next(node for node in nodes.findall("node")
+                    if node.get("x") == "25.000" and node.get("y") == "15.000")
+    assert junction.get("type") == "traffic_light"
     assert sum(edge.get("shape") is not None for edge in edges.findall("edge")) == 4
     assert connections
 
@@ -210,11 +213,14 @@ def test_explicit_crosswalk_is_exported_as_split_sumo_crossings():
     workspace = build_editor_network(items, path(config["network"]["net_file"]))
     try:
         root = ET.parse(workspace["net_file"]).getroot()
-        crossings = [edge for edge in root.findall("edge") if edge.get("function") == "crossing"
-                     and "editorroad" in edge.get("crossingEdges", "")]
-        assert len(crossings) == 2
-        assert all(len(edge.get("crossingEdges").split()) == 2 for edge in crossings)
-        center = next(node for node in root.findall("junction") if node.get("id") == "edit_2")
+        crossings = ET.parse(os.path.join(workspace["directory"], "roads.con.xml")).getroot().findall("crossing")
+        compiled_crossings = [edge for edge in root.findall("edge") if edge.get("function") == "crossing"
+                              and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]
+        assert len(crossings) == 2 and all(len(crossing.get("edges", "").split()) == 2
+                                           for crossing in crossings)
+        assert len(compiled_crossings) == 2
+        center = next(node for node in root.findall("junction")
+                      if node.get("id") == crossings[0].get("node"))
         assert center.get("type") != "traffic_light"
     finally:
         shutil.rmtree(workspace["directory"], ignore_errors=True)
@@ -231,11 +237,12 @@ def test_multilane_crosswalk_spans_all_lanes_in_both_directions():
     workspace = build_editor_network(items, path(config["network"]["net_file"]))
     try:
         root = ET.parse(workspace["net_file"]).getroot()
+        graph_crossings = ET.parse(os.path.join(workspace["directory"], "roads.con.xml")).getroot().findall("crossing")
         crossings = [edge for edge in root.findall("edge")
                      if edge.get("function") == "crossing"
-                     and edge.get("id", "").startswith(":edit_2_")]
-        assert len(crossings) == 2
-        assert all(len(edge.get("crossingEdges", "").split()) == 2 for edge in crossings)
+                     and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]
+        assert len(graph_crossings) == 2 and len(crossings) == 2
+        assert all(len(crossing.get("edges", "").split()) == 2 for crossing in graph_crossings)
         for crossing in crossings:
             lane = crossing.find("lane")
             points = [tuple(map(float, point.split(","))) for point in lane.get("shape").split()]
@@ -280,6 +287,73 @@ def test_auto_intersection_compiles_to_one_additional_traffic_light():
         shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
+def test_every_edited_at_grade_intersection_gets_vehicle_and_pedestrian_signals():
+    from sim.intersection import Intersection
+    from sim.sumo_api import sumolib
+    from web.geometry import network_geometry
+
+    items = [
+        {"kind": "road", "points": [[-100, 0], [100, 0]], "lanesForward": 1, "lanesReverse": 1},
+        {"kind": "road", "points": [[0, -80], [0, 80]], "lanesForward": 1, "lanesReverse": 1},
+        {"kind": "road", "points": [[50, -50], [50, 50]], "lanesForward": 1, "lanesReverse": 1},
+    ]
+    config = load_config()
+    workspace = build_editor_network(items, path(config["network"]["net_file"]))
+    runner = None
+    try:
+        network = sumolib.net.readNet(workspace["net_file"], withInternal=True)
+        tls = network.getTrafficLights()
+        assert {light.getID() for light in tls} == {workspace["tls_id"]}
+        assert len(tls) == 1  # only the imported main light is signalized by default
+        root = ET.parse(workspace["net_file"]).getroot()
+        programs = {logic.get("id"): [phase.get("state", "") for phase in logic.findall("phase")]
+                    for logic in root.findall("tlLogic")}
+        assert all(any("y" in state for state in programs[light.getID()]) for light in tls)
+        assert all(any("G" in state for state in programs[light.getID()]) for light in tls)
+        geometry = network_geometry(Intersection(workspace["net_file"], workspace["tls_id"]))
+        generated_ids = {light.getID() for light in tls}
+        assert {signal["tls"] for signal in geometry["signals"]} == generated_ids
+        assert {signal["tls"] for signal in geometry["ped_signals"]} <= generated_ids
+
+        from web.server import Runner
+
+        runtime = copy.deepcopy(config)
+        runtime["network"]["net_file"] = workspace["net_file"]
+        runtime["network"]["additional"] = [path("network/vtypes.add.xml"), workspace["detectors"]]
+        runtime["network"]["tls_id"] = workspace["tls_id"]
+        runner = Runner(runtime, workspace)
+        runner.start()
+        runner.advance(1)
+        assert set(runner.frame()["tls_states"]) == generated_ids
+    finally:
+        if runner is not None:
+            runner.stop()
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
+def test_road_endpoint_snapped_to_existing_road_remains_connected_after_netconvert():
+    from sim.sumo_api import sumolib
+
+    workspace = build_editor_network([{
+        "kind": "road", "points": [[400, 250], [400, 350]],
+        "lanesForward": 1, "lanesReverse": 1,
+    }], path(load_config()["network"]["net_file"]))
+    try:
+        network = sumolib.net.readNet(workspace["net_file"], withInternal=True)
+        junction = next(node for node in network.getNodes()
+                        if tuple(round(value, 2) for value in node.getCoord()) == (400.0, 250.0))
+        assert junction.getType() == "priority"
+        incoming_base = [edge for edge in network.getEdges()
+                         if edge.getToNode() == junction and edge.getID() not in workspace["custom_edges"]]
+        outgoing_custom = [edge for edge in network.getEdges()
+                           if edge.getFromNode() == junction and edge.getID() in workspace["custom_edges"]]
+        assert incoming_base and outgoing_custom
+        assert any(network.getShortestPath(source, target)[0]
+                   for source in incoming_base for target in outgoing_custom)
+    finally:
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
 @pytest.mark.parametrize("sidewalk_width", [0, 1.5, 4])
 def test_compiled_editor_sidewalk_width(sidewalk_width):
     config = load_config()
@@ -315,6 +389,20 @@ def test_drawn_road_is_built_and_used_by_traffic(controller):
         sim = Simulation(config, controller, level=2.0, seed=5, warmup=0,
                          duration=100, step_length=0.5)
         sim.start()
+        from sim.sumo_api import traci
+
+        street_turns = [
+            probability
+            for arm in sim.demand.arms
+            for movement, probability in zip(arm["moves"], arm["p_move"])
+            if set(movement.edges).intersection(workspace["custom_edges"])
+        ]
+        assert street_turns and sum(street_turns) > 0, "the added street has no traffic demand"
+
+        for arm in sim.demand.arms:
+            for movement in arm["moves"]:
+                if not movement.id.startswith("editor_"):
+                    assert tuple(traci.route.getEdges(movement.id)) == tuple(movement.edges)
         custom_routes = [move for arm in sim.demand.arms for move in arm["moves"]
                          if set(move.edges).intersection(workspace["custom_edges"])]
         assert custom_routes

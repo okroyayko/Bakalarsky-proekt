@@ -453,7 +453,16 @@ def _build_graph(base_nodes, segments, items, base_count=None):
     ids = {point: node_id for point, (node_id, _kind) in base_nodes.items()}
     for i, point in enumerate(sorted(coords)):
         ids.setdefault(point, f"edit_{i}")
-    marked = set()
+    # Give every at-grade road junction its own SUMO traffic light. Slip-lane
+    # merge nodes stay free-flow so a right turn does not become signalized.
+    neighbors = {}
+    for a, b in pieces:
+        neighbors.setdefault(a, set()).add(b)
+        neighbors.setdefault(b, set()).add(a)
+    slip_lane_nodes = {point for segment in segments if segment.slip_lane
+                       for point in (segment.a, segment.b)}
+    marked = {point for point, adjacent in neighbors.items()
+              if len(adjacent) >= 3 and point not in slip_lane_nodes}
     for point in signals:
         nearest = min(coords, key=lambda q: math.dist(point, q)) if coords else None
         if nearest is not None and math.dist(point, nearest) <= 16:
@@ -530,42 +539,23 @@ def _build_graph(base_nodes, segments, items, base_count=None):
 
 
 def build_editor_network(items, base_net_file):
-    """Return a temporary SUMO network and detector file for the editor map."""
-    roads = _editor_segments(items)
-    if not roads:
-        return None
-    base_nodes, base = _read_base(base_net_file)
-    nodes, edges, custom_edges, no_sidewalk_edges, connections, crossings = _build_graph(
-        base_nodes, base + roads, items, base_count=len(base))
+    """Compile the road graph directly; legacy Canvas files are migrated on load."""
+    from roads.editor import Editor
+    from roads.input import migrate_legacy_map
+    from roads.sumo_export import export_network
+
     temp_dir = tempfile.mkdtemp(prefix="krizovatka-editor-")
-    node_file = os.path.join(temp_dir, "editor.nod.xml")
-    edge_file = os.path.join(temp_dir, "editor.edg.xml")
-    connection_file = os.path.join(temp_dir, "editor.con.xml")
-    net_file = os.path.join(temp_dir, "editor.net.xml")
     det_file = os.path.join(temp_dir, "detectors.add.xml")
-    ET.ElementTree(nodes).write(node_file, encoding="utf-8", xml_declaration=True)
-    ET.ElementTree(edges).write(edge_file, encoding="utf-8", xml_declaration=True)
-    connection_root = ET.Element("connections")
-    for connection in connections:
-        ET.SubElement(connection_root, "connection", **{key: str(value) for key, value in connection.items()})
-    for crossing in crossings:
-        ET.SubElement(connection_root, "crossing", **crossing)
-    ET.ElementTree(connection_root).write(connection_file, encoding="utf-8", xml_declaration=True)
     try:
-        command = [
-        sumolib.checkBinary("netconvert"), "--node-files", node_file, "--edge-files", edge_file,
-        "--connection-files", connection_file,
-        "--crossings.guess", "true", "--sidewalks.guess", "true", "--sidewalks.guess.max-speed", "19.5",
-        "--walkingareas", "true", "--no-turnarounds", "true", "--tls.default-type", "static",
-        "--tls.yellow.time", "3", "--junctions.corner-detail", "5", "-o", net_file,
-        ]
-        if no_sidewalk_edges:
-            command.extend(("--sidewalks.guess.exclude", ",".join(no_sidewalk_edges)))
-        subprocess.run(command, check=True, capture_output=True, text=True)
+        graph = migrate_legacy_map({"format": "krizovatka-editor", "version": 2,
+                                    "items": items}, base_net_file)
+        editor = Editor(graph)
+        workspace = export_network(editor.network, temp_dir)
+        net_file = workspace["net"]
         net = sumolib.net.readNet(net_file)
         lights = net.getTrafficLights()
         if not lights:
-            raise RuntimeError("Mapa editora neobsahuje svetelnú križovatku. Pridajte križovatku alebo ponechajte základnú mapu.")
+            raise RuntimeError("Mapa nemá svetelný uzol. Nastavte ho v paneli križovatky.")
         tls = next((light for light in lights if light.getID() == "C"),
                    max(lights, key=lambda light: len(light.getConnections())))
         write_detectors(net_file, det_file, tls_id=tls.getID())
@@ -573,7 +563,11 @@ def build_editor_network(items, base_net_file):
         import shutil
         shutil.rmtree(temp_dir, ignore_errors=True)
         raise
+    slip_nodes = [editor.network.nodes[node_id].point
+                  for segment in editor.network.segments.values() if segment.role == "slip_lane"
+                  for node_id in (segment.start_node, segment.end_node)
+                  if "base" not in editor.network.nodes[node_id].flags]
     return {"directory": temp_dir, "net_file": net_file, "detectors": det_file,
-            "tls_id": tls.getID(), "custom_edges": custom_edges,
-            "slip_lane_nodes": [point for segment in roads if segment.slip_lane
-                                for point in (segment.a, segment.b) if point not in base_nodes]}
+            "tls_id": tls.getID(), "custom_edges": workspace["custom_edges"],
+            "slip_lane_nodes": slip_nodes, "graph": editor.network.to_dict(),
+            "tls_ids": workspace["tls_ids"]}

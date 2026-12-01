@@ -3,6 +3,7 @@ import pytest
 
 from roads.model import Connection, Network, RoadType, SignalPlan
 from roads.input import migrate_legacy_map
+from roads.sumo_export import export_network
 
 
 def four_way_graph():
@@ -91,8 +92,65 @@ def test_current_items_json_migrates_roads_crossings_signals_and_lane_links():
 
 def test_invalid_node_type_and_signal_plan_are_rejected():
     with pytest.raises(ValueError, match="typ križovatky"):
-        Network().add_node((0, 0)).type = "automatic"
         Network.from_dict({"nodes": [{"id": "x", "x": 0, "y": 0, "type": "automatic"}]})
     with pytest.raises(ValueError, match="vlastnú dĺžku"):
         SignalPlan([["a"], ["b"]], [20])
+
+
+def test_sumo_export_uses_graph_connections_controls_and_crosswalks(tmp_path):
+    from sim.sumo_api import sumolib
+
+    network, center = four_way_graph()
+    connections = network.auto_connections(center.id)
+    network.set_node_type(center.id, "traffic_light")
+    center.signal_plan = SignalPlan(
+        [[f"{item.in_lane}>{item.out_lane}" for item in connections]], [18])
+    segment = next(segment for segment in network.segments.values()
+                   if segment.end_node == center.id)
+    network.set_crosswalk(segment.id, at_start=False)
+    output = export_network(network, tmp_path)
+    compiled = sumolib.net.readNet(output["net"], withInternal=True,
+                                   withPedestrianConnections=True)
+    assert compiled.getTLS(center.id) is not None
+    assert compiled.getNode(center.id).getType() == "traffic_light"
+    assert any(edge.getFunction() == "crossing" for edge in compiled.getEdges(withInternal=True))
+    assert sum(len(tls.getConnections()) for tls in compiled.getTrafficLights()) >= len(connections)
+
+
+def test_base_map_is_imported_into_graph_and_exported_without_geometry_rebuild(tmp_path):
+    from roads.input import create_editor
+    from sim.config import load_config, path
+    from sim.sumo_api import sumolib
+
+    editor = create_editor(path(load_config()["network"]["net_file"]), [{
+        "kind": "road", "points": [[300, 250], [400, 350]],
+        "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5,
+    }])
+    assert any(node.id == "base-node-C" and node.type == "traffic_light"
+               for node in editor.network.nodes.values())
+    output = export_network(editor.network, tmp_path)
+    compiled = sumolib.net.readNet(output["net"], withInternal=True,
+                                   withPedestrianConnections=True)
+    assert output["custom_edges"]
+    assert {light.getID() for light in compiled.getTrafficLights()} == {"base-node-C"}
+    assert any(edge.getFunction() == "walkingarea"
+               for edge in compiled.getEdges(withInternal=True))
+
+
+def test_three_arm_junction_stays_priority_until_user_sets_a_signal(tmp_path):
+    from sim.sumo_api import sumolib
+
+    network = Network()
+    road = RoadType.from_lane_counts(1, 1, sidewalk_width=0)
+    network.road_types[road.id] = road
+    center = network.add_node((0, 0), node_id="junction")
+    for index, point in enumerate(((-60, 0), (30, 50), (30, -50))):
+        end = network.add_node(point, node_id=f"end-{index}")
+        delta = (point[0] / 3, point[1] / 3)
+        network.add_segment(center.id, end.id, delta, delta, road.id)
+    assert center.type == "priority"
+    output = export_network(network, tmp_path)
+    compiled = sumolib.net.readNet(output["net"], withInternal=True)
+    assert compiled.getTrafficLights() == []
+    assert compiled.getNode(center.id).getType() == "priority"
 

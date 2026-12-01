@@ -11,13 +11,19 @@ from roads.render import junction_items, preview_item, road_items, road_node_ite
 
 def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = None) -> Editor:
     """Create a fresh editable core graph from the same SUMO base map as the Canvas."""
-    from web.editor_network import _read_base
+    from roads.sumo_import import read_base_map
 
-    source_nodes, source_segments = _read_base(base_network_file)
+    source_nodes, source_segments = read_base_map(base_network_file)
     network = Network()
     node_ids: dict[tuple[float, float], str] = {}
-    for point, (source_id, _kind) in source_nodes.items():
-        node = network.add_node(point, node_id=f"base-node-{source_id}")
+    for point, (source_id, source_type, elevation) in source_nodes.items():
+        node = network.add_node(point, elevation, node_id=f"base-node-{source_id}")
+        if source_type == "traffic_light":
+            node.type = "traffic_light"
+        elif source_type in ("priority_stop", "allway_stop"):
+            node.type = "stop"
+        elif source_type == "right_before_left":
+            node.type = "right_before_left"
         node.flags.add("base")
         node_ids[point] = node.id
     type_ids: dict[tuple[int, int, float], str] = {}
@@ -89,8 +95,10 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
                 continue
             start_key = round(start[0] * 1000), round(start[1] * 1000)
             end_key = round(end[0] * 1000), round(end[1] * 1000)
-            start_node = editor.network.nodes[nodes[start_key]] if start_key in nodes else editor.network.add_node(start)
-            end_node = editor.network.nodes[nodes[end_key]] if end_key in nodes else editor.network.add_node(end)
+            start_snap = editor.snap(start)
+            start_node = editor._materialize(start_snap, 0.0)
+            end_snap = editor.snap(end)
+            end_node = editor._materialize(end_snap, 0.0)
             nodes[start_key], nodes[end_key] = start_node.id, end_node.id
             if item.get("slipLane"):
                 for node in (start_node, end_node):
