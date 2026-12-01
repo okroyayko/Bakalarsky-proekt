@@ -1,5 +1,6 @@
 """Web editor roads must become real SUMO roads and carry simulated traffic."""
 import copy
+import math
 import os
 import shutil
 import xml.etree.ElementTree as ET
@@ -30,6 +31,39 @@ def test_editor_road_settings_keep_direction_and_sidewalk_width():
     assert edge.get("sidewalkWidth") == "4.00"
     assert len(edges.findall("edge")) == 1
     assert connections == []
+
+
+def test_asymmetric_road_lanes_and_speed_limit_reach_sumo():
+    segments = _editor_segments([{
+        "kind": "road", "points": [[0, 0], [30, 0]], "lanes": 3,
+        "lanesForward": 3, "lanesReverse": 1, "sidewalkWidth": 0,
+        "speed": 19.44,
+    }])
+    assert len(segments) == 1
+    assert (segments[0].ab, segments[0].ba, segments[0].speed) == pytest.approx((3, 1, 19.44))
+    _nodes, edges, *_ = _build_graph({}, segments, [], base_count=0)
+    actual = sorted((int(edge.get("numLanes")), float(edge.get("speed")))
+                    for edge in edges.findall("edge"))
+    assert [lanes for lanes, _speed in actual] == [1, 3]
+    assert [speed for _lanes, speed in actual] == pytest.approx([19.44, 19.44])
+
+
+def test_compiled_asymmetric_road_keeps_lane_counts_and_speed():
+    workspace = build_editor_network([{
+        "kind": "road", "points": [[300, 240], [360, 240]], "lanes": 3,
+        "lanesForward": 3, "lanesReverse": 1, "sidewalkWidth": 0,
+        "speed": 19.44,
+    }], path(load_config()["network"]["net_file"]))
+    try:
+        root = ET.parse(workspace["net_file"]).getroot()
+        custom = [edge for edge in root.findall("edge")
+                  if edge.get("id") in workspace["custom_edges"]]
+        compiled = sorted((len(edge.findall("lane")),
+                           float(edge.find("lane").get("speed"))) for edge in custom)
+        assert [lanes for lanes, _speed in compiled] == [1, 3]
+        assert [speed for _lanes, speed in compiled] == pytest.approx([19.44, 19.44])
+    finally:
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
 def test_curved_item_compiles_as_one_shaped_edge_per_direction():
@@ -147,6 +181,32 @@ def test_explicit_crosswalk_is_exported_as_split_sumo_crossings():
         shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
+def test_multilane_crosswalk_spans_all_lanes_in_both_directions():
+    config = load_config()
+    items = [
+        {"kind": "road", "points": [[200, 200], [300, 200]],
+         "lanesForward": 4, "lanesReverse": 4, "sidewalkWidth": 2.5},
+        {"kind": "crossing", "points": [[250, 184], [250, 216]],
+         "axis": [1, 0], "halfWidth": 2.2},
+    ]
+    workspace = build_editor_network(items, path(config["network"]["net_file"]))
+    try:
+        root = ET.parse(workspace["net_file"]).getroot()
+        crossings = [edge for edge in root.findall("edge")
+                     if edge.get("function") == "crossing"
+                     and edge.get("id", "").startswith(":edit_2_")]
+        assert len(crossings) == 2
+        assert all(len(edge.get("crossingEdges", "").split()) == 2 for edge in crossings)
+        for crossing in crossings:
+            lane = crossing.find("lane")
+            points = [tuple(map(float, point.split(","))) for point in lane.get("shape").split()]
+            length = math.dist(points[0], points[-1])
+            # Four lanes in each direction plus sidewalks on either side.
+            assert length >= 25.0
+    finally:
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
 def test_signal_icons_around_one_junction_do_not_create_extra_lights():
     items = [
         {"kind": "road", "points": [[-40, 0], [40, 0]], "lanes": 1},
@@ -219,6 +279,9 @@ def test_drawn_road_is_built_and_used_by_traffic(controller):
         custom_routes = [move for arm in sim.demand.arms for move in arm["moves"]
                          if set(move.edges).intersection(workspace["custom_edges"])]
         assert custom_routes
+        pedestrian_routes = [route for route in sim.demand.ped_routes.values()
+                             if set(route[2]).intersection(workspace["custom_edges"])]
+        assert pedestrian_routes
 
         for _ in range(150):
             sim.step()

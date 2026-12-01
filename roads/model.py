@@ -39,17 +39,38 @@ class RoadType:
 
     @classmethod
     def standard(cls, lane_count: int = 1, direction: str = "both", *,
-                 lane_width: float = 3.2, sidewalk_width: float = 2.5) -> RoadType:
-        lane_count = max(1, int(lane_count))
-        directions = ("forward", "backward") if direction == "both" else (direction,)
+                 lane_width: float = 3.2, sidewalk_width: float = 2.5,
+                 reverse_lane_count: int | None = None, speed_limit: float = 13.89) -> RoadType:
+        lane_count = min(4, max(0, int(lane_count)))
+        if direction == "both":
+            forward, backward = lane_count, lane_count if reverse_lane_count is None else reverse_lane_count
+        elif direction in ("forward",):
+            forward, backward = lane_count, 0
+        elif direction in ("backward", "reverse"):
+            forward, backward = 0, lane_count
+        else:
+            raise ValueError(f"Neznámy smer premávky: {direction}.")
+        if reverse_lane_count is not None and direction == "both":
+            backward = min(4, max(0, int(reverse_lane_count)))
+        return cls.from_lane_counts(forward, backward, lane_width=lane_width,
+                                    sidewalk_width=sidewalk_width, speed_limit=speed_limit)
+
+    @classmethod
+    def from_lane_counts(cls, forward: int, backward: int, *, lane_width: float = 3.2,
+                         sidewalk_width: float = 2.5, speed_limit: float = 13.89) -> RoadType:
+        """Build centered, contiguous lanes for independently sized directions."""
+        forward, backward = min(4, max(0, int(forward))), min(4, max(0, int(backward)))
+        total = forward + backward
+        if total == 0:
+            raise ValueError("Cesta musí mať aspoň jeden jazdný pruh.")
         lanes: list[Lane] = []
-        for flow in directions:
-            sign = 1 if flow == "forward" else -1
-            for index in range(lane_count):
-                lanes.append(Lane(f"{flow}-{index}", sign * (index + 0.5) * lane_width,
-                                  lane_width, flow))
-        return cls(f"road-{lane_count}-{direction}", f"{lane_count} lane {direction}", lanes,
-                   sidewalk_width)
+        for flow, count, first_slot in (("backward", backward, 0), ("forward", forward, backward)):
+            for index in range(count):
+                offset = (first_slot + index + 0.5 - total / 2) * lane_width
+                lanes.append(Lane(f"{flow}-{index}", offset, lane_width, flow,
+                                  speed_limit=speed_limit))
+        return cls(f"road-{forward}-{backward}-{lane_width:g}-{sidewalk_width:g}-{speed_limit:g}",
+                   f"Road {forward}/{backward}", lanes, sidewalk_width)
 
     def to_dict(self) -> dict[str, Any]:
         return {"id": self.id, "name": self.name, "lanes": [lane.to_dict() for lane in self.lanes],

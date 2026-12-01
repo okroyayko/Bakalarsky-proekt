@@ -87,6 +87,85 @@ def test_crossing_roads_create_shared_node_and_undo_as_one_command():
     assert len(editor.network.segments) == 1
 
 
+def test_roads_at_different_heights_cross_without_connecting():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    editor.click((50, -50), elevation=8)
+    result = editor.click((50, 50), elevation=8)
+    assert result["committed"]
+    center_nodes = [node for node in editor.network.nodes.values()
+                    if math.dist(node.point, (50, 0)) < 0.1]
+    assert len(center_nodes) == 0
+
+
+def test_moving_a_junction_node_moves_all_attached_roads_and_is_undoable():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    draw_straight(editor, (50, -50), (50, 50))
+    node = next(node for node in editor.network.nodes.values()
+                if math.dist(node.point, (50, 0)) < 0.1)
+    connected = set(node.segment_ids)
+    assert editor.move_node(node.id, (52, 0))
+    assert editor.network.nodes[node.id].point == pytest.approx((52, 0))
+    assert all(editor.network.segments[segment_id].start_node == node.id
+               or editor.network.segments[segment_id].end_node == node.id
+               for segment_id in connected)
+    assert editor.undo()
+    assert editor.network.nodes[node.id].point == pytest.approx((50, 0))
+    assert editor.redo()
+    assert editor.network.nodes[node.id].point == pytest.approx((52, 0))
+
+
+def test_bulldozing_junction_removes_connected_roads_and_is_undoable():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    draw_straight(editor, (50, -50), (50, 50))
+    junction = next(node for node in editor.network.nodes.values()
+                    if math.dist(node.point, (50, 0)) < 0.1)
+
+    assert editor.remove_node(junction.id)
+    assert not editor.network.nodes and not editor.network.segments
+    assert editor.undo()
+    assert len(editor.network.segments) == 4
+    assert any(node.point == pytest.approx((50, 0), abs=0.1) and len(node.segment_ids) == 4
+               for node in editor.network.nodes.values())
+    assert editor.redo()
+    assert not editor.network.nodes and not editor.network.segments
+
+
+def test_asymmetric_lane_layout_is_centered_and_carries_speed_limit():
+    road = RoadType.from_lane_counts(3, 1, speed_limit=19.44)
+    forward = [lane for lane in road.lanes if lane.direction == "forward"]
+    backward = [lane for lane in road.lanes if lane.direction == "backward"]
+    assert [lane.offset for lane in backward + forward] == pytest.approx([-4.8, -1.6, 1.6, 4.8])
+    assert all(lane.speed_limit == pytest.approx(19.44) for lane in road.lanes)
+    with pytest.raises(ValueError, match="aspoň jeden"):
+        RoadType.from_lane_counts(0, 0)
+
+
+def test_web_editor_settings_create_asymmetric_road_with_speed():
+    editor = Editor()
+    settings = {"lanes_forward": 3, "lanes_reverse": 1,
+                "sidewalk_width": 4, "speed_limit": 19.44}
+    dispatch_editor(editor, {"type": "click", "point": [0, 0], **settings})
+    result = dispatch_editor(editor, {"type": "click", "point": [40, 0], **settings})
+    road = result["items"][0]
+    assert result["event"]["committed"]
+    assert (road["lanesForward"], road["lanesReverse"]) == (3, 1)
+    assert road["sidewalkWidth"] == 4
+    assert road["speed"] == pytest.approx(19.44)
+
+
+def test_server_editor_bulldoze_action_returns_updated_graph_for_canvas():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    draw_straight(editor, (50, -50), (50, 50))
+    junction = next(node for node in editor.network.nodes.values()
+                    if math.dist(node.point, (50, 0)) < 0.1)
+    result = dispatch_editor(editor, {"type": "remove_node", "node_id": junction.id})
+    assert result["changed"] and result["items"] == [] and result["nodes"] == []
+
+
 def test_curve_tool_has_control_phase_preview_and_commit():
     editor = Editor(mode="curve")
     editor.click((0, 0))
@@ -158,6 +237,15 @@ def test_editor_state_round_trip_preserves_history_and_pending_click():
     assert restored.click((20, 0))["committed"]
 
 
+def test_cancel_pending_road_clears_state_without_changing_network():
+    editor = Editor()
+    editor.click((0, 0))
+    before = editor.network.to_dict()
+    editor.cancel_pending()
+    assert editor.phase == "start" and editor.start_snap is None
+    assert editor.network.to_dict() == before
+
+
 def test_web_editor_events_use_core_and_return_canvas_items():
     config_data = load_config()
     editor = create_editor(path(config_data["network"]["net_file"]))
@@ -184,7 +272,9 @@ def test_server_owned_editor_keeps_state_and_history_between_actions():
     second = dispatch_editor(editor, {"type": "click", "point": [5100, 5000],
                                       "lane_count": 1, "direction": "forward", "sidewalk_width": 0})
     assert first["event"]["message"] == "Začiatok vybraný"
+    assert first["phase"] == "end" and first["start_snap"]["point"] == [5000.0, 5000.0]
     assert second["event"]["committed"] and len(second["items"]) == 1
+    assert second["phase"] == "start" and second["start_snap"] is None
     assert "state" not in second
     undone = dispatch_editor(editor, {"type": "undo"})
     assert undone["changed"] and undone["items"] == []
@@ -197,18 +287,20 @@ def test_road_editor_api_keeps_independent_sessions():
 
     first_id, second_id = str(uuid.uuid4()), str(uuid.uuid4())
     initial = server.api_road_editor(first_id)
-    assert initial["created"] and initial["session_id"] == first_id
+    assert initial["created"] and initial["session_id"] == first_id and initial["phase"] == "start"
     assert "state" not in initial
     server.api_road_editor(second_id)
     started = server.api_road_editor_event({"session_id": first_id, "action": {
         "type": "click", "point": [5000, 5000], "lane_count": 1,
         "direction": "forward", "sidewalk_width": 0}})
+    resumed = server.api_road_editor(first_id)
     finished = server.api_road_editor_event({"session_id": first_id, "action": {
         "type": "click", "point": [5100, 5000], "lane_count": 1,
         "direction": "forward", "sidewalk_width": 0}})
     other = server.api_road_editor(first_id)
     untouched = server.api_road_editor(second_id)
     assert started["event"]["message"] == "Začiatok vybraný"
+    assert resumed["phase"] == "end" and resumed["start_snap"]["point"] == [5000.0, 5000.0]
     assert finished["event"]["committed"] and len(finished["items"]) == 1
     assert len(other["items"]) == 1 and untouched["items"] == []
     with server.road_editor_lock:

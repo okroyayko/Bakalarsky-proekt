@@ -299,12 +299,14 @@ def _editor_segments(items):
             forward = int(item.get("lanesForward", lanes))
             reverse = int(item.get("lanesReverse", lanes))
             sidewalk = float(item.get("sidewalkWidth", 2.5))
+            speed = float(item.get("speed", 13.89))
         except (TypeError, ValueError, IndexError):
             continue
         lanes = min(4, max(1, lanes))
         forward = min(4, max(0, forward))
         reverse = min(4, max(0, reverse))
         sidewalk = min(8.0, max(0.0, sidewalk))
+        speed = min(70.0, max(1.0, speed))
         if "lanesForward" not in item and "lanesReverse" not in item:
             forward = reverse = lanes
         if forward + reverse == 0:
@@ -322,7 +324,7 @@ def _editor_segments(items):
         shape = [point for index, point in enumerate(shape)
                  if index == 0 or math.dist(shape[index - 1], point) > 0.02]
         if len(shape) >= 2 and math.dist(shape[0], shape[-1]) >= 4:
-            result.append(Segment(shape[0], shape[-1], forward, reverse, 13.89, True,
+            result.append(Segment(shape[0], shape[-1], forward, reverse, speed, True,
                                   sidewalk, shape=shape))
     return result
 

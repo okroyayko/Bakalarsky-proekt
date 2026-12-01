@@ -40,6 +40,9 @@ def test_crossing_junction_geometry_is_derived_from_connected_graph():
     draw_straight(editor, (50, -50), (50, 50))
     junctions = junction_items(editor)
     assert len(junctions) == 1
-    assert len(junctions[0]["surface"]) == 24
+    surface = junctions[0]["surface"]
+    assert len(surface) >= 24
+    radii = [math.dist(point, (50, 0)) for point in surface]
+    assert max(radii) - min(radii) > 0.1  # The hub follows rounded corners, not a circle.
     assert len(junctions[0]["corners"]) == 4
     assert not any("junction" in node.flags for node in editor.network.nodes.values())

@@ -73,6 +73,66 @@ class Editor:
         self.control_point = None
         self.preview = None
 
+    def cancel_pending(self) -> None:
+        """Cancel the road currently being placed without changing the graph."""
+        self.phase, self.start_snap, self.control_point, self.preview = "start", None, None, None
+        self.last_error = ""
+
+    def move_node(self, node_id: str, point: Point) -> bool:
+        """Move one editable junction node and preserve its connected road tangents."""
+        node = self.network.nodes.get(node_id)
+        if node is None:
+            raise ValueError("Uzol cesty sa nenašiel.")
+        if "base" in node.flags:
+            raise ValueError("Uzly základnej mapy sa nedajú presúvať.")
+        if any(self.network.road_types[self.network.segments[segment_id].road_type].id.startswith("base-")
+               for segment_id in node.segment_ids):
+            raise ValueError("Uzol pripojený k základnej ceste sa nedá presúvať.")
+        target = float(point[0]), float(point[1])
+        if math.dist(node.point, target) < 1e-6:
+            return False
+        before = copy.deepcopy(self.network.to_dict())
+        try:
+            node.x, node.y = target
+            changed = set(node.segment_ids)
+            self._validate_graph(changed)
+            self._split_crossings(list(changed))
+            self._validate_graph(set(node.segment_ids))
+            after = copy.deepcopy(self.network.to_dict())
+            self.history.execute(NetworkSnapshotCommand.between("Move road node", before, after), self.network)
+        except Exception:
+            self.network.replace_with(Network.from_dict(before))
+            raise
+        return True
+
+    def remove_node(self, node_id: str) -> bool:
+        """Bulldoze an editable junction and all custom segments attached to it."""
+        node = self.network.nodes.get(node_id)
+        if node is None:
+            raise ValueError("Uzol cesty sa nenašiel.")
+        if "base" in node.flags:
+            raise ValueError("Uzly základnej mapy sa nedajú odstrániť.")
+        if not node.segment_ids:
+            return False
+        if any(self.network.road_types[self.network.segments[segment_id].road_type].id.startswith("base-")
+               for segment_id in node.segment_ids):
+            raise ValueError("Tento uzol je pripojený k základnej mape a nedá sa odstrániť.")
+        before = copy.deepcopy(self.network.to_dict())
+        attached = list(node.segment_ids)
+        neighbors = {other for segment_id in attached
+                     for other in (self.network.segments[segment_id].start_node,
+                                   self.network.segments[segment_id].end_node) if other != node_id}
+        for segment_id in attached:
+            self.network.remove_segment(segment_id)
+        del self.network.nodes[node_id]
+        for neighbor_id in neighbors:
+            neighbor = self.network.nodes[neighbor_id]
+            if not neighbor.segment_ids and "base" not in neighbor.flags:
+                del self.network.nodes[neighbor_id]
+        after = copy.deepcopy(self.network.to_dict())
+        self.history.execute(NetworkSnapshotCommand.between("Bulldoze junction", before, after), self.network)
+        return True
+
     def snap(self, point: Point, elevation: float = 0.0) -> SnapResult:
         eligible = [node for node in self.network.nodes.values()
                     if abs(node.elevation - elevation) <= config.ELEVATION_CONNECT_THRESHOLD]

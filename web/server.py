@@ -107,10 +107,14 @@ def _prune_road_editor_sessions(now):
 
 
 def _road_editor_payload(editor):
-    from roads.render import junction_items, preview_item, road_items
+    from roads.render import junction_items, preview_item, road_items, road_node_items
 
     return {"items": road_items(editor), "preview": preview_item(editor),
-            "junctions": junction_items(editor)}
+            "junctions": junction_items(editor), "phase": editor.phase,
+            "nodes": road_node_items(editor),
+            "start_snap": editor.start_snap.to_dict() if editor.start_snap else None,
+            "control_point": list(editor.control_point) if editor.control_point else None,
+            "mode": editor.mode}
 
 
 @app.get("/api/roads/editor")

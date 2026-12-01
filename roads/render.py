@@ -18,9 +18,11 @@ def road_items(editor: Editor, *, include_base: bool = False) -> list[dict[str, 
         count = max(2, min(64, math.ceil(bezier_length(curve) / 8)))
         lanes_forward = sum(lane.kind == "car" and lane.direction == "forward" for lane in road_type.lanes)
         lanes_reverse = sum(lane.kind == "car" and lane.direction == "backward" for lane in road_type.lanes)
+        speed = sum(lane.speed_limit for lane in road_type.lanes if lane.kind == "car") / max(1, lanes_forward + lanes_reverse)
         items.append({"kind": "road", "points": [list(point) for point in sample_bezier(curve, count)],
                       "lanes": max(lanes_forward, lanes_reverse, 1), "lanesForward": lanes_forward,
                       "lanesReverse": lanes_reverse, "sidewalkWidth": road_type.sidewalk_width,
+                      "speed": speed,
                       "segmentId": segment.id, "bezier": [list(point) for point in curve]})
     return items
 
@@ -46,13 +48,27 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
         curves = editor.junction_corners(node.id)
         if not curves:
             continue
-        half_widths = [max((abs(lane.offset) + lane.width / 2
-                            for lane in editor.network.road_types[segment.road_type].lanes), default=0.0)
-                       for segment in incident]
-        radius = max(half_widths, default=0.0)
-        count = 24
-        surface = [[node.x + radius * math.cos(math.tau * index / count),
-                    node.y + radius * math.sin(math.tau * index / count)] for index in range(count)]
+        # Curves are sorted around the node; the short straight joins between
+        # their endpoints follow the trimmed road edges and close the asphalt hub.
+        surface = []
+        for curve in curves:
+            surface.extend([list(point) for point in sample_bezier(curve, 8)[:-1]])
+        if len(surface) < 3:
+            continue
         result.append({"nodeId": node.id, "center": [node.x, node.y], "surface": surface,
                        "corners": [[[x, y] for x, y in curve] for curve in curves]})
     return result
+
+
+def road_node_items(editor: Editor) -> list[dict[str, Any]]:
+    """Expose movable nodes attached only to editable roads."""
+    nodes = []
+    for node in editor.network.nodes.values():
+        if not node.segment_ids or "base" in node.flags:
+            continue
+        incident = [editor.network.segments[segment_id] for segment_id in node.segment_ids]
+        if any(editor.network.road_types[segment.road_type].id.startswith("base-")
+               for segment in incident):
+            continue
+        nodes.append({"id": node.id, "point": [node.x, node.y], "degree": len(incident)})
+    return nodes

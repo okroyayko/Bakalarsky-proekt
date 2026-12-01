@@ -5,7 +5,7 @@ from typing import Any
 
 from roads.editor import Editor
 from roads.model import Lane, Network, RoadType
-from roads.render import junction_items, preview_item, road_items
+from roads.render import junction_items, preview_item, road_items, road_node_items
 
 
 def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = None) -> Editor:
@@ -50,7 +50,7 @@ def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = N
 
 def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
     """Load legacy Canvas roads as the initial graph, without creating undo entries."""
-    type_cache: dict[tuple[int, int, float], RoadType] = {}
+    type_cache: dict[tuple[int, int, float, float], RoadType] = {}
     nodes: dict[tuple[int, int], str] = {}
     imported_ids: list[str] = []
     for item in items:
@@ -67,14 +67,13 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             coords = [tuple(map(float, point)) for point in points]
         except (TypeError, ValueError):
             continue
-        key = forward, backward, sidewalk
+        key = forward, backward, sidewalk, speed
+        if forward + backward == 0:
+            continue
         road_type = type_cache.get(key)
         if road_type is None:
-            road_type = RoadType(f"road-{forward}-{backward}-{sidewalk:g}", f"Road {forward}/{backward}", [], sidewalk)
-            for direction, count, sign in (("forward", forward, 1), ("backward", backward, -1)):
-                for index in range(count):
-                    road_type.lanes.append(Lane(f"{direction}-{index}", sign * (index + 0.5) * 3.2,
-                                                3.2, direction, speed_limit=speed))
+            road_type = RoadType.from_lane_counts(forward, backward, sidewalk_width=sidewalk,
+                                                  speed_limit=speed)
             editor.network.road_types[road_type.id] = road_type
             type_cache[key] = road_type
         curve = item.get("bezier")
@@ -108,13 +107,20 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         editor.set_mode(mode)
     if action.get("road_type"):
         editor.set_road_type(RoadType.from_dict(action["road_type"]))
+    elif action.get("lanes_forward") is not None or action.get("lanes_reverse") is not None:
+        forward = int(action.get("lanes_forward", 1))
+        backward = int(action.get("lanes_reverse", 1))
+        editor.set_road_type(RoadType.from_lane_counts(
+            forward, backward, sidewalk_width=float(action.get("sidewalk_width", 2.5)),
+            speed_limit=float(action.get("speed_limit", 13.89))))
     elif action.get("lane_count") is not None:
         count = int(action["lane_count"])
         direction = str(action.get("direction", "both"))
         if direction == "reverse":
             direction = "backward"
         editor.set_road_type(RoadType.standard(count, direction,
-                                              sidewalk_width=float(action.get("sidewalk_width", 2.5))))
+                                              sidewalk_width=float(action.get("sidewalk_width", 2.5)),
+                                              speed_limit=float(action.get("speed_limit", 13.89))))
     result: dict[str, Any] = {}
     point = action.get("point")
     elevation = float(action.get("elevation", 0.0))
@@ -129,6 +135,15 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         for node_id in [node_id for node_id, node in editor.network.nodes.items()
                         if not node.segment_ids and "base" not in node.flags]:
             del editor.network.nodes[node_id]
+    elif command == "cancel":
+        editor.cancel_pending()
+    elif command == "move_node":
+        node_id = str(action.get("node_id", ""))
+        if not point or len(point) != 2:
+            raise ValueError("Nová poloha uzla musí obsahovať súradnice x a y.")
+        result["changed"] = editor.move_node(node_id, tuple(map(float, point)))
+    elif command == "remove_node":
+        result["changed"] = editor.remove_node(str(action.get("node_id", "")))
     elif command == "move" and point:
         preview = editor.move(tuple(map(float, point)), elevation)
         result["preview"] = preview.to_dict() if preview else None
@@ -143,7 +158,11 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
     elif command != "sync":
         raise ValueError(f"Neznáma akcia editora ciest: {command}.")
     result.update({"items": road_items(editor), "preview": preview_item(editor),
-                   "junctions": junction_items(editor)})
+                   "junctions": junction_items(editor), "phase": editor.phase,
+                   "nodes": road_node_items(editor),
+                   "start_snap": editor.start_snap.to_dict() if editor.start_snap else None,
+                   "control_point": list(editor.control_point) if editor.control_point else None,
+                   "mode": editor.mode})
     return result
 
 
