@@ -8,7 +8,7 @@ from roads.editor import Editor
 from roads.geometry import (bezier_intersections, bezier_length, bezier_tangent,
                             nearest_point_on_bezier, polyline_offset)
 from roads.model import Network, RoadType
-from roads.input import create_editor, dispatch
+from roads.input import create_editor, dispatch, dispatch_editor
 from sim.config import load_config, path
 
 
@@ -106,7 +106,7 @@ def test_minimum_angle_rejects_nearly_parallel_branch_without_mutation():
     editor.click((0, 0))
     result = editor.click((100, 1))
     assert not result["committed"]
-    assert "apart" in result["message"]
+    assert "uhol" in result["message"]
     assert editor.network.to_dict() == before
 
 
@@ -116,7 +116,7 @@ def test_invalid_preview_is_marked_red_before_confirming():
     editor.click((0, 0))
     preview = editor.move((100, 1))
     assert preview is not None and not preview.valid
-    assert "apart" in preview.message
+    assert "uhol" in preview.message
 
 
 def test_preview_rejects_ninth_segment_at_node():
@@ -133,7 +133,7 @@ def test_preview_rejects_ninth_segment_at_node():
     editor.click((0, 0))
     preview = editor.move((-40, 4))
     assert preview is not None and not preview.valid
-    assert "at most 8" in preview.message
+    assert "najviac 8" in preview.message
 
 
 def test_max_slope_rejects_and_does_not_change_network():
@@ -145,7 +145,7 @@ def test_max_slope_rejects_and_does_not_change_network():
     editor.click((0, 0))
     result = editor.click(high.point, elevation=high.elevation)
     assert not result["committed"]
-    assert "slope" in result["message"]
+    assert "sklon" in result["message"]
     assert len(editor.network.segments) == 0
 
 
@@ -174,4 +174,60 @@ def test_web_editor_events_use_core_and_return_canvas_items():
     assert undone["changed"] and undone["items"] == []
     redone = dispatch(undone["state"], {"type": "redo"})
     assert redone["changed"] and len(redone["items"]) == 1
+
+
+def test_server_owned_editor_keeps_state_and_history_between_actions():
+    config_data = load_config()
+    editor = create_editor(path(config_data["network"]["net_file"]))
+    first = dispatch_editor(editor, {"type": "click", "point": [5000, 5000],
+                                     "lane_count": 1, "direction": "forward", "sidewalk_width": 0})
+    second = dispatch_editor(editor, {"type": "click", "point": [5100, 5000],
+                                      "lane_count": 1, "direction": "forward", "sidewalk_width": 0})
+    assert first["event"]["message"] == "Začiatok vybraný"
+    assert second["event"]["committed"] and len(second["items"]) == 1
+    assert "state" not in second
+    undone = dispatch_editor(editor, {"type": "undo"})
+    assert undone["changed"] and undone["items"] == []
+
+
+def test_road_editor_api_keeps_independent_sessions():
+    import uuid
+
+    from web import server
+
+    first_id, second_id = str(uuid.uuid4()), str(uuid.uuid4())
+    initial = server.api_road_editor(first_id)
+    assert initial["created"] and initial["session_id"] == first_id
+    assert "state" not in initial
+    server.api_road_editor(second_id)
+    started = server.api_road_editor_event({"session_id": first_id, "action": {
+        "type": "click", "point": [5000, 5000], "lane_count": 1,
+        "direction": "forward", "sidewalk_width": 0}})
+    finished = server.api_road_editor_event({"session_id": first_id, "action": {
+        "type": "click", "point": [5100, 5000], "lane_count": 1,
+        "direction": "forward", "sidewalk_width": 0}})
+    other = server.api_road_editor(first_id)
+    untouched = server.api_road_editor(second_id)
+    assert started["event"]["message"] == "Začiatok vybraný"
+    assert finished["event"]["committed"] and len(finished["items"]) == 1
+    assert len(other["items"]) == 1 and untouched["items"] == []
+    with server.road_editor_lock:
+        server.road_editors.pop(first_id, None)
+        server.road_editor_access.pop(first_id, None)
+        server.road_editors.pop(second_id, None)
+        server.road_editor_access.pop(second_id, None)
+
+
+def test_missing_editor_session_is_reported_for_browser_recovery():
+    import uuid
+
+    from web import server
+
+    session_id = str(uuid.uuid4())
+    response = server.api_road_editor_event({"session_id": session_id, "action": {"type": "sync"}})
+    assert response["session_created"]
+    assert "state" not in response
+    with server.road_editor_lock:
+        server.road_editors.pop(session_id, None)
+        server.road_editor_access.pop(session_id, None)
 

@@ -68,6 +68,70 @@ def line_intersection(a: Point, b: Point, c: Point, d: Point) -> tuple[float, fl
     return None
 
 
+def infinite_line_intersection(a: Point, direction_a: Point,
+                               b: Point, direction_b: Point) -> Point | None:
+    cross = direction_a[0] * direction_b[1] - direction_a[1] * direction_b[0]
+    if abs(cross) < 1e-10:
+        return None
+    delta = b[0] - a[0], b[1] - a[1]
+    t = (delta[0] * direction_b[1] - delta[1] * direction_b[0]) / cross
+    return a[0] + t * direction_a[0], a[1] + t * direction_a[1]
+
+
+def rounded_junction_corners(center: Point,
+                             arms: Sequence[tuple[Point, float, float]],
+                             max_radius: float = 12.0) -> list[Bezier]:
+    """Build tangent-matched curb curves between adjacent road arms.
+
+    Each arm is (outward tangent, half carriageway width, available length).
+    The result is derived geometry; it does not add nodes or segments.
+    """
+    normalized = []
+    for direction, half_width, length in arms:
+        magnitude = math.hypot(*direction)
+        if magnitude > 1e-9 and half_width > 0:
+            unit = direction[0] / magnitude, direction[1] / magnitude
+            normalized.append((math.atan2(unit[1], unit[0]), unit,
+                               float(half_width), float(length)))
+    normalized.sort(key=lambda item: item[0])
+    if len(normalized) < 2:
+        return []
+    corners = []
+    for index, first in enumerate(normalized):
+        second = normalized[(index + 1) % len(normalized)]
+        angle_gap = (second[0] - first[0]) % math.tau
+        if abs(math.sin(angle_gap)) < 0.08:
+            continue
+        angle_a, direction_a, half_a, length_a = first
+        angle_b, direction_b, half_b, length_b = second
+        normal_a = -direction_a[1], direction_a[0]
+        normal_b = -direction_b[1], direction_b[0]
+        edge_a = (center[0] + normal_a[0] * half_a,
+                  center[1] + normal_a[1] * half_a)
+        edge_b = (center[0] - normal_b[0] * half_b,
+                  center[1] - normal_b[1] * half_b)
+        corner = infinite_line_intersection(edge_a, direction_a, edge_b, direction_b)
+        if corner is None:
+            continue
+        miter = math.dist(center, corner)
+        if miter > max(30.0, max(half_a, half_b) * 5):
+            continue
+        trim = min(max_radius, half_a, half_b, length_a * 0.25, length_b * 0.25)
+        if trim <= 0.25:
+            continue
+        start = (corner[0] - direction_a[0] * trim,
+                 corner[1] - direction_a[1] * trim)
+        end = (corner[0] + direction_b[0] * trim,
+               corner[1] + direction_b[1] * trim)
+        handle = trim * 0.55
+        control_1 = (start[0] + direction_a[0] * handle,
+                     start[1] + direction_a[1] * handle)
+        control_2 = (end[0] - direction_b[0] * handle,
+                     end[1] - direction_b[1] * handle)
+        corners.append((start, control_1, control_2, end))
+    return corners
+
+
 def bezier_intersections(first: Bezier, second: Bezier, samples: int = 64) -> list[tuple[float, float, Point]]:
     """Approximate all cubic intersections as curve parameters and world points."""
     samples = max(1, int(samples))
@@ -87,45 +151,6 @@ def bezier_intersections(first: Bezier, second: Bezier, samples: int = 64) -> li
                 continue
             hits.append((t, u, point))
     return hits
-
-
-
-def bezier_intersections(first: Bezier, second: Bezier, samples: int = 64) -> list[tuple[float, float, Point]]:
-    """Approximate all cubic intersections as curve parameters and world points."""
-    first_points, second_points = sample_bezier(first, samples), sample_bezier(second, samples)
-    hits: list[tuple[float, float, Point]] = []
-    for i, (a, b) in enumerate(zip(first_points, first_points[1:])):
-        for j, (c, d) in enumerate(zip(second_points, second_points[1:])):
-            if (max(a[0], b[0]) < min(c[0], d[0]) or max(c[0], d[0]) < min(a[0], b[0])
-                    or max(a[1], b[1]) < min(c[1], d[1]) or max(c[1], d[1]) < min(a[1], b[1])):
-                continue
-            hit = line_intersection(a, b, c, d)
-            if not hit:
-                continue
-            ta, tb, point = hit
-            t, u = (i + ta) / samples, (j + tb) / samples
-            if hits and any(math.dist(point, old_point) < 0.02 for _, _, old_point in hits):
-                continue
-            hits.append((t, u, point))
-    return hits
-
-
-def bezier_intersections(first: Bezier, second: Bezier, samples: int = 64) -> list[tuple[float, float, Point]]:
-    """Approximate all cubic intersections as curve parameters and world points."""
-    first_points, second_points = sample_bezier(first, samples), sample_bezier(second, samples)
-    hits: list[tuple[float, float, Point]] = []
-    for i, (a, b) in enumerate(zip(first_points, first_points[1:])):
-        for j, (c, d) in enumerate(zip(second_points, second_points[1:])):
-            hit = line_intersection(a, b, c, d)
-            if not hit:
-                continue
-            ta, tb, point = hit
-            t, u = (i + ta) / samples, (j + tb) / samples
-            if hits and any(math.dist(point, old_point) < 0.02 for _, _, old_point in hits):
-                continue
-            hits.append((t, u, point))
-    return hits
-
 
 def polyline_offset(points: Sequence[Point], offset: float) -> list[Point]:
     if len(points) < 2:

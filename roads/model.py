@@ -118,7 +118,7 @@ class Network:
     def add_node(self, point: Point, elevation: float = 0.0, *, node_id: str | None = None) -> Node:
         node_id = node_id or f"n{self.next_node_id}"
         if node_id in self.nodes:
-            raise ValueError(f"Node already exists: {node_id}")
+            raise ValueError(f"Uzol s ID {node_id} už existuje.")
         self.next_node_id += 1
         node = Node(node_id, float(point[0]), float(point[1]), float(elevation))
         self.nodes[node.id] = node
@@ -127,14 +127,14 @@ class Network:
     def add_segment(self, start_node: str, end_node: str, start_direction: Point,
                     end_direction: Point, road_type: str, *, segment_id: str | None = None) -> Segment:
         if start_node not in self.nodes or end_node not in self.nodes:
-            raise ValueError("Both segment endpoints must exist")
+            raise ValueError("Oba koncové uzly cestného úseku musia existovať.")
         if road_type not in self.road_types:
-            raise ValueError(f"Unknown road type: {road_type}")
+            raise ValueError(f"Neznámy typ cesty: {road_type}.")
         if start_node == end_node:
-            raise ValueError("A segment cannot loop back to the same node")
+            raise ValueError("Cestný úsek nemôže začínať a končiť v tom istom uzle.")
         segment_id = segment_id or f"s{self.next_segment_id}"
         if segment_id in self.segments:
-            raise ValueError(f"Segment already exists: {segment_id}")
+            raise ValueError(f"Cestný úsek s ID {segment_id} už existuje.")
         self.next_segment_id += 1
         segment = Segment(segment_id, start_node, end_node, tuple(start_direction), tuple(end_direction), road_type)
         self.segments[segment.id] = segment

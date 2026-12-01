@@ -5,7 +5,7 @@ from typing import Any
 
 from roads.editor import Editor
 from roads.model import Lane, Network, RoadType
-from roads.render import preview_item, road_items
+from roads.render import junction_items, preview_item, road_items
 
 
 def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = None) -> Editor:
@@ -100,8 +100,8 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
         editor._split_crossings(imported_ids)
 
 
-def dispatch(state: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
-    editor = Editor.from_dict(state)
+def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
+    """Apply one browser action to an existing server-owned editor session."""
     command = action.get("type")
     mode = action.get("mode")
     if mode and mode != editor.mode:
@@ -141,7 +141,15 @@ def dispatch(state: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
     elif command == "mode":
         editor.set_mode(str(mode or "straight"))
     elif command != "sync":
-        raise ValueError(f"Unknown road editor action: {command}")
-    result.update({"state": editor.to_dict(), "items": road_items(editor),
-                   "preview": preview_item(editor)})
+        raise ValueError(f"Neznáma akcia editora ciest: {command}.")
+    result.update({"items": road_items(editor), "preview": preview_item(editor),
+                   "junctions": junction_items(editor)})
+    return result
+
+
+def dispatch(state: dict[str, Any], action: dict[str, Any]) -> dict[str, Any]:
+    """Compatibility helper for callers that still store editor state themselves."""
+    editor = Editor.from_dict(state)
+    result = dispatch_editor(editor, action)
+    result["state"] = editor.to_dict()
     return result

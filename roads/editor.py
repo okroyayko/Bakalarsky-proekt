@@ -9,7 +9,7 @@ from typing import Any
 from roads import config
 from roads.commands import CommandHistory, NetworkSnapshotCommand
 from roads.geometry import (Bezier, bezier_intersections, bezier_length, bezier_point, bezier_tangent,
-                            nearest_point_on_bezier, sample_bezier, split_bezier)
+                            nearest_point_on_bezier, rounded_junction_corners, sample_bezier, split_bezier)
 from roads.model import Network, Point, RoadType, Segment
 
 
@@ -67,7 +67,7 @@ class Editor:
 
     def set_mode(self, mode: str) -> None:
         if mode not in ("straight", "curve"):
-            raise ValueError("Mode must be 'straight' or 'curve'")
+            raise ValueError("Režim musí byť 'straight' (rovná cesta) alebo 'curve' (oblúk).")
         self.mode, self.phase = mode, "start"
         self.start_snap = None
         self.control_point = None
@@ -115,11 +115,11 @@ class Editor:
             self.start_snap = snap
             self.phase = "end" if self.mode == "straight" else "control"
             self.last_error = ""
-            return {"committed": False, "snap": snap.to_dict(), "message": "Start point selected"}
+            return {"committed": False, "snap": snap.to_dict(), "message": "Začiatok vybraný"}
         if self.mode == "curve" and self.phase == "control":
             self.control_point = snap.point
             self.phase = "end"
-            return {"committed": False, "snap": snap.to_dict(), "message": "Curve handle selected"}
+            return {"committed": False, "snap": snap.to_dict(), "message": "Bod oblúka vybraný"}
         assert self.start_snap is not None
         control = self.control_point
         try:
@@ -132,7 +132,7 @@ class Editor:
         self.phase, self.start_snap, self.control_point = "start", None, None
         self.preview = None
         self.last_error = ""
-        return {"committed": True, "snap": snap.to_dict(), "message": "Road committed"}
+        return {"committed": True, "snap": snap.to_dict(), "message": "Cesta pridaná"}
 
     def undo(self) -> bool:
         self.phase, self.start_snap, self.control_point, self.preview = "start", None, None, None
@@ -174,7 +174,7 @@ class Editor:
             current_end = self.snap(end.point, end_elevation)
             end_node = self._materialize(current_end, end_elevation)
             if start_node.id == end_node.id:
-                raise ValueError("Road start and end must be different nodes")
+                raise ValueError("Začiatok a koniec cesty musia byť rôzne uzly.")
             curve = self._make_curve(start_node.point, end_node.point, control)
             start_attachment = SnapResult(start_node.point, "node", start_node.id)
             end_attachment = SnapResult(end_node.point, "node", end_node.id)
@@ -221,7 +221,7 @@ class Editor:
     def _add_length_limited_curve(self, curve: Bezier, start_id: str, end_id: str) -> list[str]:
         length = bezier_length(curve, config.GEOMETRY_SAMPLES)
         if length < config.MIN_SEGMENT_LENGTH:
-            raise ValueError(f"Road must be at least {config.MIN_SEGMENT_LENGTH:g} m long")
+            raise ValueError(f"Cesta musí mať dĺžku aspoň {config.MIN_SEGMENT_LENGTH:g} m.")
         count = max(1, math.ceil(length / config.MAX_SEGMENT_LENGTH))
         if count == 1:
             return [self._add_curve_piece(curve, start_id, end_id, self.road_type.id).id]
@@ -321,20 +321,20 @@ class Editor:
         start_elevation = self._elevation_at(start)
         actual_end_elevation = self._elevation_at(end) if end.node_id else end_elevation
         if abs(actual_end_elevation - start_elevation) / max(length, 1e-9) > config.MAX_SLOPE:
-            return False, f"Maximum road slope is {config.MAX_SLOPE:.0%}"
+            return False, f"Maximálny sklon cesty je {config.MAX_SLOPE:.0%}."
         for snap, tangent in ((start, bezier_tangent(curve, 0)),
                               (end, (-bezier_tangent(curve, 1)[0], -bezier_tangent(curve, 1)[1]))):
             attachments = self._attachment_directions(snap)
             if len(attachments) >= config.MAX_SEGMENTS_PER_NODE:
-                return False, f"A node can connect at most {config.MAX_SEGMENTS_PER_NODE} road segments"
+                return False, f"Uzol môže spájať najviac {config.MAX_SEGMENTS_PER_NODE} cestných úsekov."
             if any(not self._angle_allowed_vectors(direction, tangent) for direction in attachments):
-                return False, f"Roads at a node must meet at least {config.MIN_ANGLE_DEGREES:g}° apart"
-        return True, "Valid road"
+                return False, f"Cesty v uzle musia zvierať uhol aspoň {config.MIN_ANGLE_DEGREES:g}°."
+        return True, "Cesta je platná."
 
     def _validate_length(self, length: float) -> tuple[bool, str]:
         if length < config.MIN_SEGMENT_LENGTH:
-            return False, f"Road must be at least {config.MIN_SEGMENT_LENGTH:g} m long"
-        return True, "Valid road"
+            return False, f"Cesta musí mať dĺžku aspoň {config.MIN_SEGMENT_LENGTH:g} m."
+        return True, "Cesta je platná."
 
     def _validate_graph(self, changed_segments: set[str]) -> None:
         touched_nodes: set[str] = set()
@@ -346,13 +346,13 @@ class Editor:
             start, end = self.network.nodes[segment.start_node], self.network.nodes[segment.end_node]
             length = bezier_length(self._curve(segment))
             if length < config.MIN_SEGMENT_LENGTH:
-                raise ValueError(f"Road must be at least {config.MIN_SEGMENT_LENGTH:g} m long")
+                raise ValueError(f"Cesta musí mať dĺžku aspoň {config.MIN_SEGMENT_LENGTH:g} m.")
             if abs(end.elevation - start.elevation) / max(length, 1e-9) > config.MAX_SLOPE:
-                raise ValueError(f"Maximum road slope is {config.MAX_SLOPE:.0%}")
+                raise ValueError(f"Maximálny sklon cesty je {config.MAX_SLOPE:.0%}.")
         for node_id in touched_nodes:
             node = self.network.nodes[node_id]
             if len(node.segment_ids) > config.MAX_SEGMENTS_PER_NODE:
-                raise ValueError(f"A node can connect at most {config.MAX_SEGMENTS_PER_NODE} road segments")
+                raise ValueError(f"Uzol môže spájať najviac {config.MAX_SEGMENTS_PER_NODE} cestných úsekov.")
             connected = list(node.segment_ids)
             for index, first_id in enumerate(connected):
                 for second_id in connected[index + 1:]:
@@ -361,7 +361,7 @@ class Editor:
                     first = self._outward(node.id, self.network.segments[first_id])
                     second = self._outward(node.id, self.network.segments[second_id])
                     if not self._angle_allowed_vectors(first, second):
-                        raise ValueError(f"Roads at a node must meet at least {config.MIN_ANGLE_DEGREES:g}° apart")
+                        raise ValueError(f"Cesty v uzle musia zvierať uhol aspoň {config.MIN_ANGLE_DEGREES:g}°.")
 
     def _attachment_directions(self, snap: SnapResult) -> list[Point]:
         if snap.node_id and snap.node_id in self.network.nodes:
@@ -395,6 +395,19 @@ class Editor:
 
     def curve_for(self, segment: Segment) -> Bezier:
         return self._curve(segment)
+
+    def junction_corners(self, node_id: str) -> list[Bezier]:
+        node = self.network.nodes[node_id]
+        arms = []
+        for segment_id in node.segment_ids:
+            segment = self.network.segments[segment_id]
+            road_type = self.network.road_types[segment.road_type]
+            half_width = max((abs(lane.offset) + lane.width / 2 for lane in road_type.lanes), default=0.0)
+            if half_width <= 0:
+                continue
+            arms.append((self._outward(node.id, segment), half_width,
+                         bezier_length(self._curve(segment))))
+        return rounded_junction_corners(node.point, arms)
 
     @staticmethod
     def _make_curve(start: Point, end: Point, control: Point | None) -> Bezier:

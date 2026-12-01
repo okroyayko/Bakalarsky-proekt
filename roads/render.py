@@ -32,3 +32,27 @@ def preview_item(editor: Editor) -> dict[str, Any] | None:
     return {"points": [list(point) for point in preview.points],
             "color": "#16a34a" if preview.valid else "#dc2626",
             "valid": preview.valid, "message": preview.message, "snap": preview.snap_kind}
+
+
+def junction_items(editor: Editor) -> list[dict[str, Any]]:
+    """Return render data for graph-derived junction hubs and rounded corners."""
+    result = []
+    for node in editor.network.nodes.values():
+        incident = [editor.network.segments[segment_id] for segment_id in node.segment_ids]
+        if len(incident) < 2 or not any(
+                not editor.network.road_types[segment.road_type].id.startswith("base-")
+                for segment in incident):
+            continue
+        curves = editor.junction_corners(node.id)
+        if not curves:
+            continue
+        half_widths = [max((abs(lane.offset) + lane.width / 2
+                            for lane in editor.network.road_types[segment.road_type].lanes), default=0.0)
+                       for segment in incident]
+        radius = max(half_widths, default=0.0)
+        count = 24
+        surface = [[node.x + radius * math.cos(math.tau * index / count),
+                    node.y + radius * math.sin(math.tau * index / count)] for index in range(count)]
+        result.append({"nodeId": node.id, "center": [node.x, node.y], "surface": surface,
+                       "corners": [[[x, y] for x, y in curve] for curve in curves]})
+    return result

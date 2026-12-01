@@ -1,0 +1,45 @@
+"""Derived road-junction corner geometry."""
+import math
+
+from roads.geometry import bezier_tangent, rounded_junction_corners
+from roads.editor import Editor
+from roads.render import junction_items
+
+
+def draw_straight(editor, start, end):
+    editor.click(start)
+    return editor.click(end)
+
+
+def test_rounded_junction_corners_follow_arm_edges_and_tangents():
+    arms = [((1, 0), 4, 30), ((0, 1), 4, 30), ((-1, 0), 4, 30), ((0, -1), 4, 30)]
+    corners = rounded_junction_corners((0, 0), arms)
+    assert len(corners) == 4
+    for curve in corners:
+        assert math.dist(curve[0], curve[1]) > 0
+        assert math.dist(curve[2], curve[3]) > 0
+
+
+def test_straight_joint_has_no_corner_and_bent_joint_has_two():
+    straight = rounded_junction_corners((0, 0), [((1, 0), 3, 30), ((-1, 0), 3, 30)])
+    bend = rounded_junction_corners((0, 0), [((1, 0), 3, 30), ((0, 1), 3, 30)])
+    assert straight == []
+    assert len(bend) == 2
+
+
+def test_corner_curves_enter_and_leave_tangent_to_road_edges():
+    corner = rounded_junction_corners((0, 0), [((1, 0), 4, 30), ((0, 1), 4, 30)])[0]
+    start, end = bezier_tangent(corner, 0), bezier_tangent(corner, 1)
+    assert start[1] == 0
+    assert end[0] == 0
+
+
+def test_crossing_junction_geometry_is_derived_from_connected_graph():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    draw_straight(editor, (50, -50), (50, 50))
+    junctions = junction_items(editor)
+    assert len(junctions) == 1
+    assert len(junctions[0]["surface"]) == 24
+    assert len(junctions[0]["corners"]) == 4
+    assert not any("junction" in node.flags for node in editor.network.nodes.values())

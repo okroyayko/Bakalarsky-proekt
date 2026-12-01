@@ -11,7 +11,8 @@ os.environ.setdefault("USE_LIBSUMO", "1")
 from sim.config import load_config, path  # noqa: E402
 from sim.simulation import Simulation  # noqa: E402
 from sim.sumo_api import tc  # noqa: E402
-from web.editor_network import _build_graph, _editor_segments, build_editor_network  # noqa: E402
+from web.editor_network import (_apply_lane_connection_overrides, _build_graph, _editor_segments, _lane_connections,
+                                build_editor_network)  # noqa: E402
 
 
 def test_editor_road_settings_keep_direction_and_sidewalk_width():
@@ -22,21 +23,162 @@ def test_editor_road_settings_keep_direction_and_sidewalk_width():
     assert len(segments) == 1
     assert (segments[0].ab, segments[0].ba, segments[0].sidewalk_width) == (2, 0, 4)
 
-    nodes, edges, _, _ = _build_graph({}, segments, [], base_count=0)
+    nodes, edges, _, _, connections, _ = _build_graph({}, segments, [], base_count=0)
     edge = edges.find("edge")
     assert edge is not None
     assert edge.get("numLanes") == "2"
     assert edge.get("sidewalkWidth") == "4.00"
     assert len(edges.findall("edge")) == 1
+    assert connections == []
 
 
-def test_editor_curve_is_kept_as_connected_segments():
+def test_curved_item_compiles_as_one_shaped_edge_per_direction():
     curve = [[0, 0], [6, 3], [12, 6], [18, 3], [24, 0]]
     segments = _editor_segments([{"kind": "road", "points": curve, "lanes": 1}])
-    assert len(segments) == 4
-    nodes, edges, _, _ = _build_graph({}, segments, [], base_count=0)
-    assert len(nodes.findall("node")) == 5
-    assert len(edges.findall("edge")) == 8
+    assert len(segments) == 1
+    nodes, edges, _, _, _, _ = _build_graph({}, segments, [], base_count=0)
+    assert len(nodes.findall("node")) == 2
+    assert len(edges.findall("edge")) == 2
+    assert len(edges.findall("edge")[0].get("shape").split()) == len(curve)
+
+
+def test_core_bezier_is_exported_as_one_edge_with_curved_shape_and_no_guessed_tls():
+    bezier = [[0, 0], [15, 25], [35, 25], [50, 0]]
+    segments = _editor_segments([{"kind": "road", "points": [[0, 0], [50, 0]],
+                                  "bezier": bezier, "lanesForward": 1, "lanesReverse": 0}])
+    nodes, edges, _, _, _, _ = _build_graph({}, segments, [], base_count=0)
+    assert len(edges.findall("edge")) == 1
+    shape = edges.find("edge").get("shape")
+    assert len(shape.split()) > 2
+    assert all(node.get("type") != "traffic_light" for node in nodes.findall("node"))
+
+
+def test_t_junction_splits_shaped_edge_at_actual_curve_intersection():
+    items = [
+        {"kind": "road", "points": [[0, 0], [50, 0]],
+         "bezier": [[0, 0], [15, 20], [35, 20], [50, 0]], "lanes": 1},
+        {"kind": "road", "points": [[25, 30], [25, 10]], "lanes": 1},
+    ]
+    segments = _editor_segments(items)
+    nodes, edges, _, _, connections, _ = _build_graph({}, segments, items, base_count=0)
+    assert len([node for node in nodes.findall("node") if node.get("x") == "25.000"
+                and node.get("y") == "15.000"]) == 1
+    assert any(node.get("type") == "priority" for node in nodes.findall("node"))
+    assert all(node.get("type") != "traffic_light" for node in nodes.findall("node"))
+    assert sum(edge.get("shape") is not None for edge in edges.findall("edge")) == 4
+    assert connections
+
+
+def test_automatic_connections_cover_all_lane_groups_for_each_turn():
+    incoming = {"id": "in", "from": (-10, 0), "to": (0, 0), "lanes": 2,
+                "physical": ((-10, 0), (0, 0)), "shape": [(-10, 0), (0, 0)]}
+    outgoing = [
+        {"id": "straight", "from": (0, 0), "to": (10, 0), "lanes": 2,
+         "physical": ((0, 0), (10, 0)), "shape": [(0, 0), (10, 0)]},
+        {"id": "left", "from": (0, 0), "to": (0, 10), "lanes": 1,
+         "physical": ((0, 0), (0, 10)), "shape": [(0, 0), (0, 10)]},
+        {"id": "right", "from": (0, 0), "to": (0, -10), "lanes": 1,
+         "physical": ((0, 0), (0, -10)), "shape": [(0, 0), (0, -10)]},
+    ]
+    connections = _lane_connections([incoming, *outgoing])
+    turns = {(connection["to"], connection["fromLane"], connection["toLane"])
+             for connection in connections}
+    assert ("straight", 0, 0) in turns and ("straight", 1, 1) in turns
+    assert ("left", 1, 0) in turns and ("left", 0, 0) not in turns
+    assert ("right", 0, 0) in turns and ("right", 1, 0) not in turns
+
+
+def test_manual_lane_turn_override_replaces_auto_choice_for_that_lane():
+    incoming = {"id": "in", "from": (10, 0), "to": (0, 0), "lanes": 2,
+                "physical": ((0, 0), (10, 0)), "shape": [(10, 0), (0, 0)]}
+    straight = {"id": "straight", "from": (0, 0), "to": (-10, 0), "lanes": 2,
+                "physical": ((-10, 0), (0, 0)), "shape": [(0, 0), (-10, 0)]}
+    right = {"id": "right", "from": (0, 0), "to": (0, -10), "lanes": 1,
+             "physical": ((0, -10), (0, 0)), "shape": [(0, 0), (0, -10)]}
+    automatic = _lane_connections([incoming, straight, right])
+    result = _apply_lane_connection_overrides(automatic, [incoming, straight, right], [{
+        "kind": "lane_connection", "points": [[5, 0], [0, -5]], "fromLane": 0, "toLane": 0,
+    }])
+    lane_choices = [connection for connection in result
+                    if connection["from"] == "in" and connection["fromLane"] == 0]
+    assert lane_choices == [{"from": "in", "to": "right", "fromLane": 0, "toLane": 0}]
+
+
+def test_manual_lane_turn_can_be_selected_away_from_junction():
+    incoming = {"id": "in", "from": (100, 0), "to": (0, 0), "lanes": 2,
+                "sidewalk_lanes": 1, "physical": ((0, 0), (100, 0)),
+                "shape": [(100, 0), (0, 0)]}
+    outgoing = {"id": "out", "from": (0, 0), "to": (0, 100), "lanes": 2,
+                "sidewalk_lanes": 1, "physical": ((0, 0), (0, 100)),
+                "shape": [(0, 0), (0, 100)]}
+    result = _apply_lane_connection_overrides(_lane_connections([incoming, outgoing]),
+                                              [incoming, outgoing], [{
+        "kind": "lane_connection", "points": [[50, 0], [0, 50]],
+        "fromLane": 0, "toLane": 0,
+    }])
+    assert result == [{"from": "in", "to": "out", "fromLane": 1, "toLane": 1}]
+
+
+def test_invalid_manual_lane_connection_is_reported_in_slovak():
+    with pytest.raises(ValueError, match="Spojenie pruhov sa nenašlo"):
+        _apply_lane_connection_overrides([], [], [{
+            "kind": "lane_connection", "points": [[0, 0], [100, 100]],
+        }])
+
+
+def test_explicit_crosswalk_is_exported_as_split_sumo_crossings():
+    config = load_config()
+    items = [
+        {"kind": "road", "points": [[200, 200], [260, 200]],
+         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5},
+        {"kind": "crossing", "points": [[230, 194], [230, 206]],
+         "axis": [1, 0], "halfWidth": 1.6},
+    ]
+    workspace = build_editor_network(items, path(config["network"]["net_file"]))
+    try:
+        root = ET.parse(workspace["net_file"]).getroot()
+        crossings = [edge for edge in root.findall("edge") if edge.get("function") == "crossing"
+                     and "editorroad" in edge.get("crossingEdges", "")]
+        assert len(crossings) == 2
+        assert all(len(edge.get("crossingEdges").split()) == 2 for edge in crossings)
+        center = next(node for node in root.findall("junction") if node.get("id") == "edit_2")
+        assert center.get("type") != "traffic_light"
+    finally:
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
+def test_signal_icons_around_one_junction_do_not_create_extra_lights():
+    items = [
+        {"kind": "road", "points": [[-40, 0], [40, 0]], "lanes": 1},
+        {"kind": "road", "points": [[0, -40], [0, 40]], "lanes": 1},
+        {"kind": "intersection", "point": [0, 0]},
+        *[{'kind': 'signal', 'point': point}
+          for point in [[-8, -4], [8, 4], [-4, 8], [4, -8]]],
+    ]
+    segments = _editor_segments(items)
+    nodes, _, _, _, _, _ = _build_graph({}, segments, items, base_count=0)
+    lights = [node for node in nodes.findall("node") if node.get("type") == "traffic_light"]
+    assert len(lights) == 1
+    assert (lights[0].get("x"), lights[0].get("y")) == ("0.000", "0.000")
+
+
+def test_auto_intersection_compiles_to_one_additional_traffic_light():
+    config = load_config()
+    items = [
+        {"kind": "road", "points": [[-40, 0], [40, 0]], "lanes": 1},
+        {"kind": "road", "points": [[0, -40], [0, 40]], "lanes": 1},
+        {"kind": "intersection", "point": [0, 0]},
+        *[{'kind': 'signal', 'point': point}
+          for point in [[-8, -4], [8, 4], [-4, 8], [4, -8]]],
+    ]
+    workspace = build_editor_network(items, path(config["network"]["net_file"]))
+    try:
+        from sim.sumo_api import sumolib
+
+        network = sumolib.net.readNet(workspace["net_file"])
+        assert len(network.getTrafficLights()) == 2  # the base signal plus this junction
+    finally:
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
 @pytest.mark.parametrize("sidewalk_width", [0, 1.5, 4])

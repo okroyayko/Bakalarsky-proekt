@@ -14,7 +14,9 @@ import json
 import os
 import shutil
 import sys
+import threading
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +33,7 @@ from sim.simulation import Simulation, get_intersection  # noqa: E402
 from sim.sumo_api import tc  # noqa: E402
 from web.geometry import network_geometry  # noqa: E402
 from web.editor_network import build_editor_network  # noqa: E402
-from roads.input import create_editor, dispatch as dispatch_road_editor  # noqa: E402
+from roads.input import create_editor, dispatch_editor as dispatch_road_editor  # noqa: E402
 
 STATIC = os.path.join(ROOT, "web", "static")
 RESULTS = os.path.join(ROOT, "results")
@@ -57,6 +59,10 @@ app.mount("/results", StaticFiles(directory=RESULTS), name="results")
 _geometry = None
 executor = ThreadPoolExecutor(max_workers=1)    # SUMO volame vzdy z jedneho vlakna
 busy = asyncio.Lock()                           # naraz bezi len jedna simulacia
+road_editors = {}
+road_editor_access = {}
+road_editor_lock = threading.RLock()
+ROAD_EDITOR_SESSION_TTL = 2 * 60 * 60
 
 
 def geometry(config=None):
@@ -83,16 +89,62 @@ def api_network():
     return JSONResponse(geometry())
 
 
+def _road_editor_session_id(value):
+    if value is None:
+        return str(uuid.uuid4())
+    try:
+        return str(uuid.UUID(str(value)))
+    except (ValueError, TypeError, AttributeError) as error:
+        raise HTTPException(status_code=400, detail="Neplatné ID relácie editora ciest.") from error
+
+
+def _prune_road_editor_sessions(now):
+    expired = [session_id for session_id, accessed in road_editor_access.items()
+               if now - accessed > ROAD_EDITOR_SESSION_TTL]
+    for session_id in expired:
+        road_editor_access.pop(session_id, None)
+        road_editors.pop(session_id, None)
+
+
+def _road_editor_payload(editor):
+    from roads.render import junction_items, preview_item, road_items
+
+    return {"items": road_items(editor), "preview": preview_item(editor),
+            "junctions": junction_items(editor)}
+
+
 @app.get("/api/roads/editor")
-def api_road_editor():
-    editor = create_editor(path(cfg["network"]["net_file"]))
-    return {"state": editor.to_dict(), "items": [], "preview": None}
+def api_road_editor(session_id: str | None = None):
+    session_id = _road_editor_session_id(session_id)
+    now = time.monotonic()
+    with road_editor_lock:
+        _prune_road_editor_sessions(now)
+        created = session_id not in road_editors
+        if created:
+            road_editors[session_id] = create_editor(path(cfg["network"]["net_file"]))
+        road_editor_access[session_id] = now
+        return {"session_id": session_id, "created": created,
+                **_road_editor_payload(road_editors[session_id])}
 
 
 @app.post("/api/roads/editor/event")
 def api_road_editor_event(payload: dict):
     try:
-        return dispatch_road_editor(payload.get("state", {}), payload.get("action", {}))
+        session_id = _road_editor_session_id(payload.get("session_id"))
+        action = payload.get("action", {})
+        if not isinstance(action, dict):
+            raise ValueError("Akcia editora musí byť objekt.")
+        now = time.monotonic()
+        with road_editor_lock:
+            _prune_road_editor_sessions(now)
+            editor = road_editors.get(session_id)
+            session_created = editor is None
+            if editor is None or action.get("type") == "import":
+                editor = create_editor(path(cfg["network"]["net_file"]))
+            result = dispatch_road_editor(editor, action)
+            road_editors[session_id] = editor
+            road_editor_access[session_id] = now
+            return {"session_id": session_id, "session_created": session_created, **result}
     except (KeyError, TypeError, ValueError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
