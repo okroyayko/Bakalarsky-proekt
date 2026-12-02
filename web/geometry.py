@@ -64,7 +64,7 @@ def _trim_shape(shape, start_distance=0.0, end_distance=0.0):
 
 
 def _road_markings(net, junction_degree=3, junction_trim=7.0):
-    """Build dashed same-direction separators and trimmed two-way centerlines."""
+    """Build lane separators, stopping them at the edge of each junction."""
     edges = []
     neighbors = {}
     for edge in net.getEdges(withInternal=False):
@@ -84,10 +84,28 @@ def _road_markings(net, junction_degree=3, junction_trim=7.0):
     junctions = {node.getID() for node in net.getNodes()
                  if node.getType() == "traffic_light"}
     junctions.update(node for node, linked in neighbors.items() if len(linked) >= junction_degree)
+    node_by_id = {node.getID(): node for node in net.getNodes()}
+    trim_by_node = {}
+    for node_id in junctions:
+        node = node_by_id[node_id]
+        trim = junction_trim
+        get_shape, get_coord = getattr(node, "getShape", None), getattr(node, "getCoord", None)
+        if get_shape and get_coord:
+            shape = get_shape()
+            if shape:
+                center = get_coord()
+                # SUMO's junction polygon includes the actual asphalt hub;
+                # extend markings only to its boundary plus a short buffer.
+                radius = max(math.dist(center, point) for point in shape)
+                trim = max(trim, radius + 1.0)
+        trim_by_node[node_id] = trim
     marks = []
     for edge in edges:
         for first, second in zip(edge["lanes"], edge["lanes"][1:]):
-            shape = _blend_shapes(first, second)
+            shape = _trim_shape(
+                _blend_shapes(first, second),
+                trim_by_node.get(edge["from"], 0.0),
+                trim_by_node.get(edge["to"], 0.0))
             if shape:
                 marks.append({"style": "dashed", "shape": _shape(shape)})
 
@@ -106,8 +124,7 @@ def _road_markings(net, junction_degree=3, junction_trim=7.0):
         shape = _blend_shapes(forward["lanes"][-1], reverse["lanes"][-1], reverse_second=True)
         if not shape:
             continue
-        shape = _trim_shape(shape, junction_trim if a in junctions else 0.0,
-                            junction_trim if b in junctions else 0.0)
+        shape = _trim_shape(shape, trim_by_node.get(a, 0.0), trim_by_node.get(b, 0.0))
         if shape:
             marks.append({"style": "solid", "shape": _shape(shape)})
     return marks

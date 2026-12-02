@@ -34,7 +34,7 @@ def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = N
         if road_id is None:
             road_id = f"base-road-{index}"
             road = RoadType(road_id, "Existing road", [], 2.5)
-            for direction, count, sign in (("forward", source.ab, 1), ("backward", source.ba, -1)):
+            for direction, count, sign in (("forward", source.ab, -1), ("backward", source.ba, 1)):
                 for lane_index in range(count):
                     road.lanes.append(Lane(f"{direction}-{lane_index}",
                                            sign * (lane_index + 0.5) * 3.2, 3.2,
@@ -55,6 +55,7 @@ def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = N
         segment.crosswalk_end = source.crosswalk_b
     editor = Editor(network)
     import_road_items(editor, items or [])
+    editor._auto_signal_custom_junctions()
     return editor
 
 
@@ -97,7 +98,9 @@ def flatten_network(network: Network) -> Network:
         del network.nodes[node_id]
 
     if network.segments:
-        Editor(network)._split_crossings(list(network.segments))
+        editor = Editor(network)
+        editor._split_crossings(list(network.segments))
+        editor._auto_signal_custom_junctions()
     return network
 
 
@@ -157,6 +160,7 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             imported_ids.append(segment.id)
     if imported_ids:
         editor._split_crossings(imported_ids)
+        editor._auto_signal_custom_junctions()
 
 
 def migrate_legacy_map(data: dict[str, Any], base_network_file: str | None = None) -> Network:

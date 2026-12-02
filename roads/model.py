@@ -104,9 +104,14 @@ class RoadType:
         if total == 0:
             raise ValueError("Cesta musí mať aspoň jeden jazdný pruh.")
         lanes: list[Lane] = []
-        for flow, count, first_slot in (("backward", backward, 0), ("forward", forward, backward)):
+        # Lanes are right-hand traffic relative to the segment's start→end
+        # direction: forward traffic occupies the right (negative normal)
+        # side, while backward traffic occupies the opposite side.
+        for flow, count, sign in (("forward", forward, -1), ("backward", backward, 1)):
             for index in range(count):
-                offset = (first_slot + index + 0.5 - total / 2) * lane_width
+                # Each direction starts at the center divider and grows
+                # outward, so asymmetric roads never put a flow across it.
+                offset = sign * (index + 0.5) * lane_width
                 lanes.append(Lane(f"{flow}-{index}", offset, lane_width, flow,
                                   speed_limit=speed_limit))
         return cls(f"road-{forward}-{backward}-{lane_width:g}-{sidewalk_width:g}-{speed_limit:g}",
@@ -302,7 +307,7 @@ class Network:
         return segment
 
     def to_dict(self) -> dict[str, Any]:
-        return {"format": "krizovatka-roads", "version": 2,
+        return {"format": "krizovatka-roads", "version": 3,
                 "nodes": [node.to_dict() for node in self.nodes.values()],
                 "segments": [segment.to_dict() for segment in self.segments.values()],
                 "road_types": [road_type.to_dict() for road_type in self.road_types.values()],
@@ -315,13 +320,26 @@ class Network:
         # defaults so those snapshots remain loadable.
         if data.get("format") not in (None, "krizovatka-roads"):
             raise ValueError("Súbor neobsahuje cestný graf.")
-        if int(data.get("version", 1)) > 2:
+        version = int(data.get("version", 1))
+        if version > 3:
             raise ValueError("Súbor cestnej siete má novšiu nepodporovanú verziu.")
+        road_types = {road_type.id: road_type for road_type in
+                      (RoadType.from_dict(item) for item in data.get("road_types", []))}
+        if version < 3:
+            # Versions 1–2 put forward traffic on the left side of the road
+            # and centered asymmetric directions around one shared midpoint.
+            # Rebuild their lane offsets around a divider using right-hand flow.
+            for road in road_types.values():
+                for direction, sign in (("forward", -1), ("backward", 1)):
+                    lanes = [lane for lane in road.lanes if lane.direction == direction]
+                    lanes.sort(key=lambda lane: lane.offset,
+                               reverse=direction == "backward")
+                    for index, lane in enumerate(lanes):
+                        lane.offset = sign * (index + 0.5) * lane.width
         network = cls(
             nodes={node.id: node for node in (Node.from_dict(item) for item in data.get("nodes", []))},
             segments={},
-            road_types={road_type.id: road_type for road_type in
-                        (RoadType.from_dict(item) for item in data.get("road_types", []))},
+            road_types=road_types,
             next_node_id=int(data.get("next_node_id", 1)),
             next_segment_id=int(data.get("next_segment_id", 1)),
         )

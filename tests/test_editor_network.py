@@ -51,7 +51,7 @@ def test_compiled_asymmetric_road_keeps_lane_counts_and_speed():
         shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
-def test_angled_tee_junction_stays_connected_without_guessing_a_crosswalk():
+def test_angled_tee_junction_gets_crosswalks_outside_the_junction():
     workspace = build_editor_network([{
         "kind": "road", "points": [[260, 250], [360, 250]],
         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5,
@@ -80,7 +80,14 @@ def test_angled_tee_junction_stays_connected_without_guessing_a_crosswalk():
         crossings = [edge for edge in root.findall("edge")
                      if edge.get("function") == "crossing"
                      and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]
-        assert crossings == []
+        assert len(crossings) >= 3
+        for crossing in crossings:
+            lane = crossing.find("lane")
+            coords = [tuple(map(float, point.split(",")[:2]))
+                      for point in lane.get("shape", "").split()]
+            midpoint = ((coords[0][0] + coords[-1][0]) / 2,
+                        (coords[0][1] + coords[-1][1]) / 2)
+            assert math.dist(midpoint, junction.point) > 5
         custom = [edge for edge in root.findall("edge")
                   if edge.get("id") in workspace["custom_edges"]]
         assert custom and all(edge.findall("lane") for edge in custom)
@@ -131,7 +138,7 @@ def test_multilane_crosswalk_spans_all_lanes_in_both_directions():
         crossings = [edge for edge in root.findall("edge")
                      if edge.get("function") == "crossing"
                      and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]
-        assert len(graph_crossings) == 2 and len(crossings) == 2
+        assert len(graph_crossings) >= 2 and len(crossings) >= 2
         assert all(len(crossing.get("edges", "").split()) == 2 for crossing in graph_crossings)
         for crossing in crossings:
             lane = crossing.find("lane")
@@ -178,15 +185,15 @@ def test_every_edited_at_grade_intersection_gets_vehicle_and_pedestrian_signals(
     try:
         network = sumolib.net.readNet(workspace["net_file"], withInternal=True)
         tls = network.getTrafficLights()
-        assert {light.getID() for light in tls} == {workspace["tls_id"]}
-        assert len(tls) == 1  # only the imported main light is signalized by default
+        generated_ids = set(workspace["tls_ids"])
+        assert {light.getID() for light in tls} == generated_ids
+        assert len(tls) >= 2  # edited three-arm junctions also receive signals
         root = ET.parse(workspace["net_file"]).getroot()
         programs = {logic.get("id"): [phase.get("state", "") for phase in logic.findall("phase")]
                     for logic in root.findall("tlLogic")}
         assert all(any("y" in state for state in programs[light.getID()]) for light in tls)
         assert all(any("G" in state for state in programs[light.getID()]) for light in tls)
         geometry = network_geometry(Intersection(workspace["net_file"], workspace["tls_id"]))
-        generated_ids = {light.getID() for light in tls}
         assert {signal["tls"] for signal in geometry["signals"]} == generated_ids
         assert {signal["tls"] for signal in geometry["ped_signals"]} <= generated_ids
 
@@ -217,7 +224,7 @@ def test_road_endpoint_snapped_to_existing_road_remains_connected_after_netconve
         network = sumolib.net.readNet(workspace["net_file"], withInternal=True)
         junction = next(node for node in network.getNodes()
                         if tuple(round(value, 2) for value in node.getCoord()) == (400.0, 250.0))
-        assert junction.getType() == "priority"
+        assert junction.getType() == "traffic_light"
         incoming_base = [edge for edge in network.getEdges()
                          if edge.getToNode() == junction and edge.getID() not in workspace["custom_edges"]]
         outgoing_custom = [edge for edge in network.getEdges()
@@ -247,6 +254,33 @@ def test_compiled_editor_sidewalk_width(sidewalk_width):
             assert float(pedestrian[0].get("width")) == sidewalk_width
     finally:
         shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
+def test_sidewalks_and_forward_backward_lanes_are_on_the_correct_sides(tmp_path):
+    from roads.model import Network, RoadType
+    from roads.sumo_export import export_network
+    from sim.sumo_api import sumolib
+
+    graph = Network()
+    road = RoadType.from_lane_counts(2, 2, sidewalk_width=2.5)
+    graph.road_types[road.id] = road
+    start, end = graph.add_node((-50, 0)), graph.add_node((50, 0))
+    graph.add_segment(start.id, end.id, (33, 0), (33, 0), road.id)
+    output = export_network(graph, tmp_path)
+    compiled = sumolib.net.readNet(output["net"])
+    for edge_id in output["custom_edges"]:
+        edge = compiled.getEdge(edge_id)
+        lanes = edge.getLanes()
+        pedestrian = [lane for lane in lanes if lane.allows("pedestrian")]
+        vehicles = [lane for lane in lanes if lane.allows("passenger")]
+        assert len(pedestrian) == 1
+        sidewalk_y = pedestrian[0].getShape()[len(pedestrian[0].getShape()) // 2][1]
+        vehicle_y = [lane.getShape()[len(lane.getShape()) // 2][1] for lane in vehicles]
+        assert abs(sidewalk_y) > max(abs(value) for value in vehicle_y)
+        if edge_id.endswith("_f"):
+            assert all(value < 0 for value in vehicle_y)
+        else:
+            assert all(value > 0 for value in vehicle_y)
 
 
 @pytest.mark.parametrize("controller", ["fixed", "actuated", "adaptive"])
@@ -289,7 +323,8 @@ def test_drawn_road_is_built_and_used_by_traffic(controller):
                    for _origin, (_position, destinations) in sim.demand.network_ped_routes.items()
                    for _dest, edges, _pos in destinations)
 
-        for _ in range(150):
+        # A newly signalized side junction may wait for its first fixed cycle.
+        for _ in range(300):
             sim.step()
         vehicle_roads = {data[tc.VAR_ROAD_ID] for data in sim.veh.values()}
         assert vehicle_roads.intersection(workspace["custom_edges"])
@@ -323,10 +358,10 @@ def test_simulation_controls_each_user_signal_and_reports_its_queues(tmp_path):
     runner.seed = 17
     try:
         runner.start()
-        assert set(runner.sim.controllers) == {"base-node-C", added_junction.id}
+        assert set(runner.sim.controllers) == set(workspace["tls_ids"])
         runner.advance(1)
         frame = runner.frame()
-        assert set(frame["junction_metrics"]) == {"base-node-C", added_junction.id}
+        assert set(frame["junction_metrics"]) == set(workspace["tls_ids"])
         assert all(controller.state is not None
                    for controller in runner.sim.controllers.values())
     finally:

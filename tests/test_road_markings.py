@@ -76,6 +76,8 @@ def test_two_way_multilane_road_marks_lane_dividers_and_trims_centerline():
     solid = [mark for mark in marks if mark["style"] == "solid"]
     assert len(dashed) == 2
     assert [point_y(mark["shape"])[0] for mark in dashed] == [-2.5, 3.5]
+    assert [mark["shape"][0][0] for mark in dashed] == [7, 93]
+    assert [mark["shape"][-1][0] for mark in dashed] == [93, 7]
     assert len(solid) == 1
     assert point_y(solid[0]["shape"]) == [0.5, 0.5]
     assert solid[0]["shape"][0][0] == 7

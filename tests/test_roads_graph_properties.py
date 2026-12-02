@@ -38,14 +38,14 @@ def test_manual_connections_override_auto_generated_connections():
     assert network.connections_for_node(center.id) != [override]
 
 
-def test_crosswalk_flags_and_signal_plan_round_trip_in_json_v2():
+def test_crosswalk_flags_and_signal_plan_round_trip_in_json_v3():
     network, center = four_way_graph()
     segment = next(iter(network.segments.values()))
     network.set_crosswalk(segment.id, at_start=True)
     network.set_node_type(center.id, "traffic_light")
     center.signal_plan = SignalPlan([["s1:forward-0>s2:backward-0"]], [24])
     saved = network.to_dict()
-    assert saved["version"] == 2
+    assert saved["version"] == 3
     loaded = Network.from_dict(saved)
     assert loaded.nodes[center.id].type == "traffic_light"
     assert loaded.nodes[center.id].signal_plan.durations == [24]
@@ -67,6 +67,20 @@ def test_old_graph_json_migrates_with_default_node_and_segment_properties():
     assert all(node.type == "priority" and not node.manual_connections for node in loaded.nodes.values())
     assert all(not segment.crosswalk_start and not segment.crosswalk_end
                for segment in loaded.segments.values())
+
+
+def test_v2_lane_positions_migrate_to_right_hand_direction_layout():
+    network, _ = four_way_graph()
+    old = network.to_dict()
+    old["version"] = 2
+    road = old["road_types"][0]
+    # Version 2 layout for a 1+1 road: forward north, backward south.
+    for lane in road["lanes"]:
+        lane["offset"] = 1.6 if lane["direction"] == "forward" else -1.6
+    migrated = Network.from_dict(old)
+    lanes = migrated.road_types[road["id"]].lanes
+    assert next(lane for lane in lanes if lane.direction == "forward").offset == -1.6
+    assert next(lane for lane in lanes if lane.direction == "backward").offset == 1.6
 
 
 def test_current_items_json_migrates_roads_crossings_signals_and_lane_links():
@@ -143,10 +157,11 @@ def test_base_map_is_imported_into_graph_and_exported_without_geometry_rebuild(t
                for edge in compiled.getEdges(withInternal=True))
     compiled_crossings = [edge for edge in compiled.getEdges(withInternal=True)
                           if edge.getFunction() == "crossing"]
-    assert len(compiled_crossings) == 4
+    assert len(compiled_crossings) >= 5
 
 
-def test_three_arm_junction_stays_priority_until_user_sets_a_signal(tmp_path):
+def test_editor_created_three_arm_junction_is_signalized(tmp_path):
+    from roads.editor import Editor
     from sim.sumo_api import sumolib
 
     network = Network()
@@ -157,11 +172,12 @@ def test_three_arm_junction_stays_priority_until_user_sets_a_signal(tmp_path):
         end = network.add_node(point, node_id=f"end-{index}")
         delta = (point[0] / 3, point[1] / 3)
         network.add_segment(center.id, end.id, delta, delta, road.id)
-    assert center.type == "priority"
+    Editor(network)._auto_signal_custom_junctions()
+    assert center.type == "traffic_light"
     output = export_network(network, tmp_path)
     compiled = sumolib.net.readNet(output["net"], withInternal=True)
-    assert compiled.getTrafficLights() == []
-    assert compiled.getNode(center.id).getType() == "priority"
+    assert [light.getID() for light in compiled.getTrafficLights()] == [center.id]
+    assert compiled.getNode(center.id).getType() == "traffic_light"
 
 
 def test_editor_actions_update_junction_type_and_manual_lane_pair():

@@ -146,7 +146,8 @@ def test_asymmetric_lane_layout_is_centered_and_carries_speed_limit():
     road = RoadType.from_lane_counts(3, 1, speed_limit=19.44)
     forward = [lane for lane in road.lanes if lane.direction == "forward"]
     backward = [lane for lane in road.lanes if lane.direction == "backward"]
-    assert [lane.offset for lane in backward + forward] == pytest.approx([-4.8, -1.6, 1.6, 4.8])
+    assert [lane.offset for lane in forward] == pytest.approx([-1.6, -4.8, -8.0])
+    assert [lane.offset for lane in backward] == pytest.approx([1.6])
     assert all(lane.speed_limit == pytest.approx(19.44) for lane in road.lanes)
     with pytest.raises(ValueError, match="aspoň jeden"):
         RoadType.from_lane_counts(0, 0)

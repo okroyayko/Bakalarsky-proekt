@@ -83,7 +83,9 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
                     direction = (tangent[0], tangent[1])
                 else:
                     direction = (-tangent[0], -tangent[1])
-                offset = lane.offset if lane.direction == "forward" else -lane.offset
+                # Lane offsets are measured in the segment's start→end frame.
+                # At the end node, the outward tangent (and its normal) flips.
+                offset = lane.offset if at_start else -lane.offset
                 lanes.append({"key": f"{segment.id}:{lane.id}",
                               "role": "in" if incoming else "out",
                               "point": [node.x + normal[0] * offset + direction[0] * 5,

@@ -113,42 +113,65 @@ def _crossings_for_graph(network: Network, edge_rows: list[dict[str, Any]]) -> l
     on that segment. The custom shape spans the entire carriageway and sidewalks,
     so wide roads do not become several short strips.
     """
-    marked_nodes: set[str] = set()
+    marked: set[tuple[str, str]] = set()
     for segment in network.segments.values():
         if segment.crosswalk_start:
-            marked_nodes.add(segment.start_node)
+            marked.add((segment.start_node, segment.id))
         if segment.crosswalk_end:
-            marked_nodes.add(segment.end_node)
+            marked.add((segment.end_node, segment.id))
+
+    # Signalized intersections get a marked pedestrian crossing on each arm.
+    # Keep the crossing on the approach, outside the center of the junction.
+    for node in network.nodes.values():
+        if node.type == "traffic_light" and len(node.segment_ids) >= 3:
+            marked.update((node.id, segment_id) for segment_id in node.segment_ids)
 
     rows_by_segment: dict[str, list[dict[str, Any]]] = {}
     for row in edge_rows:
         rows_by_segment.setdefault(row["segment"].id, []).append(row)
 
     result: list[dict[str, str]] = []
-    for node_id in sorted(marked_nodes):
-        for segment in network.segments.values():
-            if node_id not in (segment.start_node, segment.end_node):
-                continue
-            marked_here = ((segment.start_node == node_id and segment.crosswalk_start)
-                           or (segment.end_node == node_id and segment.crosswalk_end))
-            rows = rows_by_segment.get(segment.id, [])
-            if not marked_here or not rows:
-                continue
-            road = network.road_types[segment.road_type]
-            if segment.start_node == node_id:
-                tangent = segment.start_direction
-            else:
-                tangent = segment.end_direction
-            tangent_length = math.hypot(*tangent) or 1.0
-            nx, ny = -tangent[1] / tangent_length, tangent[0] / tangent_length
-            half_width = max(abs(lane.offset) + lane.width / 2 for lane in road.lanes) + road.sidewalk_width
-            center = network.nodes[node_id]
-            shape = (f"{center.x - nx * half_width:.3f},{center.y - ny * half_width:.3f},"
-                     f"{center.elevation:.3f} "
-                     f"{center.x + nx * half_width:.3f},{center.y + ny * half_width:.3f},"
-                     f"{center.elevation:.3f}")
-            result.append({"node": node_id, "edges": " ".join(row["id"] for row in rows),
-                           "width": "4.00", "shape": shape})
+    for node_id, segment_id in sorted(marked):
+        segment = network.segments.get(segment_id)
+        rows = rows_by_segment.get(segment_id, [])
+        if segment is None or node_id not in (segment.start_node, segment.end_node) or not rows:
+            continue
+        road = network.road_types[segment.road_type]
+        at_start = segment.start_node == node_id
+        tangent = segment.start_direction if at_start else (-segment.end_direction[0], -segment.end_direction[1])
+        tangent_length = math.hypot(*tangent) or 1.0
+        ux, uy = tangent[0] / tangent_length, tangent[1] / tangent_length
+        nx, ny = -uy, ux
+        half_width = max(abs(lane.offset) + lane.width / 2 for lane in road.lanes) + road.sidewalk_width
+        center = network.nodes[node_id]
+
+        # A crossing at a junction belongs on the approach, just beyond the
+        # widest neighboring arm. Degree-two crossings remain at their graph
+        # position, which is how the editor places a mid-block crossing.
+        setback = 0.0
+        if len(center.segment_ids) >= 3:
+            for other_id in center.segment_ids - {segment_id}:
+                other = network.segments[other_id]
+                other_vector = (other.start_direction if other.start_node == node_id
+                                else (-other.end_direction[0], -other.end_direction[1]))
+                other_length = math.hypot(*other_vector) or 1.0
+                sine = abs(ux * other_vector[1] / other_length - uy * other_vector[0] / other_length)
+                if sine < 0.15:
+                    continue
+                other_road = network.road_types[other.road_type]
+                other_half_width = max(abs(lane.offset) + lane.width / 2
+                                       for lane in other_road.lanes) + other_road.sidewalk_width
+                setback = max(setback, other_half_width / sine)
+            if setback:
+                setback += 1.5
+
+        cx, cy = center.x + ux * setback, center.y + uy * setback
+        shape = (f"{cx - nx * half_width:.3f},{cy - ny * half_width:.3f},"
+                 f"{center.elevation:.3f} "
+                 f"{cx + nx * half_width:.3f},{cy + ny * half_width:.3f},"
+                 f"{center.elevation:.3f}")
+        result.append({"node": node_id, "edges": " ".join(row["id"] for row in rows),
+                       "width": "4.00", "shape": shape})
     return result
 
 
