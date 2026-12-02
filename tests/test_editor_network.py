@@ -113,6 +113,7 @@ def test_explicit_crosswalk_is_exported_as_split_sumo_crossings():
                               and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]
         assert len(crossings) == 2 and all(len(crossing.get("edges", "").split()) == 2
                                            for crossing in crossings)
+        assert all(float(crossing.get("width")) == pytest.approx(3.0) for crossing in crossings)
         assert len(compiled_crossings) == 2
         center = next(node for node in root.findall("junction")
                       if node.get("id") == crossings[0].get("node"))
@@ -196,6 +197,10 @@ def test_every_edited_at_grade_intersection_gets_vehicle_and_pedestrian_signals(
         geometry = network_geometry(Intersection(workspace["net_file"], workspace["tls_id"]))
         assert {signal["tls"] for signal in geometry["signals"]} == generated_ids
         assert {signal["tls"] for signal in geometry["ped_signals"]} <= generated_ids
+        assert any(lane["kind"] == "sidewalk" for lane in geometry["lanes"])
+        assert any(lane["kind"] == "walkingarea" for lane in geometry["lanes"])
+        assert all(lane["width"] <= 3.0 for lane in geometry["lanes"]
+                   if lane["kind"] == "crossing")
 
         from web.server import Runner
 

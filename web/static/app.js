@@ -450,11 +450,9 @@ function drawStatic() {
   g.fillRect(0, 0, staticLayer.width, staticLayer.height);
   g.lineJoin = "round";
 
-  // Pavements go down first so their polygons cannot cover the carriageway.
+  // Edge sidewalks sit under roads so their inner edge cannot cover asphalt.
   for (const l of net.lanes) {
-    if (l.kind === "walkingarea") {
-      polyline(g, l.shape); g.closePath(); g.fillStyle = COLORS.sidewalk; g.fill();
-    } else if (l.kind === "sidewalk") {
+    if (l.kind === "sidewalk") {
       polyline(g, l.shape); g.strokeStyle = COLORS.sidewalk; g.lineWidth = px(l.width); g.lineCap = "butt"; g.stroke();
     }
   }
@@ -481,12 +479,19 @@ function drawStatic() {
     g.stroke();
   }
   g.setLineDash([]);
-  // priechody - zebra
+  // Fill pedestrian corners after the junction asphalt. Drawing them first
+  // hid them under the junction polygon and left bare green gaps.
+  for (const l of net.lanes) {
+    if (l.kind !== "walkingarea") continue;
+    polyline(g, l.shape); g.closePath(); g.fillStyle = COLORS.sidewalk; g.fill();
+  }
+  // Paint narrow zebra bars inside the crossing band; lane.width is the full
+  // crossing depth and must not be used as the thickness of every bar.
   for (const l of net.lanes) {
     if (l.kind !== "crossing") continue;
     polyline(g, l.shape);
-    g.strokeStyle = COLORS.zebra; g.lineWidth = px(l.width * 0.9); g.lineCap = "butt";
-    g.setLineDash([px(0.5), px(0.5)]); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = COLORS.zebra; g.lineWidth = px(0.45); g.lineCap = "butt";
+    g.setLineDash([px(0.85), px(0.6)]); g.stroke(); g.setLineDash([]);
   }
   staticDirty = false;
 }

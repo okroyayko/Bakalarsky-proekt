@@ -171,7 +171,7 @@ def _crossings_for_graph(network: Network, edge_rows: list[dict[str, Any]]) -> l
                  f"{cx + nx * half_width:.3f},{cy + ny * half_width:.3f},"
                  f"{center.elevation:.3f}")
         result.append({"node": node_id, "edges": " ".join(row["id"] for row in rows),
-                       "width": "4.00", "shape": shape})
+                       "width": "3.00", "shape": shape})
     return result
 
 

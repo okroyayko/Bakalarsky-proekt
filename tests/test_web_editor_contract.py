@@ -67,13 +67,16 @@ def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live(
     assert "mapa sa automaticky zostavuje." in script
 
 
-def test_sidewalks_are_painted_under_the_carriageway():
+def test_walkways_fill_junction_gaps_and_crosswalks_draw_narrow_bars():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
-    sidewalk_fill = script.index("// Pavements go down first")
+    sidewalk_fill = script.index("// Edge sidewalks sit under roads")
     road_fill = script.index('const roads = net.lanes.filter')
     junction_fill = script.index("// plocha krizovatky")
-    crosswalk_fill = script.index("// priechody - zebra")
-    assert sidewalk_fill < road_fill < junction_fill < crosswalk_fill
+    walkingarea_fill = script.index("// Fill pedestrian corners")
+    crosswalk_fill = script.index("// Paint narrow zebra bars")
+    assert sidewalk_fill < road_fill < junction_fill < walkingarea_fill < crosswalk_fill
+    assert "g.lineWidth = px(0.45)" in script
+    assert "g.setLineDash([px(0.85), px(0.6)])" in script
     assert "sidewalk_areas" not in script
 
 
