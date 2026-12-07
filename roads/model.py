@@ -33,8 +33,8 @@ class SignalPlan:
         self.durations = list(map(float, self.durations))
         if len(self.phases) != len(self.durations):
             raise ValueError("Každá fáza semaforu musí mať vlastnú dĺžku.")
-        if any(duration <= 0 for duration in self.durations):
-            raise ValueError("Dĺžka fázy semaforu musí byť kladná.")
+        if any(not math.isfinite(duration) or duration <= 0 for duration in self.durations):
+            raise ValueError("Dĺžka fázy semaforu musí byť konečná a kladná.")
 
     def to_dict(self) -> dict[str, Any]:
         return {"phases": [phase[:] for phase in self.phases],
@@ -57,6 +57,18 @@ class Lane:
     speed_limit: float = 13.89
     allowed_vehicles: tuple[str, ...] = ("passenger", "bus", "truck")
 
+    def __post_init__(self) -> None:
+        if not self.id:
+            raise ValueError("Jazdný pruh musí mať ID.")
+        if self.direction not in ("forward", "backward"):
+            raise ValueError(f"Neznámy smer jazdného pruhu: {self.direction}.")
+        if not math.isfinite(self.offset):
+            raise ValueError("Posun jazdného pruhu musí byť konečný.")
+        if not math.isfinite(self.width) or self.width <= 0:
+            raise ValueError("Šírka jazdného pruhu musí byť konečná a kladná.")
+        if not math.isfinite(self.speed_limit) or self.speed_limit <= 0:
+            raise ValueError("Rýchlosť jazdného pruhu musí byť konečná a kladná.")
+
     def to_dict(self) -> dict[str, Any]:
         return {"id": self.id, "offset": self.offset, "width": self.width,
                 "direction": self.direction, "kind": self.kind,
@@ -76,6 +88,13 @@ class RoadType:
     name: str
     lanes: list[Lane]
     sidewalk_width: float = 2.5
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.sidewalk_width) or self.sidewalk_width < 0:
+            raise ValueError("Šírka chodníka musí byť konečná a nezáporná.")
+        lane_ids = [lane.id for lane in self.lanes]
+        if len(lane_ids) != len(set(lane_ids)):
+            raise ValueError("ID jazdných pruhov musia byť v type cesty jedinečné.")
 
     @classmethod
     def standard(cls, lane_count: int = 1, direction: str = "both", *,
@@ -142,6 +161,8 @@ class Node:
     signal_plan: SignalPlan | None = None
 
     def __post_init__(self) -> None:
+        if not all(math.isfinite(value) for value in (self.x, self.y, self.elevation)):
+            raise ValueError("Súradnice a výška uzla musia byť konečné čísla.")
         if self.type not in NODE_TYPES:
             raise ValueError(f"Neznámy typ križovatky: {self.type}.")
 

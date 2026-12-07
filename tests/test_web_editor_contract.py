@@ -15,6 +15,23 @@ def test_editor_javascript_selectors_exist_in_page_markup():
     assert used <= declared, f"Missing page controls: {sorted(used - declared)}"
 
 
+def test_live_page_exposes_repeatable_seed_and_teleport_metric():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
+    assert 'id="seedValue" type="number" min="1" max="2147483647" step="1" placeholder="náhodné"' in markup
+    assert 'id="seedRandom"' in markup and "Prázdne = nový náhodný beh" in markup
+    assert "seed," in script and "Semeno posledného behu" in script
+    assert 'id="mTeleports"' in markup and '$("#mTeleports").textContent = k.teleports ?? 0' in script
+
+
+def test_live_metrics_can_be_exported_as_a_csv_matching_the_chart_window():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
+    assert 'id="btnCsv"' in markup and "function downloadMetricsCsv()" in script
+    assert 'm.series.slice(-60)' in script
+    assert 'join(";")' in script and 'avg_vehicle_wait_s' in script
+
+
 def test_editor_has_asymmetric_lane_speed_and_bulldoze_controls():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
     markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
@@ -41,6 +58,8 @@ def test_road_palette_and_graph_inspector_are_wired_to_canvas_tools():
     assert 'type:"set_node_type",node_id:selectedRoadNode' in script
     assert 'type:"connect_lanes",node_id:hit.node.nodeId' in script
     assert 'lane.point[0]' in script and 'lane.point[1]' in script
+    assert 'Povolené spojenia pre fázy' in script
+    assert '"connections": [connection.to_dict()' in (ROOT / "roads/render.py").read_text(encoding="utf-8")
 
 
 def test_editor_keeps_roads_flat_and_uses_graph_snapping():

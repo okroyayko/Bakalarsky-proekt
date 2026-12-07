@@ -331,10 +331,20 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         editor.network.set_node_type(node_id, str(action.get("node_type", "priority")))
         result["changed"] = True
     elif command == "set_signal_plan":
-        node = editor.network.nodes[str(action.get("node_id", ""))]
+        node_id = str(action.get("node_id", ""))
+        node = editor.network.nodes[node_id]
         if node.type != "traffic_light":
             raise ValueError("Plán možno nastaviť iba na uzle so semaforom.")
-        node.signal_plan = SignalPlan(action.get("phases", []), action.get("durations", []))
+        plan = SignalPlan(action.get("phases", []), action.get("durations", []))
+        allowed = {f"{item.in_lane}>{item.out_lane}"
+                   for item in editor.network.connections_for_node(node_id)}
+        for index, phase in enumerate(plan.phases, start=1):
+            if not phase:
+                raise ValueError(f"Fáza {index} musí povoliť aspoň jedno spojenie pruhov.")
+            unknown = sorted(set(phase) - allowed)
+            if unknown:
+                raise ValueError(f"Fáza {index} obsahuje neznáme spojenia: {', '.join(unknown)}")
+        node.signal_plan = plan
         result["changed"] = True
     elif command == "toggle_crosswalk":
         segment_id = str(action.get("segment_id", ""))

@@ -366,8 +366,54 @@ def test_simulation_controls_each_user_signal_and_reports_its_queues(tmp_path):
         assert set(runner.sim.controllers) == set(workspace["tls_ids"])
         runner.advance(1)
         frame = runner.frame()
+        assert frame["seed"] == 17
+        assert isinstance(frame["series"], list)
         assert set(frame["junction_metrics"]) == set(workspace["tls_ids"])
         assert all(controller.state is not None
                    for controller in runner.sim.controllers.values())
+    finally:
+        runner.stop()
+
+
+def test_manual_signal_plan_uses_editor_green_durations_in_live_simulation(tmp_path):
+    from roads.input import create_editor
+    from roads.model import SignalPlan
+    from roads.sumo_export import export_network
+    from web.server import Runner
+
+    config = copy.deepcopy(load_config())
+    editor = create_editor(path(config["network"]["net_file"]), [
+        {"kind": "road", "points": [[420, 250], [480, 250]],
+         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5},
+        {"kind": "road", "points": [[450, 220], [450, 280]],
+         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5},
+    ])
+    junction = min(editor.network.nodes.values(),
+                   key=lambda node: (node.x - 450) ** 2 + (node.y - 250) ** 2)
+    editor.network.set_node_type(junction.id, "traffic_light")
+    connections = editor.network.connections_for_node(junction.id)
+    assert len(connections) >= 2
+    planned = connections[:2]
+    editor.network.nodes[junction.id].signal_plan = SignalPlan(
+        [[f"{planned[0].in_lane}>{planned[0].out_lane}"],
+         [f"{planned[1].in_lane}>{planned[1].out_lane}"]], [9, 13])
+
+    workspace = export_network(editor.network, tmp_path)
+    config["network"]["net_file"] = workspace["net"]
+    config["network"]["tls_id"] = junction.id
+    config["network"]["additional"] = [path("network/vtypes.add.xml")]
+    runner = Runner(config, workspace)
+    runner.controller = "manual"
+    try:
+        runner.start()
+        controller = runner.sim.controllers[junction.id]
+        plan = controller.info()["plan"]
+        assert plan["source"] == "map"
+        assert 9 in plan["green"] and 13 in plan["green"]
+        initial = controller.cur
+        for _ in range(24):
+            runner.advance(1)
+        assert controller.switches > 0
+        assert controller.cur != initial
     finally:
         runner.stop()

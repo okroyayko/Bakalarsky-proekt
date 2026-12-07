@@ -1,13 +1,14 @@
 # Interaktívna simulácia mestskej dopravy – riadenie svetelnej križovatky
 
 Simulácia pešej a automobilovej premávky na svetelnej križovatke v SUMO, riadená z Pythonu cez TraCI.
-Porovnávame tri spôsoby riadenia semafora pri rôznych úrovniach dopravy:
+Simulátor ponúka tri automatické spôsoby riadenia a ručný fázový plán z editora:
 
 | Algoritmus | Súbor | Princíp |
 |---|---|---|
 | Pevný časový cyklus | `sim/controllers/fixed.py` | dĺžky zelených podľa Webstera, počas simulácie sa nemenia |
 | Reaktívny (detektory prítomnosti) | `sim/controllers/actuated.py` | min/max zelená, predlžovanie podľa medzier na slučke E1, preskakovanie fáz, tlačidlo pre chodcov |
 | Adaptívny (dĺžka kolóny) | `sim/controllers/adaptive.py` | zelená podľa kolóny z E2, výber fázy podľa skóre, ochrana proti vyhladovaniu |
+| Vlastný pevný plán | `sim/controllers/manual.py` | používa dĺžky zelených fáz nastavené v pláne semafora na mape |
 
 Metriky: priemerný čas čakania (vozidlá, chodci), priepustnosť [voz/h], maximálna dĺžka kolóny [voz, m].
 
@@ -34,6 +35,7 @@ python network/build_network.py osm --osm data/map.osm
 # 2. jeden beh (výpis metrík), --gui otvorí sumo-gui
 python run_sim.py --controller adaptive --level vysoka
 python run_sim.py --controller fixed --level stredna --gui
+python run_sim.py --controller manual --level stredna  # fázy a dĺžky z plánu mapy
 
 # 3. experimenty: 3 algoritmy x 4 úrovne x 5 seedov -> results/*.csv
 python experiments/run_experiments.py
@@ -45,6 +47,13 @@ python web/server.py
 # testy
 python -m pytest -q
 ```
+
+## Webová simulácia
+
+- Pole **Semeno simulácie** nechaj prázdne pre nový náhodný beh. Zobrazené číslo semena môžeš zadať neskôr a zopakovať tak rovnaký dopyt.
+- **Stiahnuť priebeh CSV** uloží posledných 10 minút grafu spolu s číslom semena, algoritmom a intenzitami; súbor otvoríš v Exceli alebo LibreOffice.
+- Metrika **Premiestnené vozidlá** ukazuje počet prípadov, keď SUMO muselo presunúť zablokované vozidlo. Nenulový počet zvyčajne znamená, že sa v sieti tvorí vážny kolaps.
+- Ak sa v súbore intenzít objaví záporná, nekonečná alebo nečíselná hodnota, simulácia vypíše príslušný stĺpec a riadok namiesto neskoršej chyby pri generovaní premávky.
 
 ## Dáta
 
@@ -60,7 +69,7 @@ network/                    tvorba siete (syntetická / OSM), detektory, typy vo
 data/                       intenzity dopravy a ich príprava
 sim/intersection.py         popis križovatky zo siete (ramená, smery, priechody)
 sim/demand.py               generátor vozidiel a chodcov (Poissonov proces)
-sim/controllers/            base + 3 algoritmy riadenia
+sim/controllers/            base + 3 automatické algoritmy a vlastný plán
 sim/metrics.py              metriky
 sim/simulation.py           jeden beh simulácie
 experiments/                dávkové experimenty a grafy

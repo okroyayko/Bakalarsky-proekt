@@ -22,6 +22,7 @@ const VEH_SIZE = [[4.5, 1.8], [9.0, 2.4], [12.0, 2.5]];   // dlzka, sirka [m]
 let net = null, cfg = null, ws = null;
 let prev = null, cur = null, lastFrameAt = 0, frameInterval = 100;
 let stages = [], plan = null;
+let latestSeries = [], latestSeed = null;
 let running = false, started = false;
 let pendingStart = null;
 const view = { cx: 0, cy: 0, scale: 3 };
@@ -90,17 +91,26 @@ function send(obj) {
 }
 
 function restart() {
+  const rawSeed = $("#seedValue").value.trim();
+  const seed = rawSeed === "" ? Math.floor(Math.random() * 2147483647) + 1 : Number(rawSeed);
+  if (!Number.isSafeInteger(seed) || seed < 1 || seed > 2147483647) {
+    $("#seedValue").setCustomValidity("Zadaj celé číslo od 1 do 2147483647.");
+    $("#seedValue").reportValidity();
+    return;
+  }
+  $("#seedValue").setCustomValidity("");
   const command = {
     cmd: "start",
     edit_revision: editorRevision,
     controller: $("#controller").value,
     level: +$("#vehLevel").value,
     ped_level: +$("#pedLevel").value,
-    seed: Math.floor(Math.random() * 2147483646) + 1,
+    seed,
     editor_items: editItems,
     editor_graph: roadCoreGraph,
   };
   started = false; running = false; prev = cur = null; lastFrameAt = 0;
+  $("#seedActive").textContent = `Semeno posledného behu: ${seed}`;
   $("#clock").textContent = "0:00";
   $("#editStatus").textContent = networkDirty
     ? "Zostavujem cestnú sieť zo zmien v editore…"
@@ -110,6 +120,13 @@ function restart() {
 
 // ------------------------------------------------------------- ovladanie
 function buildControls() {
+  $("#seedRandom").onclick = () => {
+    $("#seedValue").value = String(Math.floor(Math.random() * 2147483647) + 1);
+    $("#seedValue").setCustomValidity("");
+  };
+  $("#seedValue").oninput = () => $("#seedValue").setCustomValidity("");
+  $("#btnCsv").onclick = downloadMetricsCsv;
+
   const sel = $("#controller");
   for (const [k, label] of Object.entries(cfg.controllers)) {
     const o = document.createElement("option");
@@ -181,6 +198,14 @@ try { roadCoreGraph = JSON.parse(localStorage.getItem("road-editor-graph") || "n
  let networkDirty = editItems.length > 0;
 let roadCoreSession = localStorage.getItem("road-editor-session"), roadCorePreview = null, roadCoreJunctions = [], roadCoreNodes = [], roadNodeDrag = null, roadCoreReady = Promise.resolve(), roadCoreQueue = Promise.resolve();
 let selectedRoadNode = null, selectedLaneStart = null;
+canvas.addEventListener("click", () => requestAnimationFrame(() => {
+  if (!editMode || !selectedRoadNode) return;
+  const junction = roadCoreJunctions.find(item => item.nodeId === selectedRoadNode);
+  const keys = (junction?.connections || []).map(item => `${item.in_lane}>${item.out_lane}`);
+  $("#nodeConnections").textContent = keys.length
+    ? `Povolené spojenia pre fázy: ${keys.join(", ")}`
+    : "Na tomto uzle nie sú jazdné spojenia.";
+}));
 let networkApplyTimer = null, networkAutoApplying = false, editorRevision = 0;
 let editorUndoStack=[],editorRedoStack=[],replayingEditHistory=false;
 const snapBucketSize = 64;
@@ -324,7 +349,7 @@ function indexFrame(m) {
   const veh = new Map(), per = new Map();
   for (const v of m.vehicles) veh.set(v[0], v);
   for (const p of m.persons) per.set(p[0], p);
-  return { t: m.t, veh, per, tls: m.tls, tls_states: m.tls_states || {}, metrics: m.metrics };
+  return { t: m.t, seed: m.seed, veh, per, tls: m.tls, tls_states: m.tls_states || {}, metrics: m.metrics };
 }
 
 // ------------------------------------------------------------- panel
@@ -346,6 +371,9 @@ function renderStages(active, transition) {
 
 function updatePanel(m) {
   $("#clock").textContent = fmtTime(m.t);
+  if (Number.isSafeInteger(m.seed)) $("#seedActive").textContent = `Semeno posledného behu: ${m.seed}`;
+  latestSeed = Number.isSafeInteger(m.seed) ? m.seed : latestSeed;
+  latestSeries = Array.isArray(m.series) ? m.series.slice(-60) : latestSeries;
   const c = m.ctrl;
   renderStages(c.stage, c.transition);
   $("#phaseTime").textContent = c.transition ? "prechod (žltá / červená)" : c.elapsed.toFixed(0) + " s";
@@ -374,6 +402,7 @@ function updatePanel(m) {
   $("#mIn").textContent = k.in_network;
   $("#mPend").textContent = k.pending ? `+${k.pending} čaká mimo mapy` : "";
   $("#mPed").textContent = k.persons;
+  $("#mTeleports").textContent = k.teleports ?? 0;
 
   const q = $("#queues");
   const maxQ = Math.max(10, ...Object.values(k.queue_now));
@@ -382,6 +411,32 @@ function updatePanel(m) {
   ).join("");
 
   drawChart(m.series || []);
+}
+
+function downloadMetricsCsv() {
+  if (!latestSeries.length) {
+    alert("Najprv spusti simuláciu, aby sa nazbierali údaje.");
+    return;
+  }
+  const quote = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const rows = [
+    ["# seed", latestSeed ?? ""],
+    ["# controller", $("#controller").value],
+    ["# intensity_vehicles", $("#vehLevel").value],
+    ["# intensity_pedestrians", $("#pedLevel").value],
+    ["time_s", "queue_vehicles", "avg_vehicle_wait_s"],
+    ...latestSeries.map((point) => [Math.round(point.t), point.queue, point.avg_wait]),
+  ];
+  const csv = "\uFEFF" + rows.map((row) => row.map(quote).join(";")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `traffic-seed-${latestSeed ?? "unknown"}-${new Date().toISOString().replaceAll(":", "-")}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function drawChart(series) {

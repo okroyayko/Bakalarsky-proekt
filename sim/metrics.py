@@ -11,12 +11,15 @@ Zber metrik pocas simulacie.
 Merame len v meracom okne [warmup, warmup + duration]; vozidla vygenerovane
 v okne sa sleduju az do opustenia siete.
 """
+from collections import deque
 import statistics
 
 from .sumo_api import tc
 
 STOP_SPEED = 0.1
 VEH_SPACE = {"osobne": 7.0, "nakladne": 11.5, "autobus": 14.5}   # dlzka + medzera [m]
+SERIES_WINDOW = 600.0
+SERIES_INTERVAL = 10.0
 
 
 class Metrics:
@@ -40,6 +43,7 @@ class Metrics:
         self.ped_start = {}
 
         self.done_veh = []          # (rameno, cakanie)
+        self.recent_veh_wait = deque()  # (čas dokončenia, čakanie), posledných 10 minút
         self.done_ped = []
         self.passed = 0
         self.passed_by = {a: 0 for a in self.approaches}
@@ -53,7 +57,8 @@ class Metrics:
         self.queue_m_now = {a: 0.0 for a in self.approaches}
         self.teleports = 0
         self.pending_now = 0
-        self.series = []            # casovy priebeh pre grafy
+        self.series = deque(maxlen=60)  # posledných 10 minút, bez rastúcej spotreby RAM
+        self.next_series_at = float(warmup) + SERIES_INTERVAL
 
     def in_window(self, t):
         return self.warmup <= t < self.gen_end
@@ -103,7 +108,9 @@ class Metrics:
         for vid in arrived:
             t_add, a = self.demand.vehicle_info.get(vid, (-1, None))
             if self.in_window(t_add):
-                self.done_veh.append((a, self.veh_wait.get(vid, 0.0) + self.veh_delay.get(vid, 0.0)))
+                wait = self.veh_wait.get(vid, 0.0) + self.veh_delay.get(vid, 0.0)
+                self.done_veh.append((a, wait))
+                self.recent_veh_wait.append((t, wait))
             for dct in (self.veh_wait, self.veh_delay, self.prev_road):
                 dct.pop(vid, None)
 
@@ -125,12 +132,16 @@ class Metrics:
             self.max_q_m = max(self.max_q_m, max(qm.values(), default=0.0))
             self.q_sum += sum(q.values())
             self.q_n += 1
-        if int(t) % 10 == 0:
+        if t >= self.next_series_at:
+            while self.recent_veh_wait and self.recent_veh_wait[0][0] < t - SERIES_WINDOW:
+                self.recent_veh_wait.popleft()
             self.series.append({
                 "t": t,
                 "queue": sum(q.values()),
-                "avg_wait": self.avg(self.done_veh),
+                "avg_wait": round(statistics.fmean(wait for _finished, wait in self.recent_veh_wait), 2)
+                if self.recent_veh_wait else 0.0,
             })
+            self.next_series_at = t + SERIES_INTERVAL
 
     @staticmethod
     def avg(done):
@@ -188,4 +199,5 @@ class Metrics:
             "max_queue_m": round(self.max_q_m, 1),
             "queue_now": self.queue_now,
             "queue_m_now": {a: round(v, 1) for a, v in self.queue_m_now.items()},
+            "teleports": self.teleports,
         }

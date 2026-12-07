@@ -51,3 +51,19 @@ def test_short_run(controller):
     assert res["unfinished_veh"] == 0
     assert res["teleports"] == 0
     assert 0 < res["avg_wait_veh"] < 120
+
+
+def test_fixed_seed_replays_the_same_generated_traffic_and_new_seed_changes_it():
+    def demand_trace(seed):
+        sim = Simulation(CFG, "fixed", level=1.0, seed=seed, warmup=0,
+                         duration=180, step_length=0.5)
+        sim.run()
+        return list(sim.demand.vehicle_info.items())
+
+    first = demand_trace(117)
+    replay = demand_trace(117)
+    alternate = demand_trace(118)
+
+    assert first
+    assert first == replay
+    assert first != alternate

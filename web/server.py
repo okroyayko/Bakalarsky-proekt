@@ -232,11 +232,12 @@ class Runner:
                 "waiting_pedestrians": sum(controller.peds_waiting().values()),
                 "phase": controller.info(),
             }
-        return {"type": "frame", "t": s.t, "vehicles": vehicles, "persons": persons,
+        return {"type": "frame", "t": s.t, "seed": s.seed,
+                "vehicles": vehicles, "persons": persons,
                 "tls": s.controller.state, "tls_states": tls_states,
                 "ctrl": s.controller.info(), "metrics": m,
                 "junction_metrics": junction_metrics,
-                "series": s.metrics.series[-60:],
+                "series": list(s.metrics.series),
                 "levels": {"veh": s.demand.veh_level, "ped": s.demand.ped_level}}
 
 

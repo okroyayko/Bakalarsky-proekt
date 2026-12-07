@@ -6,6 +6,7 @@ Prichody su nahodne (Poissonov proces) s intenzitou podla dat mesta
 pocas behu (posuvnik vo webovej aplikacii).
 """
 import csv
+import math
 import warnings
 from types import SimpleNamespace
 
@@ -22,21 +23,65 @@ def turn_probabilities(weights, randomness=TURN_RANDOMNESS):
     weights = np.asarray(weights, dtype=float)
     if not len(weights):
         return weights
-    total = weights.sum()
-    base = weights / total if total > 0 else np.full(len(weights), 1.0 / len(weights))
+    # Malformed survey rows should never leak negative/NaN probabilities into
+    # Generator.choice (which otherwise fails much later during a live run).
+    weights = np.nan_to_num(weights, nan=0.0, posinf=0.0, neginf=0.0)
+    weights = np.maximum(weights, 0.0)
+    scale = weights.max(initial=0.0)
+    if scale > 0:
+        weights = weights / scale
+        base = weights / weights.sum()
+    else:
+        base = np.full(len(weights), 1.0 / len(weights))
     if len(weights) > 1:
-        randomness = min(1.0, max(0.0, float(randomness)))
+        randomness = float(randomness)
+        if not math.isfinite(randomness):
+            randomness = TURN_RANDOMNESS
+        randomness = min(1.0, max(0.0, randomness))
         base = (1.0 - randomness) * base + randomness / len(weights)
     return base
+
+
+def vehicle_type_probabilities(truck_share, bus_share):
+    """Return a valid passenger/truck/bus distribution for imperfect count data."""
+    shares = np.nan_to_num(np.asarray([truck_share, bus_share], dtype=float),
+                           nan=0.0, posinf=0.0, neginf=0.0)
+    truck, bus = np.clip(shares, 0.0, 1.0)
+    weights = np.asarray([max(0.0, 1.0 - truck - bus), truck, bus])
+    total = weights.sum()
+    return weights / total if total > 0 else np.asarray([1.0, 0.0, 0.0])
 
 
 def load_counts(file, hour):
     rows = {}
     with open(file, encoding="utf-8-sig", newline="") as f:
-        for r in csv.DictReader(f):
-            if int(r["hodina"]) != int(hour):
+        reader = csv.DictReader(f)
+        required = {"hodina", "rameno", *FIELDS}
+        missing = required - set(reader.fieldnames or ())
+        if missing:
+            raise ValueError(f"{file}: chýbajú stĺpce {', '.join(sorted(missing))}")
+        for line, r in enumerate(reader, start=2):
+            try:
+                row_hour = int(r["hodina"])
+            except (TypeError, ValueError) as error:
+                raise ValueError(f"{file}: neplatná hodina na riadku {line}") from error
+            if row_hour != int(hour):
                 continue
-            rows[r["rameno"].strip().lower()] = {k: float(r[k]) for k in FIELDS}
+            arm = (r["rameno"] or "").strip().lower()
+            if not arm:
+                raise ValueError(f"{file}: chýba rameno na riadku {line}")
+            if arm in rows:
+                raise ValueError(f"{file}: duplicitný záznam pre rameno '{arm}', hodina {hour}")
+            values = {}
+            for key in FIELDS:
+                try:
+                    value = float(r[key])
+                except (TypeError, ValueError) as error:
+                    raise ValueError(f"{file}: neplatná hodnota '{key}' na riadku {line}") from error
+                if not math.isfinite(value) or value < 0:
+                    raise ValueError(f"{file}: '{key}' musí byť konečné nezáporné číslo (riadok {line})")
+                values[key] = value
+            rows[arm] = values
     if not rows:
         raise ValueError(f"v {file} nie su data pre hodinu {hour}")
     return rows
@@ -93,7 +138,7 @@ class TrafficDemand:
                 "rate": r["vozidla_h"] / 3600.0,
                 "moves": moves,
                 "p_move": w,
-                "p_type": np.array([1.0 - truck - bus, truck, bus]),
+                "p_type": vehicle_type_probabilities(truck, bus),
             })
 
         # --- chodci
@@ -127,7 +172,7 @@ class TrafficDemand:
         sinks = [e for e in edges if len(adjacent[e.getToNode().getID()]) == 1
                  and e.getID() not in known_sinks]
         rate = mean["vozidla_h"] / 3600.0
-        p_type = (1.0 - mean["nakladne"] - mean["autobusy"], mean["nakladne"], mean["autobusy"])
+        p_type = vehicle_type_probabilities(mean["nakladne"], mean["autobusy"])
         for source_index, source in enumerate(sources):
             moves = []
             for dest_index, dest in enumerate(sinks):
@@ -147,7 +192,7 @@ class TrafficDemand:
             if moves:
                 self.arms.append({"name": moves[0].approach, "rate": rate, "moves": moves,
                                   "p_move": np.full(len(moves), 1.0 / len(moves)),
-                                  "p_type": np.asarray(p_type, dtype=float)})
+                                  "p_type": p_type.copy()})
 
     # ------------------------------------------------------------------
     def _ped_place(self, name, as_start):

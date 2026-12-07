@@ -3,11 +3,13 @@ import os
 import sys
 
 import numpy as np
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from sim.demand import TURN_RANDOMNESS, turn_probabilities  # noqa: E402
+from sim.demand import (TURN_RANDOMNESS, load_counts, turn_probabilities,
+                        vehicle_type_probabilities)  # noqa: E402
 
 
 def test_random_turn_share_keeps_rare_legal_turns_active():
@@ -22,4 +24,43 @@ def test_random_turn_share_keeps_rare_legal_turns_active():
 def test_turn_probabilities_handle_missing_counts_and_single_route():
     assert np.allclose(turn_probabilities([0, 0]), [0.5, 0.5])
     assert np.allclose(turn_probabilities([1]), [1])
+
+
+def test_invalid_turn_counts_never_create_invalid_sampling_probabilities():
+    probabilities = turn_probabilities([1e308, 1e308, -0.3, np.nan, np.inf])
+    assert np.all(np.isfinite(probabilities))
+    assert np.all(probabilities >= 0)
+    assert np.isclose(probabilities.sum(), 1.0)
+
+
+def test_vehicle_type_shares_are_normalized_even_when_source_data_is_invalid():
+    probabilities = vehicle_type_probabilities(0.8, 0.8)
+    assert np.allclose(probabilities, [0.0, 0.5, 0.5])
+    assert np.all(vehicle_type_probabilities(np.nan, -0.1) >= 0)
+    assert np.isclose(vehicle_type_probabilities(np.nan, -0.1).sum(), 1.0)
+
+
+@pytest.mark.parametrize("flow", ["-1", "nan", "inf", "not-a-number"])
+def test_count_loader_rejects_invalid_flow_data_with_a_clear_error(tmp_path, flow):
+    counts = tmp_path / "counts.csv"
+    counts.write_text(
+        "hodina,rameno,vozidla_h,chodci_h,vlavo,rovno,vpravo,nakladne,autobusy\n"
+        f"10,zapad,{flow},12,0.2,0.6,0.2,0.05,0.02\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="vozidla_h"):
+        load_counts(counts, 10)
+
+
+def test_count_loader_rejects_duplicate_approaches_in_the_selected_hour(tmp_path):
+    counts = tmp_path / "counts.csv"
+    row = "10,zapad,100,10,0.2,0.6,0.2,0.05,0.02\n"
+    counts.write_text(
+        "hodina,rameno,vozidla_h,chodci_h,vlavo,rovno,vpravo,nakladne,autobusy\n" + row + row,
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="duplicitný záznam"):
+        load_counts(counts, 10)
 

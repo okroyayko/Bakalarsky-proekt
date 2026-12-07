@@ -5,6 +5,7 @@ import math
 import os
 import subprocess
 import xml.etree.ElementTree as ET
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,21 @@ NODE_TYPE_TO_SUMO = {
     "yield": "priority",
     "traffic_light": "traffic_light",
 }
+
+
+@lru_cache(maxsize=1)
+def _signal_clearance_times() -> tuple[float, float]:
+    """Use the same yellow/all-red timings as the live signal controllers."""
+    from sim.config import load_config
+
+    common = load_config(os.environ.get("SIM_CONFIG"))["controllers"]["common"]
+    yellow = float(common.get("yellow", 3.0))
+    all_red = float(common.get("all_red", 1.0))
+    if not math.isfinite(yellow) or yellow <= 0:
+        raise ValueError("Žltá fáza semafora musí mať kladnú konečnú dĺžku.")
+    if not math.isfinite(all_red) or all_red < 0:
+        raise ValueError("Medzifáza všetko-červená musí mať nezápornú konečnú dĺžku.")
+    return yellow, all_red
 
 
 def _curve(segment, network: Network):
@@ -99,10 +115,30 @@ def _write_signal_plans(root: ET.Element, network: Network,
         if plan is None or not plan.phases:
             continue  # Let netconvert create its safe default program.
         tl = ET.SubElement(root, "tlLogic", id=node_id, type="static", programID="0", offset="0")
-        for phase, duration in zip(plan.phases, plan.durations):
-            green = set(phase)
-            state = "".join("G" if item["key"] in green else "r" for item in connections)
+        keys = [item["key"] for item in connections]
+        available = set(keys)
+        for index, phase in enumerate(plan.phases, start=1):
+            unknown = sorted(set(phase) - available)
+            if not phase or unknown:
+                detail = f": {', '.join(unknown)}" if unknown else "."
+                raise ValueError(f"Fáza {index} semafora uzla {node_id} nemá platné spojenia{detail}")
+        green_states = ["".join("G" if key in phase else "r" for key in keys)
+                        for phase in plan.phases]
+        yellow_time, all_red_time = _signal_clearance_times()
+        for index, (state, duration) in enumerate(zip(green_states, plan.durations)):
+            following = green_states[(index + 1) % len(green_states)]
             ET.SubElement(tl, "phase", duration=f"{duration:g}", state=state)
+            leaving = [i for i, current in enumerate(state) if current == "G" and following[i] != "G"]
+            if not leaving:
+                continue
+            yellow = list(state)
+            for link in leaving:
+                yellow[link] = "y"
+            ET.SubElement(tl, "phase", duration=f"{yellow_time:g}", state="".join(yellow))
+            if all_red_time > 0:
+                clearance = "".join("G" if state[i] == "G" and following[i] == "G" else "r"
+                                    for i in range(len(state)))
+                ET.SubElement(tl, "phase", duration=f"{all_red_time:g}", state=clearance)
 
 
 def _crossings_for_graph(network: Network, edge_rows: list[dict[str, Any]]) -> list[dict[str, str]]:

@@ -17,9 +17,10 @@ GREEN = "Gg"
 
 
 class Stage:
-    def __init__(self, idx, state):
+    def __init__(self, idx, state, duration=0.0):
         self.idx = idx
         self.state = state          # nominalny stav signalov (chodci maju zelenu)
+        self.duration = float(duration)  # zelena z rucneho programu SUMO
         self.veh_links = []         # indexy signalov pre vozidla, ktore maju zelenu
         self.ped_links = []
         self.lanes = []             # obsluhovane prijazdove pruhy
@@ -99,6 +100,7 @@ class BaseController:
         logics = traci.trafficlight.getAllProgramLogics(self.tls)
         logic = next((lg for lg in logics if lg.programID == prog), logics[0])
         by_key = {}
+        duration_by_key = {}
         order = []
         for ph in logic.phases:
             s = ph.state
@@ -109,15 +111,17 @@ class BaseController:
             key = "".join(s[k] for k in self.veh_idx)
             if key not in by_key:
                 by_key[key] = list(s)
+                duration_by_key[key] = max(0.0, float(ph.duration))
                 order.append(key)
             else:                               # rovnaka faza, len ina zelena chodcov
                 st = by_key[key]
+                duration_by_key[key] += max(0.0, float(ph.duration))
                 for k in self.ped_idx:
                     if s[k] in GREEN:
                         st[k] = "G"
         stages = []
         for i, key in enumerate(order):
-            st = Stage(i, "".join(by_key[key]))
+            st = Stage(i, "".join(by_key[key]), duration_by_key[key])
             st.veh_links = [k for k in self.veh_idx if st.state[k] in GREEN]
             st.ped_links = [k for k in self.ped_idx if st.state[k] in GREEN]
             st.lanes = sorted({self.link_lane[k] for k in st.veh_links})

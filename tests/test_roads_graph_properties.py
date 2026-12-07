@@ -1,7 +1,7 @@
 """Intersection controls belong to the editable road graph."""
 import pytest
 
-from roads.model import Connection, Network, RoadType, SignalPlan
+from roads.model import Connection, Lane, Network, RoadType, SignalPlan
 from roads.input import migrate_legacy_map
 from roads.sumo_export import export_network
 
@@ -111,6 +111,31 @@ def test_invalid_node_type_and_signal_plan_are_rejected():
         SignalPlan([["a"], ["b"]], [20])
 
 
+@pytest.mark.parametrize("duration", [0, -1, float("nan"), float("inf"), -float("inf")])
+def test_signal_plan_rejects_non_positive_or_non_finite_phase_durations(duration):
+    with pytest.raises(ValueError, match="konečná a kladná"):
+        SignalPlan([["connection"]], [duration])
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"width": 0}, {"width": float("nan")},
+    {"speed_limit": 0}, {"speed_limit": float("inf")},
+    {"offset": float("nan")}, {"direction": "sideways"},
+])
+def test_lane_model_rejects_values_that_would_make_invalid_sumo_geometry(kwargs):
+    values = {"id": "lane-0", "offset": 0.0, "width": 3.2,
+              "direction": "forward", "speed_limit": 13.89}
+    values.update(kwargs)
+    with pytest.raises(ValueError):
+        Lane(**values)
+
+
+def test_network_rejects_non_finite_coordinates_before_export():
+    network = Network()
+    with pytest.raises(ValueError, match="konečné čísla"):
+        network.add_node((float("nan"), 0))
+
+
 def test_sumo_export_uses_graph_connections_controls_and_crosswalks(tmp_path):
     from sim.sumo_api import sumolib
 
@@ -129,6 +154,31 @@ def test_sumo_export_uses_graph_connections_controls_and_crosswalks(tmp_path):
     assert compiled.getNode(center.id).getType() == "traffic_light"
     assert any(edge.getFunction() == "crossing" for edge in compiled.getEdges(withInternal=True))
     assert sum(len(tls.getConnections()) for tls in compiled.getTrafficLights()) >= len(connections)
+
+
+def test_custom_signal_plan_exports_yellow_and_all_red_clearance_between_green_phases(tmp_path):
+    import xml.etree.ElementTree as ET
+    from roads.sumo_export import write_plain_files
+
+    network, center = four_way_graph()
+    network.set_node_type(center.id, "traffic_light")
+    connections = network.auto_connections(center.id)
+    network.nodes[center.id].signal_plan = SignalPlan(
+        [[f"{item.in_lane}>{item.out_lane}" for item in connections[:len(connections) // 2]],
+         [f"{item.in_lane}>{item.out_lane}" for item in connections[len(connections) // 2:]]],
+        [20, 25],
+    )
+
+    output = write_plain_files(network, tmp_path)
+    program = ET.parse(output["tls"]).getroot().find("tlLogic")
+    phases = program.findall("phase")
+    states = [phase.get("state") for phase in phases]
+    durations = [float(phase.get("duration")) for phase in phases]
+
+    assert 20 in durations and 25 in durations
+    assert any("y" in state for state in states)
+    assert any(set(state) == {"r"} for state in states)
+    assert all(len(state) == len(connections) for state in states)
 
 
 def test_base_map_is_imported_into_graph_and_exported_without_geometry_rebuild(tmp_path):
@@ -199,6 +249,39 @@ def test_editor_actions_update_junction_type_and_manual_lane_pair():
     serialized = {node["id"]: node for node in result["network"]["nodes"]}
     assert serialized[center.id]["type"] == "traffic_light"
     assert editor.network.nodes[center.id].type == "traffic_light"
+
+
+def test_signal_plan_rejects_unknown_lane_pairs_before_overwriting_the_existing_plan():
+    from roads.editor import Editor
+    from roads.input import dispatch_editor
+
+    network, center = four_way_graph()
+    editor = Editor(network)
+    editor.network.set_node_type(center.id, "traffic_light")
+    valid = editor.network.auto_connections(center.id)
+    valid_key = f"{valid[0].in_lane}>{valid[0].out_lane}"
+    good = dispatch_editor(editor, {"type": "set_signal_plan", "node_id": center.id,
+                                    "phases": [[valid_key]], "durations": [20]})
+    assert good["changed"]
+    previous_plan = editor.network.nodes[center.id].signal_plan.to_dict()
+
+    with pytest.raises(ValueError, match="neznáme spojenia"):
+        dispatch_editor(editor, {"type": "set_signal_plan", "node_id": center.id,
+                                 "phases": [["missing:in>missing:out"]], "durations": [20]})
+
+    assert editor.network.nodes[center.id].signal_plan.to_dict() == previous_plan
+
+
+def test_junction_preview_exposes_legal_lane_pairs_for_signal_phase_editor():
+    from roads.editor import Editor
+    from roads.render import junction_items
+
+    network, center = four_way_graph()
+    editor = Editor(network)
+    view = next(item for item in junction_items(editor) if item["nodeId"] == center.id)
+    actual = {(item["in_lane"], item["out_lane"]) for item in view["connections"]}
+    expected = {(item.in_lane, item.out_lane) for item in network.auto_connections(center.id)}
+    assert actual == expected
 
 
 def test_bridge_ramp_keeps_z_profile_in_sumo_plainxml(tmp_path):
