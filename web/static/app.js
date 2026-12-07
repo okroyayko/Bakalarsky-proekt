@@ -489,9 +489,26 @@ function drawStatic() {
   // crossing depth and must not be used as the thickness of every bar.
   for (const l of net.lanes) {
     if (l.kind !== "crossing") continue;
-    polyline(g, l.shape);
+    const shape = l.shape || [];
+    if (shape.length < 2) continue;
+    const first = shape[0], last = shape[shape.length - 1];
+    const dx = last[0] - first[0], dy = last[1] - first[1];
+    const across = Math.hypot(dx, dy);
+    if (across < 0.1) continue;
+    // SUMO gives the curb-to-curb crossing axis. Zebra bars run along that
+    // axis, spaced over the crossing depth (lane width) along the street.
+    const along = [-dy / across, dx / across];
+    const depth = Math.max(0.8, Math.min(Number(l.width) || 3, 5));
+    const spacing = 0.85;
+    const count = Math.max(1, Math.floor(depth / spacing) + 1);
+    const firstOffset = -((count - 1) * spacing) / 2;
     g.strokeStyle = COLORS.zebra; g.lineWidth = px(0.45); g.lineCap = "butt";
-    g.setLineDash([px(0.85), px(0.6)]); g.stroke(); g.setLineDash([]);
+    for (let index = 0; index < count; index++) {
+      const offset = firstOffset + index * spacing;
+      const a = W2S(first[0] + along[0] * offset, first[1] + along[1] * offset);
+      const b = W2S(last[0] + along[0] * offset, last[1] + along[1] * offset);
+      g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+    }
   }
   staticDirty = false;
 }

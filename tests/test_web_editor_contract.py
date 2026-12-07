@@ -76,7 +76,10 @@ def test_walkways_fill_junction_gaps_and_crosswalks_draw_narrow_bars():
     crosswalk_fill = script.index("// Paint narrow zebra bars")
     assert sidewalk_fill < road_fill < junction_fill < walkingarea_fill < crosswalk_fill
     assert "g.lineWidth = px(0.45)" in script
-    assert "g.setLineDash([px(0.85), px(0.6)])" in script
+    assert "const along = [-dy / across, dx / across]" in script
+    assert "firstOffset + index * spacing" in script
+    assert "W2S(first[0] + along[0] * offset" in script
+    assert "W2S(last[0] + along[0] * offset" in script
     assert "sidewalk_areas" not in script
 
 
