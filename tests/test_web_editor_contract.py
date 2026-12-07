@@ -6,6 +6,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_controller_menu_includes_map_timing_mode():
+    from web.server import api_config
+
+    assert api_config()["controllers"]["manual"] == "Vlastný pevný plán"
+
+
 def test_editor_javascript_selectors_exist_in_page_markup():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
     markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
