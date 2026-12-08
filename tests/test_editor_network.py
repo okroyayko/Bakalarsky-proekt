@@ -95,6 +95,35 @@ def test_angled_tee_junction_gets_crosswalks_outside_the_junction():
         shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
+def test_static_map_drops_sumo_dead_end_wedges_and_keeps_real_junction(tmp_path):
+    from roads.model import Network, RoadType
+    from roads.sumo_export import export_network
+    from sim.intersection import Intersection
+    from sim.sumo_api import sumolib
+    from web.geometry import network_geometry
+
+    graph = Network()
+    road = RoadType.standard(2, "both", sidewalk_width=2.5)
+    graph.road_types[road.id] = road
+    center = graph.add_node((0, 0), node_id="signalized-tee")
+    for index, point in enumerate(((-100, -45), (100, 45), (0, 100))):
+        end = graph.add_node(point, node_id=f"dead-end-{index}")
+        tangent = (point[0] / 3, point[1] / 3)
+        graph.add_segment(center.id, end.id, tangent, tangent, road.id)
+    graph.set_node_type(center.id, "traffic_light")
+    workspace = export_network(graph, tmp_path)
+    compiled = sumolib.net.readNet(workspace["net"], withInternal=True)
+    terminal_ids = {node.getID() for node in compiled.getNodes()
+                    if node.getID().startswith("dead-end-")}
+    assert terminal_ids
+    assert all(compiled.getNode(node_id).getType() == "dead_end" for node_id in terminal_ids)
+
+    geometry = network_geometry(Intersection(workspace["net"], center.id))
+    junction_ids = {item["id"] for item in geometry["junctions"]}
+    assert center.id in junction_ids
+    assert not terminal_ids.intersection(junction_ids)
+
+
 def test_explicit_crosswalk_is_exported_as_split_sumo_crossings():
     config = load_config()
     items = [

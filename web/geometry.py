@@ -153,6 +153,11 @@ def network_geometry(inter, *, suppress_junctions=()):
     junctions = []
     suppressed = [tuple(map(float, point)) for point in suppress_junctions]
     for n in net.getNodes():
+        # SUMO describes dead-end caps as a three-point wedge that can leave a
+        # thin spur beyond a rounded road end. Road and sidewalk lane strokes
+        # provide their own rounded caps, so this pseudo-junction isn't needed.
+        if n.getType() == "dead_end":
+            continue
         if any(math.dist(n.getCoord(), point) < 0.1 for point in suppressed):
             continue
         sh = n.getShape()

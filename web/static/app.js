@@ -510,16 +510,16 @@ function drawStatic() {
   // Edge sidewalks sit under roads so their inner edge cannot cover asphalt.
   for (const l of net.lanes) {
     if (l.kind === "sidewalk") {
-      polyline(g, l.shape); g.strokeStyle = COLORS.sidewalk; g.lineWidth = px(l.width); g.lineCap = "butt"; g.stroke();
+      polyline(g, l.shape); g.strokeStyle = COLORS.sidewalk; g.lineWidth = px(l.width); g.lineCap = "round"; g.stroke();
     }
   }
 
   const roads = net.lanes.filter((l) => l.kind === "road" && !l.internal);
   for (const l of roads) {
-    polyline(g, l.shape); g.strokeStyle = COLORS.marking; g.lineWidth = px(l.width + 0.4); g.lineCap = "butt"; g.stroke();
+    polyline(g, l.shape); g.strokeStyle = COLORS.marking; g.lineWidth = px(l.width + 0.4); g.lineCap = "round"; g.stroke();
   }
   for (const l of roads) {
-    polyline(g, l.shape); g.strokeStyle = COLORS.asphalt; g.lineWidth = Math.max(1, px(l.width + 0.1)); g.stroke();
+    polyline(g, l.shape); g.strokeStyle = COLORS.asphalt; g.lineWidth = Math.max(1, px(l.width + 0.1)); g.lineCap = "round"; g.stroke();
   }
   // plocha krizovatky
   for (const j of net.junctions) {
