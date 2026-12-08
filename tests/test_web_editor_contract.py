@@ -92,6 +92,19 @@ def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live(
     assert "mapa sa automaticky zostavuje." in script
 
 
+def test_editor_road_shoulders_use_rounded_ribbons_and_hubs_cover_seams():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    start = script.index("function drawEditItems()")
+    end = script.index("// --------------------------------------------------------------- spravy", start)
+    renderer = script[start:end]
+    assert 'ctx.lineWidth=px(roadWidth+2*sidewalk)' in renderer
+    assert 'ctx.lineCap="round";ctx.lineJoin="round"' in renderer
+    roads = renderer.index('ctx.strokeStyle=o.kind!=="road"')
+    junction_fill = renderer.index("// Draw the asphalt hub after road shoulders")
+    assert roads < junction_fill
+    assert "offsetRoadPath(points,side*(roadWidth/2+sidewalk/2))" not in renderer
+
+
 def test_walkways_fill_junction_gaps_and_crosswalks_draw_narrow_bars():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
     sidewalk_fill = script.index("// Edge sidewalks sit under roads")

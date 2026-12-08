@@ -49,6 +49,22 @@ def test_crossing_junction_geometry_is_derived_from_connected_graph():
     assert not any("junction" in node.flags for node in editor.network.nodes.values())
 
 
+def test_incomplete_tight_bend_does_not_close_a_corner_arc_into_a_spike():
+    editor = Editor()
+    road = RoadType.standard(1, "both", sidewalk_width=2.5)
+    editor.network.road_types[road.id] = road
+    center = editor.network.add_node((0, 0), node_id="bend")
+    for index, angle in enumerate((0.0, math.radians(10), math.pi)):
+        end = editor.network.add_node((100 * math.cos(angle), 100 * math.sin(angle)),
+                                      node_id=f"end-{index}")
+        tangent = (100 * math.cos(angle) / 3, 100 * math.sin(angle) / 3)
+        editor.network.add_segment(center.id, end.id, tangent, tangent, road.id)
+
+    item = next(item for item in junction_items(editor) if item["nodeId"] == center.id)
+    assert len(item["corners"]) == 1  # one miter is too sharp to round safely
+    assert item["surface"] == []      # never fill the missing corner with a long chord
+
+
 def test_slip_lane_merge_is_rendered_as_a_merge_not_an_intersection_island():
     editor = Editor()
     road_type = RoadType.standard(1, "forward", sidewalk_width=0)

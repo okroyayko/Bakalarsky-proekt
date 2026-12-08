@@ -56,13 +56,20 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
         curves = editor.junction_corners(node.id)
         if not curves:
             continue
-        # Curves are sorted around the node; the short straight joins between
-        # their endpoints follow the trimmed road edges and close the asphalt hub.
+        # A fill polygon is valid only when every non-parallel arm gap has a
+        # matching rounded corner. Closing a partial set of arcs with a straight
+        # chord creates the long triangular asphalt spikes seen at tight bends.
+        angles = sorted(math.atan2(direction[1], direction[0])
+                        for direction in (editor._outward(node.id, segment) for segment in incident))
+        expected_corners = sum(
+            abs(math.sin((angles[(index + 1) % len(angles)] - angle) % math.tau)) >= 0.08
+            for index, angle in enumerate(angles))
         surface = []
-        for curve in curves:
-            surface.extend([list(point) for point in sample_bezier(curve, 8)[:-1]])
+        if expected_corners >= 2 and len(curves) == expected_corners:
+            for curve in curves:
+                surface.extend([list(point) for point in sample_bezier(curve, 8)[:-1]])
         if len(surface) < 3:
-            continue
+            surface = []
         lanes = []
         for segment in incident:
             road = editor.network.road_types[segment.road_type]
