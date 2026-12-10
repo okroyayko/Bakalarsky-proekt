@@ -201,6 +201,7 @@ def test_signal_tools_write_to_graph_and_legacy_markers_are_discarded_after_impo
     assert 'import_legacy_controls(editor, items)' in (ROOT / "roads/input.py").read_text(encoding="utf-8")
     assert 'type:"load_graph",network:roadCoreGraph,items:editItems' in script
     assert "drawGraphSignalPreview()" in script
+    assert "if(graphChanged&&!itemChanged){editorRevision++;networkDirty=true;staticDirty=true;scheduleNetworkApply();}" in script
 
 
 def test_static_map_draws_generated_lane_styles_without_gutters():
