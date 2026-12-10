@@ -155,7 +155,7 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=12' in markup and 'app.js?v=37' in markup
+    assert 'style.css?v=12' in markup and 'app.js?v=38' in markup
 
 
 def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
@@ -190,6 +190,17 @@ def test_crosswalk_tool_edits_graph_and_renders_graph_crossings():
     assert "drawCrosswalkMarking(crossing)" in script
     assert 'l.kind !== "crossing" || (editMode && networkDirty)' in script
     assert '"crossings": crosswalk_items(editor)' in (ROOT / "roads/input.py").read_text(encoding="utf-8")
+
+
+def test_signal_tools_write_to_graph_and_legacy_markers_are_discarded_after_import():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    assert 'type:"set_node_type",node_id:nearest.id,node_type:nearest.type==="traffic_light"?"priority":"traffic_light"' in script
+    assert 'type:"toggle_ped_signal",node_id:nearest.id' in script
+    assert 'limit=Math.min(60,24/Math.max(.05,view.scale))' in script
+    assert 'graphOwnedLegacyItems=new Set(["crossing","signal","ped_signal","lane_connection","intersection"])' in script
+    assert 'import_legacy_controls(editor, items)' in (ROOT / "roads/input.py").read_text(encoding="utf-8")
+    assert 'type:"load_graph",network:roadCoreGraph,items:editItems' in script
+    assert "drawGraphSignalPreview()" in script
 
 
 def test_static_map_draws_generated_lane_styles_without_gutters():

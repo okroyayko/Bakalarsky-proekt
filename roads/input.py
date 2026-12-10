@@ -1,10 +1,12 @@
 """Translate pointer events and legacy editor JSON into road-core operations."""
 from __future__ import annotations
 
+import copy
 import math
 from typing import Any
 
 from roads import config
+from roads.commands import NetworkSnapshotCommand
 from roads.editor import Editor
 from roads.model import DRIVING_LANE_KINDS, Lane, Network, RoadType, SignalPlan
 from roads.render import crosswalk_items, junction_items, preview_item, road_items, road_node_items
@@ -58,8 +60,14 @@ def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = N
         segment.crosswalk_end = True if source.crosswalk_b else None
     editor = Editor(network)
     import_road_items(editor, items or [])
-    editor._auto_signal_custom_junctions()
+    import_legacy_controls(editor, items or [])
     return editor
+
+
+def _record_graph_change(editor: Editor, name: str, before: dict[str, Any]) -> None:
+    after = editor.network.to_dict()
+    if before != after:
+        editor.history.execute(NetworkSnapshotCommand.between(name, before, after), editor.network)
 
 
 def flatten_network(network: Network) -> Network:
@@ -103,7 +111,6 @@ def flatten_network(network: Network) -> Network:
     if network.segments:
         editor = Editor(network)
         editor._split_crossings(list(network.segments))
-        editor._auto_signal_custom_junctions()
     return network
 
 
@@ -179,31 +186,10 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             imported_ids.append(segment.id)
     if imported_ids:
         editor._split_crossings(imported_ids)
-        editor._auto_signal_custom_junctions()
 
 
-def migrate_legacy_map(data: dict[str, Any], base_network_file: str | None = None) -> Network:
-    """Migrate road-core snapshots and legacy Canvas JSON into graph data.
-
-    Existing downloads use ``{format: krizovatka-editor, version: 2,
-    items: [...]}``. Their road geometry is imported first; old crossing and
-    signal markers then become flags/types on the nearest graph nodes and
-    segment ends. No legacy Canvas records are retained in the returned map.
-    """
-    if not isinstance(data, dict):
-        raise ValueError("Súbor mapy musí obsahovať objekt JSON.")
-    if "nodes" in data and "segments" in data:
-        return Network.from_dict(data)
-    if isinstance(data.get("network"), dict):
-        return Network.from_dict(data["network"])
-    items = data.get("items")
-    if data.get("format") not in (None, "krizovatka-editor", "krizovatka-editor-v1"):
-        raise ValueError("Súbor mapy má neznámy formát.")
-    if not isinstance(items, list):
-        raise ValueError("V staršom súbore mapy chýba zoznam prvkov.")
-
-    editor = create_editor(base_network_file, []) if base_network_file else Editor()
-    import_road_items(editor, items)
+def import_legacy_controls(editor: Editor, items: list[dict[str, Any]]) -> None:
+    """Apply old Canvas controls to the matching nodes and road endpoints."""
     network = editor.network
 
     def nearest_node(point: tuple[float, float], limit: float = 32.0):
@@ -288,7 +274,44 @@ def migrate_legacy_map(data: dict[str, Any], base_network_file: str | None = Non
             if connection not in manual:
                 manual.append(connection)
             network.set_node_connections(node.id, manual)
-    return network
+
+
+def migrate_legacy_map(data: dict[str, Any], base_network_file: str | None = None) -> Network:
+    """Migrate road-core snapshots and legacy Canvas JSON into graph data.
+
+    Existing downloads use ``{format: krizovatka-editor, version: 2,
+    items: [...]}``. Their road geometry is imported first; old crossing and
+    signal markers then become flags/types on the nearest graph nodes and
+    segment ends. No legacy Canvas records are retained in the returned map.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("Súbor mapy musí obsahovať objekt JSON.")
+    if "nodes" in data and "segments" in data:
+        network = Network.from_dict(data)
+        items = data.get("items")
+        if isinstance(items, list):
+            editor = Editor(network)
+            import_legacy_controls(editor, items)
+            return editor.network
+        return network
+    if isinstance(data.get("network"), dict):
+        network = Network.from_dict(data["network"])
+        items = data.get("items")
+        if isinstance(items, list):
+            editor = Editor(network)
+            import_legacy_controls(editor, items)
+            return editor.network
+        return network
+    items = data.get("items")
+    if data.get("format") not in (None, "krizovatka-editor", "krizovatka-editor-v1"):
+        raise ValueError("Súbor mapy má neznámy formát.")
+    if not isinstance(items, list):
+        raise ValueError("V staršom súbore mapy chýba zoznam prvkov.")
+
+    editor = create_editor(base_network_file, []) if base_network_file else Editor()
+    import_road_items(editor, items)
+    import_legacy_controls(editor, items)
+    return editor.network
 
 
 def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
@@ -321,7 +344,9 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
     start_elevation = float(action.get("start_elevation", elevation))
     structure = str(action.get("structure", "ground"))
     if command == "import":
-        import_road_items(editor, action.get("items", []))
+        items = action.get("items", [])
+        import_road_items(editor, items)
+        import_legacy_controls(editor, items)
     elif command == "reset":
         editor.history = editor.history.__class__()
         custom = [segment.id for segment in editor.network.segments.values()
@@ -345,11 +370,16 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
     elif command == "load_graph":
         graph = Network.from_dict(action.get("network", {}))
         editor.network.replace_with(flatten_network(graph))
+        legacy_items = action.get("items", [])
+        if isinstance(legacy_items, list):
+            import_legacy_controls(editor, legacy_items)
         editor.cancel_pending()
         result["changed"] = True
     elif command == "set_node_type":
         node_id = str(action.get("node_id", ""))
+        before = copy.deepcopy(editor.network.to_dict())
         editor.network.set_node_type(node_id, str(action.get("node_type", "priority")))
+        _record_graph_change(editor, "Change junction control", before)
         result["changed"] = True
     elif command == "set_signal_plan":
         node_id = str(action.get("node_id", ""))
@@ -365,7 +395,22 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
             unknown = sorted(set(phase) - allowed)
             if unknown:
                 raise ValueError(f"Fáza {index} obsahuje neznáme spojenia: {', '.join(unknown)}")
+        before = copy.deepcopy(editor.network.to_dict())
         node.signal_plan = plan
+        _record_graph_change(editor, "Change signal plan", before)
+        result["changed"] = True
+    elif command == "toggle_ped_signal":
+        node_id = str(action.get("node_id", ""))
+        node = editor.network.nodes[node_id]
+        before = copy.deepcopy(editor.network.to_dict())
+        if "pedestrian_signal" in node.flags:
+            node.flags.remove("pedestrian_signal")
+            result["enabled"] = False
+        else:
+            editor.network.set_node_type(node_id, "traffic_light")
+            node.flags.add("pedestrian_signal")
+            result["enabled"] = True
+        _record_graph_change(editor, "Toggle pedestrian signal marker", before)
         result["changed"] = True
     elif command == "toggle_crosswalk":
         segment_id = str(action.get("segment_id", ""))

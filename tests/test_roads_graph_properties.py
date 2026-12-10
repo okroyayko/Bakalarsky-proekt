@@ -1,4 +1,6 @@
 """Intersection controls belong to the editable road graph."""
+import math
+
 import pytest
 
 from roads.model import Connection, Lane, Network, RoadType, SignalPlan
@@ -195,6 +197,48 @@ def test_current_items_json_migrates_roads_crossings_signals_and_lane_links():
     assert all(segment_id in network.segments for segment_id in center.segment_ids)
 
 
+def test_server_editor_import_migrates_old_canvas_controls_into_graph():
+    from roads.editor import Editor
+    from roads.input import dispatch_editor
+
+    items = [
+        {"kind": "road", "points": [[0, 0], [100, 0]], "lanesForward": 1,
+         "lanesReverse": 1, "sidewalkWidth": 2.5},
+        {"kind": "road", "points": [[50, -50], [50, 50]], "lanesForward": 1,
+         "lanesReverse": 1, "sidewalkWidth": 2.5},
+        {"kind": "crossing", "points": [[50, -8], [50, 8]], "axis": [1, 0]},
+        {"kind": "signal", "point": [50, 0]},
+        {"kind": "ped_signal", "point": [50, 0]},
+    ]
+    result = dispatch_editor(Editor(), {"type": "import", "items": items})
+    graph = Network.from_dict(result["network"])
+    center = min(graph.nodes.values(), key=lambda node: math.dist(node.point, (50, 0)))
+    assert center.type == "traffic_light"
+    assert "pedestrian_signal" in center.flags
+    assert len(result["crossings"]) == 4
+    assert all("crosswalkStart" in item and "crosswalkEnd" in item for item in result["items"])
+
+
+def test_loading_saved_graph_also_migrates_older_canvas_control_markers():
+    from roads.editor import Editor
+    from roads.input import dispatch_editor
+
+    network, center = four_way_graph()
+    result = dispatch_editor(Editor(), {"type": "load_graph", "network": network.to_dict(),
+                                        "items": [{"kind": "signal", "point": list(center.point)}]})
+    loaded = Network.from_dict(result["network"])
+    assert loaded.nodes[center.id].type == "traffic_light"
+
+
+def test_json_with_graph_and_legacy_items_migrates_controls_together():
+    network, center = four_way_graph()
+    migrated = migrate_legacy_map({"format": "krizovatka-editor", "version": 3,
+                                   "network": network.to_dict(), "items": [
+                                       {"kind": "signal", "point": list(center.point)},
+                                   ]})
+    assert migrated.nodes[center.id].type == "traffic_light"
+
+
 def test_invalid_node_type_and_signal_plan_are_rejected():
     with pytest.raises(ValueError, match="typ križovatky"):
         Network.from_dict({"nodes": [{"id": "x", "x": 0, "y": 0, "type": "automatic"}]})
@@ -330,8 +374,9 @@ def test_base_map_is_imported_into_graph_and_exported_without_geometry_rebuild(t
     assert len(compiled_crossings) >= 5
 
 
-def test_editor_created_three_arm_junction_is_signalized(tmp_path):
+def test_editor_created_three_arm_junction_stays_priority_until_user_adds_signal(tmp_path):
     from roads.editor import Editor
+    from roads.input import dispatch_editor
     from sim.sumo_api import sumolib
 
     network = Network()
@@ -342,9 +387,15 @@ def test_editor_created_three_arm_junction_is_signalized(tmp_path):
         end = network.add_node(point, node_id=f"end-{index}")
         delta = (point[0] / 3, point[1] / 3)
         network.add_segment(center.id, end.id, delta, delta, road.id)
-    Editor(network)._auto_signal_custom_junctions()
-    assert center.type == "traffic_light"
+    editor = Editor(network)
+    assert center.type == "priority"
     output = export_network(network, tmp_path)
+    compiled = sumolib.net.readNet(output["net"], withInternal=True)
+    assert compiled.getTrafficLights() == []
+    dispatch_editor(editor, {"type": "set_node_type", "node_id": center.id,
+                             "node_type": "traffic_light"})
+    assert center.type == "traffic_light"
+    output = export_network(network, tmp_path / "signalized")
     compiled = sumolib.net.readNet(output["net"], withInternal=True)
     assert [light.getID() for light in compiled.getTrafficLights()] == [center.id]
     assert compiled.getNode(center.id).getType() == "traffic_light"
@@ -369,6 +420,25 @@ def test_editor_actions_update_junction_type_and_manual_lane_pair():
     serialized = {node["id"]: node for node in result["network"]["nodes"]}
     assert serialized[center.id]["type"] == "traffic_light"
     assert editor.network.nodes[center.id].type == "traffic_light"
+    assert dispatch_editor(editor, {"type": "undo"})["changed"]
+    assert editor.network.nodes[center.id].type == "priority"
+    assert dispatch_editor(editor, {"type": "redo"})["changed"]
+    assert editor.network.nodes[center.id].type == "traffic_light"
+
+
+def test_pedestrian_signal_tool_promotes_node_to_signalized_junction_and_is_undoable():
+    from roads.editor import Editor
+    from roads.input import dispatch_editor
+
+    network, center = four_way_graph()
+    editor = Editor(network)
+    result = dispatch_editor(editor, {"type": "toggle_ped_signal", "node_id": center.id})
+    assert result["changed"] and result["enabled"]
+    assert editor.network.nodes[center.id].type == "traffic_light"
+    assert "pedestrian_signal" in editor.network.nodes[center.id].flags
+    dispatch_editor(editor, {"type": "undo"})
+    assert editor.network.nodes[center.id].type == "priority"
+    assert "pedestrian_signal" not in editor.network.nodes[center.id].flags
 
 
 def test_signal_plan_rejects_unknown_lane_pairs_before_overwriting_the_existing_plan():

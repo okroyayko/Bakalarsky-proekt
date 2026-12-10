@@ -370,7 +370,6 @@ class Editor:
             new_ids = self._add_length_limited_curve(curve, start_node.id, end_node.id,
                                                      role=role, structure=structure)
             self._split_crossings(new_ids)
-            self._auto_signal_custom_junctions()
             if role == "slip_lane":
                 for node_id in (start_node.id, end_node.id):
                     node = self.network.nodes[node_id]
@@ -383,17 +382,6 @@ class Editor:
         except Exception:
             self.network.replace_with(Network.from_dict(before))
             raise
-
-    def _auto_signal_custom_junctions(self) -> None:
-        """Signalize at-grade junctions that include a user-drawn road."""
-        for node in self.network.nodes.values():
-            if len(node.segment_ids) < 3:
-                continue
-            has_custom_arm = any(
-                not self.network.road_types[self.network.segments[segment_id].road_type].id.startswith("base-")
-                for segment_id in node.segment_ids)
-            if has_custom_arm:
-                self.network.set_node_type(node.id, "traffic_light")
 
     def _materialize(self, snap: SnapResult, elevation: float):
         if snap.node_id and snap.node_id in self.network.nodes:

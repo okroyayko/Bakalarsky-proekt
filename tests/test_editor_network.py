@@ -58,7 +58,8 @@ def test_angled_tee_junction_gets_crosswalks_outside_the_junction():
     }, {
         "kind": "road", "points": [[280, 220], [340, 250]],
         "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5,
-    }], path(load_config()["network"]["net_file"]))
+    }, {"kind": "signal", "point": [340, 250]}],
+        path(load_config()["network"]["net_file"]))
     try:
         from roads.model import Network
         from sim.sumo_api import sumolib
@@ -77,10 +78,14 @@ def test_angled_tee_junction_gets_crosswalks_outside_the_junction():
                    for source in incoming for target in outgoing)
 
         root = ET.parse(workspace["net_file"]).getroot()
+        graph_crossings = [crossing for crossing in ET.parse(
+            os.path.join(workspace["directory"], "roads.con.xml")).getroot().findall("crossing")
+                           if crossing.get("node") == junction.id]
         crossings = [edge for edge in root.findall("edge")
                      if edge.get("function") == "crossing"
                      and set(edge.get("crossingEdges", "").split()).intersection(workspace["custom_edges"])]
-        assert len(crossings) >= 3
+        assert len(graph_crossings) >= 3
+        assert crossings
         for crossing in crossings:
             lane = crossing.find("lane")
             coords = [tuple(map(float, point.split(",")[:2]))
@@ -201,7 +206,7 @@ def test_auto_intersection_compiles_to_one_additional_traffic_light():
         shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
-def test_every_edited_at_grade_intersection_gets_vehicle_and_pedestrian_signals():
+def test_edited_intersections_stay_unsignalized_until_a_user_sets_a_signal():
     from sim.intersection import Intersection
     from sim.sumo_api import sumolib
     from web.geometry import network_geometry
@@ -219,7 +224,7 @@ def test_every_edited_at_grade_intersection_gets_vehicle_and_pedestrian_signals(
         tls = network.getTrafficLights()
         generated_ids = set(workspace["tls_ids"])
         assert {light.getID() for light in tls} == generated_ids
-        assert len(tls) >= 2  # edited three-arm junctions also receive signals
+        assert len(tls) == len(generated_ids) == 1
         root = ET.parse(workspace["net_file"]).getroot()
         programs = {logic.get("id"): [phase.get("state", "") for phase in logic.findall("phase")]
                     for logic in root.findall("tlLogic")}
@@ -260,7 +265,7 @@ def test_road_endpoint_snapped_to_existing_road_remains_connected_after_netconve
         network = sumolib.net.readNet(workspace["net_file"], withInternal=True)
         junction = next(node for node in network.getNodes()
                         if tuple(round(value, 2) for value in node.getCoord()) == (400.0, 250.0))
-        assert junction.getType() == "traffic_light"
+        assert junction.getType() == "priority"
         incoming_base = [edge for edge in network.getEdges()
                          if edge.getToNode() == junction and edge.getID() not in workspace["custom_edges"]]
         outgoing_custom = [edge for edge in network.getEdges()

@@ -109,6 +109,7 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
         result.append({"nodeId": node.id, "center": [node.x, node.y], "surface": surface,
                        "corners": [[[x, y] for x, y in curve] for curve in curves],
                        "type": node.type,
+                       "flags": sorted(node.flags),
                        "crosswalks": [segment.id for segment in incident
                                       if segment.crosswalk_start or segment.crosswalk_end],
                        "lanes": lanes,
