@@ -387,8 +387,8 @@ def test_controlled_trips_get_random_destinations_on_editor_side_streets():
     config["network"]["net_file"] = workspace["net_file"]
     config["network"]["additional"] = [path("network/vtypes.add.xml"), workspace["detectors"]]
     config["network"]["tls_id"] = workspace["tls_id"]
-    sim = Simulation(config, "fixed", level=1.0, seed=23, warmup=0,
-                     duration=15, step_length=0.5)
+    sim = Simulation(config, "fixed", level=2.0, seed=23, warmup=0,
+                     duration=150, step_length=0.5)
     try:
         sim.start()
         from sim.sumo_api import traci
@@ -398,6 +398,10 @@ def test_controlled_trips_get_random_destinations_on_editor_side_streets():
         assert random_route_ids, "controlled trips never get destinations on editor roads"
         assert any(set(traci.route.getEdges(route_id)).intersection(workspace["custom_edges"])
                    for route_id in random_route_ids)
+        for _ in range(300):
+            sim.step()
+        assert any(traci.vehicle.getRoadID(vehicle_id) in workspace["custom_edges"]
+                   for vehicle_id in traci.vehicle.getIDList())
     finally:
         sim.close()
         shutil.rmtree(workspace["directory"], ignore_errors=True)
