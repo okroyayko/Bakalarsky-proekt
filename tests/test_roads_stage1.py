@@ -328,11 +328,14 @@ def test_road_editor_api_keeps_independent_sessions():
     first_id, second_id = str(uuid.uuid4()), str(uuid.uuid4())
     initial = server.api_road_editor(first_id)
     assert initial["created"] and initial["session_id"] == first_id and initial["phase"] == "start"
+    assert initial["snap_radius"] == config.SNAP_RADIUS
+    assert initial["network"]["segments"]
     assert "state" not in initial
     server.api_road_editor(second_id)
     started = server.api_road_editor_event({"session_id": first_id, "action": {
         "type": "click", "point": [5000, 5000], "lane_count": 1,
         "direction": "forward", "sidewalk_width": 0}})
+    assert started["snap_radius"] == config.SNAP_RADIUS
     resumed = server.api_road_editor(first_id)
     finished = server.api_road_editor_event({"session_id": first_id, "action": {
         "type": "click", "point": [5100, 5000], "lane_count": 1,

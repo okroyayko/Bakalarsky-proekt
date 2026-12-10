@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from roads import config
 from roads.editor import Editor
 from roads.model import Lane, Network, RoadType, SignalPlan
 from roads.render import junction_items, preview_item, road_items, road_node_items
@@ -388,6 +389,7 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
     result.update({"items": road_items(editor), "preview": preview_item(editor),
                    "junctions": junction_items(editor), "phase": editor.phase,
                    "nodes": road_node_items(editor),
+                   "snap_radius": config.SNAP_RADIUS,
                    "network": editor.network.to_dict(),
                    "start_snap": editor.start_snap.to_dict() if editor.start_snap else None,
                    "control_point": list(editor.control_point) if editor.control_point else None,

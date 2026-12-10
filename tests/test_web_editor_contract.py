@@ -73,7 +73,7 @@ def test_editor_keeps_roads_flat_and_uses_graph_snapping():
     markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
     styles = (ROOT / "web/static/style.css").read_text(encoding="utf-8")
     assert 'start_elevation:0,elevation:0,structure:"ground"' in script
-    assert 'point:p,...settings' in script
+    assert 'point:snapRoadPoint(p,roadStart),...settings' in script
     assert 'data-tool="elevation"' not in markup
     assert 'id="editStartElevation"' not in markup
     assert '<details class="editor-advanced">' in markup
@@ -88,7 +88,7 @@ def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live(
     assert 'forward>0&&reverse>0&&boundary===reverse?"solid":"dashed"' in script
     assert 'drawRoadLaneMarkings(points,forward,reverse)' in script
     assert 'networkDirty=true;staticDirty=true;rebuildSnapIndex()' in script
-    assert 'point:p,...settings' in script
+    assert 'point:snapRoadPoint(p,roadStart),...settings' in script
     assert "mapa sa automaticky zostavuje." in script
 
 
@@ -128,6 +128,17 @@ def test_road_changes_are_applied_while_editor_remains_open():
     assert "function scheduleNetworkApply()" in script
     assert "if(changed){editorRevision++;networkDirty=true;staticDirty=true;rebuildSnapIndex();scheduleNetworkApply();}" in script
     assert "networkAutoApplying=true" in script
+
+
+def test_road_snap_preview_uses_server_graph_and_matching_world_radius():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    server = (ROOT / "web/server.py").read_text(encoding="utf-8")
+    assert '"network": editor.network.to_dict(), "snap_radius": config.SNAP_RADIUS' in server
+    assert "roadSnapRadius=data.snap_radius" in script
+    assert "function rebuildSnapIndex(){editorSnapCells=new Map();editorSnapNodeCells=new Map();const graph=roadCoreGraph" in script
+    assert "function snapRoadPoint(p,anchor=roadStart){const threshold=roadSnapRadius" in script
+    assert 'point:snapRoadPoint(p,roadStart)' in script
+    assert "14/Math.max(.05,view.scale)" not in script[script.index("function snapRoadPoint"):script.index("function addIntersection")]
 
 
 def test_static_map_draws_generated_lane_styles_without_gutters():
