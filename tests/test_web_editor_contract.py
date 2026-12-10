@@ -97,11 +97,13 @@ def test_editor_road_shoulders_use_rounded_ribbons_and_hubs_cover_seams():
     start = script.index("function drawEditItems()")
     end = script.index("// --------------------------------------------------------------- spravy", start)
     renderer = script[start:end]
-    assert 'ctx.lineWidth=px(roadWidth+2*sidewalk)' in renderer
-    assert 'ctx.lineCap="round";ctx.lineJoin="round"' in renderer
-    roads = renderer.index('ctx.strokeStyle=o.kind!=="road"')
+    assert 'roadWidth+2*sidewalk' in renderer
+    assert 'round_start:o.roundStart,round_end:o.roundEnd' in renderer
+    assert 'strokeLaneShape(ctx,{shape:points,round_start:o.roundStart,round_end:o.roundEnd}' in renderer
+    roads = renderer.index('o.kind!=="road"?"#343a40"')
     junction_fill = renderer.index("// Draw the asphalt hub after road shoulders")
     assert roads < junction_fill
+    assert 'ctx.lineCap="round";ctx.lineJoin="round"' not in renderer
     assert "offsetRoadPath(points,side*(roadWidth/2+sidewalk/2))" not in renderer
 
 

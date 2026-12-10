@@ -3,7 +3,7 @@ import math
 
 from roads.geometry import bezier_tangent, rounded_junction_corners
 from roads.editor import Editor
-from roads.render import junction_items
+from roads.render import junction_items, road_items
 from roads.model import RoadType
 
 
@@ -78,3 +78,20 @@ def test_slip_lane_merge_is_rendered_as_a_merge_not_an_intersection_island():
     editor.network.add_segment(center.id, north.id, (0, 50), (0, 50), road_type.id,
                                role="slip_lane")
     assert junction_items(editor) == []
+
+
+def test_road_caps_are_round_only_at_true_dead_ends():
+    editor = Editor()
+    road = RoadType.standard(1, "both", sidewalk_width=2.5)
+    editor.network.road_types[road.id] = road
+    center = editor.network.add_node((0, 0), node_id="junction")
+    endpoints = [editor.network.add_node(point, node_id=f"end-{index}")
+                 for index, point in enumerate(((-60, 0), (60, 0), (0, 60)))]
+    for endpoint in endpoints:
+        delta = (endpoint.x - center.x, endpoint.y - center.y)
+        tangent = (delta[0] / 3, delta[1] / 3)
+        editor.network.add_segment(center.id, endpoint.id, tangent, tangent, road.id)
+
+    items = road_items(editor)
+    assert len(items) == 3
+    assert all(not item["roundStart"] and item["roundEnd"] for item in items)
