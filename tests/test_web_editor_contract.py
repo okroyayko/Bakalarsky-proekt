@@ -142,8 +142,20 @@ def test_road_snap_preview_uses_server_graph_and_matching_world_radius():
     assert "roadSnapMaxRadius=data.snap_radius_max" in script
     assert "function rebuildSnapIndex(){editorSnapCells=new Map();editorSnapNodeCells=new Map();const graph=roadCoreGraph" in script
     assert "function snapRadiusForView(){return Math.min(roadSnapMaxRadius,Math.max(.5,14/Math.max(.05,view.scale)));}" in script
-    assert "function snapRoadPoint(p,anchor=roadStart){const threshold=snapRadiusForView()" in script
+    assert "function snapRoadPoint(p,anchor=roadStart){\n const threshold=snapRadiusForView()" in script
     assert 'point:snapRoadPoint(p,roadStart),snap_radius:lastSnap?snapRadiusForView():0' in script
+
+
+def test_road_builder_has_optional_grid_and_circle_guides():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
+    assert 'id="roadGridSnap"' in markup and 'id="roadGridSize"' in markup
+    assert 'id="roadCircleGuide"' in markup
+    assert 'localStorage.setItem("road-editor-grid-snap"' in script
+    assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
+    assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
+    assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
+    assert 'style.css?v=12' in markup and 'app.js?v=33' in markup
 
 
 def test_static_map_draws_generated_lane_styles_without_gutters():
