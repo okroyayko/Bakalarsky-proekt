@@ -500,6 +500,25 @@ function polyline(g, shape) {
   shape.forEach(([x, y], i) => { const [sx, sy] = W2S(x, y); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); });
 }
 
+function strokeLaneShape(g, lane, color, width) {
+  const shape = lane.shape || [];
+  if (shape.length < 2) return;
+  polyline(g, shape);
+  g.strokeStyle = color;
+  g.lineWidth = Math.max(1, px(width));
+  g.lineCap = "butt";
+  g.stroke();
+  // Keep intersections flush; only true network dead ends receive rounded caps.
+  g.fillStyle = color;
+  for (const [point, enabled] of [[shape[0], lane.round_start], [shape.at(-1), lane.round_end]]) {
+    if (!enabled) continue;
+    const [x, y] = W2S(...point);
+    g.beginPath();
+    g.arc(x, y, g.lineWidth / 2, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
 function drawStatic() {
   const g = staticLayer.getContext("2d");
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -510,16 +529,16 @@ function drawStatic() {
   // Edge sidewalks sit under roads so their inner edge cannot cover asphalt.
   for (const l of net.lanes) {
     if (l.kind === "sidewalk") {
-      polyline(g, l.shape); g.strokeStyle = COLORS.sidewalk; g.lineWidth = px(l.width); g.lineCap = "round"; g.stroke();
+      strokeLaneShape(g, l, COLORS.sidewalk, l.width);
     }
   }
 
   const roads = net.lanes.filter((l) => l.kind === "road" && !l.internal);
   for (const l of roads) {
-    polyline(g, l.shape); g.strokeStyle = COLORS.marking; g.lineWidth = px(l.width + 0.4); g.lineCap = "round"; g.stroke();
+    strokeLaneShape(g, l, COLORS.marking, l.width + 0.4);
   }
   for (const l of roads) {
-    polyline(g, l.shape); g.strokeStyle = COLORS.asphalt; g.lineWidth = Math.max(1, px(l.width + 0.1)); g.lineCap = "round"; g.stroke();
+    strokeLaneShape(g, l, COLORS.asphalt, l.width + 0.1);
   }
   // plocha krizovatky
   for (const j of net.junctions) {

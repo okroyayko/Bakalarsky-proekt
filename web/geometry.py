@@ -148,6 +148,8 @@ def network_geometry(inter, *, suppress_junctions=()):
                 kind = "other"
             lanes.append({"id": ln.getID(), "edge": e.getID(), "kind": kind,
                           "internal": f != "", "width": _r(ln.getWidth()),
+                          "round_start": f == "" and e.getFromNode().getType() == "dead_end",
+                          "round_end": f == "" and e.getToNode().getType() == "dead_end",
                           "shape": _shape(ln.getShape())})
 
     junctions = []

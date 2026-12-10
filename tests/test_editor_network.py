@@ -122,6 +122,8 @@ def test_static_map_drops_sumo_dead_end_wedges_and_keeps_real_junction(tmp_path)
     junction_ids = {item["id"] for item in geometry["junctions"]}
     assert center.id in junction_ids
     assert not terminal_ids.intersection(junction_ids)
+    assert any(lane["round_start"] or lane["round_end"] for lane in geometry["lanes"]
+               if lane["kind"] in ("road", "sidewalk"))
 
 
 def test_explicit_crosswalk_is_exported_as_split_sumo_crossings():

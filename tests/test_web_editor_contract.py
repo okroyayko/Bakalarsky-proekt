@@ -134,7 +134,9 @@ def test_static_map_draws_generated_lane_styles_without_gutters():
     assert "l.width + 0.4" in script and "l.width + 0.1" in script
     assert 'const dash = Math.max(3, px(2.2))' in script
     assert "isJunction(points[0])?7:0" in script
-    assert 'g.lineCap = "round"; g.stroke();' in script
+    assert "function strokeLaneShape(g, lane, color, width)" in script
+    assert 'g.lineCap = "butt";' in script
+    assert "lane.round_start" in script and "lane.round_end" in script
 
 
 def test_static_map_does_not_render_sumos_triangular_dead_end_shapes():
