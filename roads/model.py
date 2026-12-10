@@ -100,7 +100,7 @@ class RoadType:
     def standard(cls, lane_count: int = 1, direction: str = "both", *,
                  lane_width: float = 3.2, sidewalk_width: float = 2.5,
                  reverse_lane_count: int | None = None, speed_limit: float = 13.89) -> RoadType:
-        lane_count = min(4, max(0, int(lane_count)))
+        lane_count = min(8, max(0, int(lane_count)))
         if direction == "both":
             forward, backward = lane_count, lane_count if reverse_lane_count is None else reverse_lane_count
         elif direction in ("forward",):
@@ -110,7 +110,7 @@ class RoadType:
         else:
             raise ValueError(f"Neznámy smer premávky: {direction}.")
         if reverse_lane_count is not None and direction == "both":
-            backward = min(4, max(0, int(reverse_lane_count)))
+            backward = min(8, max(0, int(reverse_lane_count)))
         return cls.from_lane_counts(forward, backward, lane_width=lane_width,
                                     sidewalk_width=sidewalk_width, speed_limit=speed_limit)
 
@@ -118,7 +118,7 @@ class RoadType:
     def from_lane_counts(cls, forward: int, backward: int, *, lane_width: float = 3.2,
                          sidewalk_width: float = 2.5, speed_limit: float = 13.89) -> RoadType:
         """Build centered, contiguous lanes for independently sized directions."""
-        forward, backward = min(4, max(0, int(forward))), min(4, max(0, int(backward)))
+        forward, backward = min(8, max(0, int(forward))), min(8, max(0, int(backward)))
         total = forward + backward
         if total == 0:
             raise ValueError("Cesta musí mať aspoň jeden jazdný pruh.")

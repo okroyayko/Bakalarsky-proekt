@@ -117,8 +117,8 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
         if not isinstance(points, list) or len(points) < 2:
             continue
         try:
-            forward = max(0, min(4, int(item.get("lanesForward", item.get("lanes", 1)))))
-            backward = max(0, min(4, int(item.get("lanesReverse", item.get("lanes", 1)))))
+            forward = max(0, min(8, int(item.get("lanesForward", item.get("lanes", 1)))))
+            backward = max(0, min(8, int(item.get("lanesReverse", item.get("lanes", 1)))))
             sidewalk = max(0.0, min(8.0, float(item.get("sidewalkWidth", 2.5))))
             speed = float(item.get("speed", 13.89))
             coords = [tuple(map(float, point)) for point in points]

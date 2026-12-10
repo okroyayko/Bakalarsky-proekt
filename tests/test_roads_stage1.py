@@ -174,6 +174,28 @@ def test_asymmetric_lane_layout_is_centered_and_carries_speed_limit():
         RoadType.from_lane_counts(0, 0)
 
 
+def test_road_presets_support_eight_lanes_per_direction(tmp_path):
+    import xml.etree.ElementTree as ET
+
+    from roads.sumo_export import write_plain_files
+
+    road = RoadType.from_lane_counts(8, 8, sidewalk_width=3.0)
+    assert sum(lane.direction == "forward" for lane in road.lanes) == 8
+    assert sum(lane.direction == "backward" for lane in road.lanes) == 8
+    assert max(abs(lane.offset) for lane in road.lanes) == pytest.approx(24.0)
+    assert len(RoadType.standard(12, "forward").lanes) == 8
+
+    network = Network()
+    network.road_types[road.id] = road
+    start = network.add_node((0, 0), node_id="motorway-start")
+    end = network.add_node((200, 0), node_id="motorway-end")
+    network.add_segment(start.id, end.id, (200 / 3, 0), (200 / 3, 0), road.id)
+    files = write_plain_files(network, tmp_path)
+    edges = ET.parse(files["edges"]).getroot().findall("edge")
+    assert sorted(edge.get("numLanes") for edge in edges) == ["8", "8"]
+    assert sum(len(edge.findall("lane")) for edge in edges) == 16
+
+
 def test_web_editor_settings_create_asymmetric_road_with_speed():
     editor = Editor()
     settings = {"lanes_forward": 3, "lanes_reverse": 1,

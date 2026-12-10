@@ -80,6 +80,9 @@ def test_editor_keeps_roads_flat_and_uses_graph_snapping():
     assert 'id="editExit"' in markup
     assert 'Všetky cesty sa vytvárajú na jednej úrovni.' in markup
     assert 'data-tool="road" class="selected"' in markup
+    assert 'data-road-preset="eight">Diaľnica 8 + 8' in markup
+    assert '<option value="8">8</option>' in markup
+    assert 'eight:[8,8,3]' in script
     assert '.edit-toggle.editor-open { left:290px; }' in styles
 
 
