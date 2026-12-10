@@ -55,14 +55,42 @@ def test_manual_connections_override_auto_generated_connections():
     assert network.connections_for_node(center.id) != [override]
 
 
-def test_crosswalk_flags_and_signal_plan_round_trip_in_json_v4():
+def test_manual_lane_choices_survive_graph_extension_and_v4_migration():
+    network, center = four_way_graph()
+    automatic_before = network.auto_connections(center.id)
+    blocked = automatic_before[-1]
+    allowed = automatic_before[:-1]
+    network.set_node_connections(center.id, allowed)
+
+    old_graph = network.to_dict()
+    old_graph["version"] = 4
+    for node in old_graph["nodes"]:
+        node.pop("manual_connection_keys", None)
+    migrated = Network.from_dict(old_graph)
+    new_end = migrated.add_node((0, 100), node_id="new-arm")
+    migrated.add_segment(center.id, new_end.id, (0, 100 / 3), (0, 100 / 3),
+                         next(iter(migrated.road_types)))
+
+    active = migrated.connections_for_node(center.id)
+    automatic_after = migrated.auto_connections(center.id)
+    new_connections = set(automatic_after) - set(automatic_before)
+    assert new_connections
+    assert blocked not in active
+    assert set(allowed).issubset(active)
+    assert new_connections.issubset(set(active))
+
+    round_trip = Network.from_dict(migrated.to_dict())
+    assert set(round_trip.connections_for_node(center.id)) == set(active)
+
+
+def test_crosswalk_flags_and_signal_plan_round_trip_in_json_v5():
     network, center = four_way_graph()
     segment = next(iter(network.segments.values()))
     network.set_crosswalk(segment.id, at_start=True)
     network.set_node_type(center.id, "traffic_light")
     center.signal_plan = SignalPlan([["s1:forward-0>s2:backward-0"]], [24])
     saved = network.to_dict()
-    assert saved["version"] == 4
+    assert saved["version"] == 5
     loaded = Network.from_dict(saved)
     assert loaded.nodes[center.id].type == "traffic_light"
     assert loaded.nodes[center.id].signal_plan.durations == [24]

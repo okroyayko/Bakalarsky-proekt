@@ -178,6 +178,7 @@ class Node:
     connections: list[Connection] = field(default_factory=list)
     manual_connections: bool = False
     signal_plan: SignalPlan | None = None
+    manual_connection_keys: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not all(math.isfinite(value) for value in (self.x, self.y, self.elevation)):
@@ -194,7 +195,8 @@ class Node:
                 "segment_ids": sorted(self.segment_ids), "flags": sorted(self.flags),
                 "type": self.type, "connections": [item.to_dict() for item in self.connections],
                 "manual_connections": self.manual_connections,
-                "signal_plan": self.signal_plan.to_dict() if self.signal_plan else None}
+                "signal_plan": self.signal_plan.to_dict() if self.signal_plan else None,
+                "manual_connection_keys": self.manual_connection_keys[:]}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Node:
@@ -203,7 +205,8 @@ class Node:
                    set(data.get("flags", [])), str(data.get("type", "priority")),
                    [Connection.from_dict(item) for item in data.get("connections", [])],
                    bool(data.get("manual_connections", False)),
-                   SignalPlan.from_dict(data.get("signal_plan")))
+                   SignalPlan.from_dict(data.get("signal_plan")),
+                   list(map(str, data.get("manual_connection_keys", []))))
 
 
 @dataclass
@@ -298,12 +301,35 @@ class Network:
 
     def connections_for_node(self, node_id: str) -> list[Connection]:
         node = self.nodes[node_id]
-        return list(node.connections) if node.manual_connections else self.auto_connections(node_id)
+        automatic = self.auto_connections(node_id)
+        if not node.manual_connections:
+            return automatic
+        automatic_by_key = {f"{item.in_lane}>{item.out_lane}": item for item in automatic}
+        allowed = [automatic_by_key.get(f"{item.in_lane}>{item.out_lane}", item)
+                   for item in node.connections]
+        allowed_keys = {f"{item.in_lane}>{item.out_lane}" for item in allowed}
+        known_connections = set(node.manual_connection_keys)
+        # A manually edited junction keeps its choices for existing lanes.
+        # Connections that use a lane added later follow the normal automatic
+        # rules, so extending the road graph does not silently strand a new arm.
+        for connection in automatic:
+            key = f"{connection.in_lane}>{connection.out_lane}"
+            if key not in allowed_keys and key not in known_connections:
+                allowed.append(connection)
+                allowed_keys.add(key)
+        return allowed
+
+    def connection_keys_at_node(self, node_id: str) -> set[str]:
+        if node_id not in self.nodes:
+            raise ValueError(f"Uzol {node_id} sa v cestnej sieti nenašiel.")
+        return {f"{item.in_lane}>{item.out_lane}" for item in self.auto_connections(node_id)}
 
     def set_node_connections(self, node_id: str, connections: list[Connection] | None) -> None:
         node = self.nodes[node_id]
         node.manual_connections = connections is not None
         node.connections = list(connections or [])
+        node.manual_connection_keys = (sorted(self.connection_keys_at_node(node_id))
+                                       if connections is not None else [])
 
     def set_node_type(self, node_id: str, node_type: str) -> None:
         if node_type not in NODE_TYPES:
@@ -355,7 +381,7 @@ class Network:
         return segment
 
     def to_dict(self) -> dict[str, Any]:
-        return {"format": "krizovatka-roads", "version": 4,
+        return {"format": "krizovatka-roads", "version": 5,
                 "nodes": [node.to_dict() for node in self.nodes.values()],
                 "segments": [segment.to_dict() for segment in self.segments.values()],
                 "road_types": [road_type.to_dict() for road_type in self.road_types.values()],
@@ -369,7 +395,7 @@ class Network:
         if data.get("format") not in (None, "krizovatka-roads"):
             raise ValueError("Súbor neobsahuje cestný graf.")
         version = int(data.get("version", 1))
-        if version > 4:
+        if version > 5:
             raise ValueError("Súbor cestnej siete má novšiu nepodporovanú verziu.")
         road_types = {road_type.id: road_type for road_type in
                       (RoadType.from_dict(item) for item in data.get("road_types", []))}
@@ -403,6 +429,13 @@ class Network:
             network.segments[segment.id] = segment
             network.nodes[segment.start_node].segment_ids.add(segment.id)
             network.nodes[segment.end_node].segment_ids.add(segment.id)
+        if version < 5:
+            # Prior versions stored the full allowed-connection list without
+            # a connection topology snapshot. Seed it from the loaded graph so
+            # later graph edits can distinguish new turns from old choices.
+            for node in network.nodes.values():
+                if node.manual_connections and not node.manual_connection_keys:
+                    node.manual_connection_keys = sorted(network.connection_keys_at_node(node.id))
         return network
 
     def replace_with(self, other: Network) -> None:

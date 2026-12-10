@@ -100,6 +100,7 @@ def flatten_network(network: Network) -> Network:
             # overrides and regenerate legal movements from its new topology.
             existing.manual_connections = False
             existing.connections.clear()
+            existing.manual_connection_keys.clear()
         for segment_id in node.segment_ids:
             segment = network.segments[segment_id]
             if segment.start_node == node_id:
@@ -437,7 +438,8 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         if pair is None:
             raise ValueError("Zvolені смуги не утворюють дозволений поворот.")
         node = editor.network.nodes[node_id]
-        overrides = list(node.connections) if node.manual_connections else editor.network.auto_connections(node_id)
+        overrides = (editor.network.connections_for_node(node_id) if node.manual_connections
+                     else editor.network.auto_connections(node_id))
         if pair in overrides:
             overrides.remove(pair)
         else:
