@@ -110,6 +110,9 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
                        "crosswalks": [segment.id for segment in incident
                                       if segment.crosswalk_start or segment.crosswalk_end],
                        "lanes": lanes,
+                       "automaticConnections": [connection.to_dict()
+                                                for connection in editor.network.auto_connections(node.id)],
+                       "manualConnections": node.manual_connections,
                        "connections": [connection.to_dict()
                                       for connection in editor.network.connections_for_node(node.id)]})
     return result

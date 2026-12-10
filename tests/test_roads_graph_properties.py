@@ -29,6 +29,21 @@ def test_node_controls_default_to_priority_and_autogenerate_lane_connections():
     assert all(connection.in_lane != connection.out_lane for connection in connections)
 
 
+def test_junction_render_data_exposes_active_and_available_turns_for_lane_arrows():
+    from roads.editor import Editor
+    from roads.render import junction_items
+
+    network, center = four_way_graph()
+    editor = Editor(network)
+    available = network.auto_connections(center.id)
+    active = available[:1]
+    network.set_node_connections(center.id, active)
+    junction = next(item for item in junction_items(editor) if item["nodeId"] == center.id)
+    assert junction["manualConnections"] is True
+    assert junction["connections"] == [connection.to_dict() for connection in active]
+    assert junction["automaticConnections"] == [connection.to_dict() for connection in available]
+
+
 def test_manual_connections_override_auto_generated_connections():
     network, center = four_way_graph()
     override = Connection("s1:forward-0", "s2:backward-0", "right")

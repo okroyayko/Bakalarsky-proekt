@@ -155,7 +155,7 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=12' in markup and 'app.js?v=34' in markup
+    assert 'style.css?v=12' in markup and 'app.js?v=36' in markup
 
 
 def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
@@ -167,6 +167,18 @@ def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
     assert 'backward_outer_kind:$("#editBackwardOuterKind").value' in script
     assert 'drawDedicatedLaneMarkings(points,o.laneKindsForward,o.laneKindsReverse)' in script
     assert '"bus_lane","bicycle_lane"' in script
+
+
+def test_lane_turn_tool_draws_active_and_disabled_turn_arrows_for_selected_lane():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    renderer = (ROOT / "roads/render.py").read_text(encoding="utf-8")
+    assert 'function drawLaneTurnArrow(junction,connection,enabled,index)' in script
+    assert 'candidates.filter(item=>item.in_lane===selectedLaneStart.lane.key)' in script
+    assert 'enabled?"#16a34a":"#ef4444"' in script
+    assert '"automaticConnections": [connection.to_dict()' in renderer
+    assert 'selectedLaneStart=null' in script
+    assert 'function laneTurnArrowDistance(point,junction,connection,index)' in script
+    assert 'e.stopImmediatePropagation();sendRoadAction({type:"connect_lanes"' in script
 
 
 def test_static_map_draws_generated_lane_styles_without_gutters():
