@@ -340,6 +340,9 @@ def test_drawn_road_is_built_and_used_by_traffic(controller):
                          duration=100, step_length=0.5)
         sim.start()
         from sim.sumo_api import traci
+        from roads.constants import EDITOR_EDGE_PREFIX
+
+        assert all(edge_id.startswith(EDITOR_EDGE_PREFIX) for edge_id in workspace["custom_edges"])
 
         street_turns = [
             probability
@@ -372,6 +375,31 @@ def test_drawn_road_is_built_and_used_by_traffic(controller):
     finally:
         if sim is not None:
             sim.close()
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
+def test_controlled_trips_get_random_destinations_on_editor_side_streets():
+    config = copy.deepcopy(load_config())
+    workspace = build_editor_network([{
+        "kind": "road", "points": [[540, 250], [540, 340]],
+        "lanesForward": 1, "lanesReverse": 1, "sidewalkWidth": 2.5,
+    }], path(config["network"]["net_file"]))
+    config["network"]["net_file"] = workspace["net_file"]
+    config["network"]["additional"] = [path("network/vtypes.add.xml"), workspace["detectors"]]
+    config["network"]["tls_id"] = workspace["tls_id"]
+    sim = Simulation(config, "fixed", level=1.0, seed=23, warmup=0,
+                     duration=15, step_length=0.5)
+    try:
+        sim.start()
+        from sim.sumo_api import traci
+
+        random_route_ids = [route_id for route_ids in sim.demand.route_variants.values()
+                            for route_id in route_ids if "-random-" in route_id]
+        assert random_route_ids, "controlled trips never get destinations on editor roads"
+        assert any(set(traci.route.getEdges(route_id)).intersection(workspace["custom_edges"])
+                   for route_id in random_route_ids)
+    finally:
+        sim.close()
         shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 

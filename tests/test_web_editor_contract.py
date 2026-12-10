@@ -63,7 +63,8 @@ def test_road_palette_and_graph_inspector_are_wired_to_canvas_tools():
         assert f'data-tool="{tool}"' in markup
     assert 'type:"set_node_type",node_id:selectedRoadNode' in script
     assert 'type:"connect_lanes",node_id:hit.node.nodeId' in script
-    assert 'lane.point[0]' in script and 'lane.point[1]' in script
+    assert 'distanceToPolyline(p,lane.path||[lane.point])' in script
+    assert '"path": [list(point) for point in path]' in (ROOT / "roads/render.py").read_text(encoding="utf-8")
     assert 'Povolené spojenia pre fázy' in script
     assert '"connections": [connection.to_dict()' in (ROOT / "roads/render.py").read_text(encoding="utf-8")
 
@@ -190,6 +191,15 @@ def test_crosswalk_tool_edits_graph_and_renders_graph_crossings():
     assert "drawCrosswalkMarking(crossing)" in script
     assert 'l.kind !== "crossing" || (editMode && networkDirty)' in script
     assert '"crossings": crosswalk_items(editor)' in (ROOT / "roads/input.py").read_text(encoding="utf-8")
+
+
+def test_lane_connector_hit_tests_actual_road_lane_geometry():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    renderer = (ROOT / "roads/render.py").read_text(encoding="utf-8")
+
+    assert "function distanceToPolyline(point, shape)" in script
+    assert "distanceToPolyline(p,lane.path||[lane.point])" in script
+    assert '"path": [list(point) for point in path]' in renderer
 
 
 def test_signal_tools_write_to_graph_and_legacy_markers_are_discarded_after_import():

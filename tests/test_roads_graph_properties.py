@@ -485,6 +485,13 @@ def test_junction_preview_exposes_legal_lane_pairs_for_signal_phase_editor():
     actual = {(item["in_lane"], item["out_lane"]) for item in view["connections"]}
     expected = {(item.in_lane, item.out_lane) for item in network.auto_connections(center.id)}
     assert actual == expected
+    assert view["lanes"]
+    for lane in view["lanes"]:
+        assert len(lane["path"]) >= 2
+        assert math.dist(center.point, lane["path"][0]) < 8
+        assert math.dist(center.point, lane["point"]) < 16
+        length = sum(math.dist(start, end) for start, end in zip(lane["path"], lane["path"][1:]))
+        assert length == pytest.approx(24)
 
 
 def test_bridge_ramp_keeps_z_profile_in_sumo_plainxml(tmp_path):

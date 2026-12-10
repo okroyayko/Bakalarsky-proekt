@@ -5,7 +5,46 @@ import math
 from typing import Any
 
 from roads.editor import Editor
-from roads.geometry import bezier_length, sample_bezier
+from roads.geometry import bezier_length, polyline_offset, sample_bezier
+
+
+def _lane_path_near_node(editor: Editor, segment, lane, at_start: bool,
+                         visible_length: float = 24.0) -> list[tuple[float, float]]:
+    """Return the rendered lane centerline from a junction toward its approach."""
+    curve = editor.curve_for(segment)
+    count = max(12, min(64, math.ceil(bezier_length(curve) / 3)))
+    centerline = sample_bezier(curve, count)
+    offset_line = polyline_offset(centerline, lane.offset)
+    if not at_start:
+        offset_line.reverse()
+
+    result = [offset_line[0]]
+    traveled = 0.0
+    for point in offset_line[1:]:
+        previous = result[-1]
+        length = math.dist(previous, point)
+        if length < 1e-9:
+            continue
+        if traveled + length >= visible_length:
+            ratio = (visible_length - traveled) / length
+            result.append((previous[0] + (point[0] - previous[0]) * ratio,
+                           previous[1] + (point[1] - previous[1]) * ratio))
+            break
+        result.append(point)
+        traveled += length
+    return result
+
+
+def _point_along_path(path: list[tuple[float, float]], distance: float) -> tuple[float, float]:
+    traveled = 0.0
+    for start, end in zip(path, path[1:]):
+        length = math.dist(start, end)
+        if traveled + length >= distance and length > 1e-9:
+            ratio = (distance - traveled) / length
+            return (start[0] + (end[0] - start[0]) * ratio,
+                    start[1] + (end[1] - start[1]) * ratio)
+        traveled += length
+    return path[-1]
 
 
 def road_items(editor: Editor, *, include_base: bool = False) -> list[dict[str, Any]]:
@@ -83,29 +122,16 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
         for segment in incident:
             road = editor.network.road_types[segment.road_type]
             at_start = segment.start_node == node.id
-            tangent = segment.start_direction if at_start else segment.end_direction
-            magnitude = math.hypot(*tangent) or 1.0
-            normal = (-tangent[1] / magnitude, tangent[0] / magnitude)
             for lane in road.lanes:
                 if lane.kind not in ("car", "bus", "bicycle"):
                     continue
                 incoming = ((at_start and lane.direction == "backward")
                             or (not at_start and lane.direction == "forward"))
-                if incoming and at_start:
-                    direction = (-tangent[0], -tangent[1])
-                elif incoming:
-                    direction = (tangent[0], tangent[1])
-                elif at_start:
-                    direction = (tangent[0], tangent[1])
-                else:
-                    direction = (-tangent[0], -tangent[1])
-                # Lane offsets are measured in the segment's start→end frame.
-                # At the end node, the outward tangent (and its normal) flips.
-                offset = lane.offset if at_start else -lane.offset
+                path = _lane_path_near_node(editor, segment, lane, at_start)
                 lanes.append({"key": f"{segment.id}:{lane.id}",
                               "role": "in" if incoming else "out",
-                              "point": [node.x + normal[0] * offset + direction[0] * 5,
-                                        node.y + normal[1] * offset + direction[1] * 5]})
+                              "point": list(_point_along_path(path, 8.0)),
+                              "path": [list(point) for point in path]})
         result.append({"nodeId": node.id, "center": [node.x, node.y], "surface": surface,
                        "corners": [[[x, y] for x, y in curve] for curve in curves],
                        "type": node.type,

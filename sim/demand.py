@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from roads.constants import EDITOR_EDGE_PREFIX
 from .sumo_api import traci
 
 FIELDS = ("vozidla_h", "chodci_h", "vlavo", "rovno", "vpravo", "nakladne", "autobusy")
@@ -299,7 +300,8 @@ class TrafficDemand:
         vehicle_edges = [edge.getID() for edge in self.inter.net.getEdges(withInternal=False)
                          if edge.getFunction() == "" and any(
                              edge.allows(kind) for kind in ("passenger", "bus", "truck"))]
-        editor_edges = [edge_id for edge_id in vehicle_edges if edge_id.startswith("editorroad_")]
+        editor_edges = [edge_id for edge_id in vehicle_edges
+                        if edge_id.startswith(EDITOR_EDGE_PREFIX)]
         if not editor_edges:
             return
         for movement in self.inter.movements:

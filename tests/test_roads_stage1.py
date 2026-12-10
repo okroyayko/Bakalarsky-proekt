@@ -201,6 +201,7 @@ def test_dedicated_bus_and_bicycle_lanes_survive_graph_export_and_rendering(tmp_
     from types import SimpleNamespace
 
     from roads.sumo_export import export_network, write_plain_files
+    from roads.constants import EDITOR_EDGE_PREFIX
     from web.geometry import network_geometry
 
     road = RoadType.from_lane_counts(
@@ -222,8 +223,10 @@ def test_dedicated_bus_and_bicycle_lanes_survive_graph_export_and_rendering(tmp_
     segment = network.add_segment(start.id, end.id, (100 / 3, 0), (100 / 3, 0), road.id)
     plain = write_plain_files(network, tmp_path / "plain")
     edges = ET.parse(plain["edges"]).getroot().findall("edge")
-    forward_edge = next(edge for edge in edges if edge.get("id") == f"{segment.id}_f")
-    backward_edge = next(edge for edge in edges if edge.get("id") == f"{segment.id}_b")
+    forward_edge = next(edge for edge in edges
+                        if edge.get("id") == f"{EDITOR_EDGE_PREFIX}{segment.id}_f")
+    backward_edge = next(edge for edge in edges
+                         if edge.get("id") == f"{EDITOR_EDGE_PREFIX}{segment.id}_b")
     assert forward_edge.findall("lane")[0].get("allow") == "bus"
     assert backward_edge.findall("lane")[0].get("allow") == "bicycle"
 

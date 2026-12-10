@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from roads.geometry import polyline_offset, sample_bezier
+from roads.constants import EDITOR_EDGE_PREFIX
 from roads.model import Connection, Network, SignalPlan
 from sim.sumo_api import sumolib
 
@@ -67,6 +68,10 @@ def _edge_lane_rows(network: Network):
                 continue
             lanes.sort(key=lambda lane: lane.offset, reverse=direction == "backward")
             edge_id = _lane_edge_id(segment.id, direction)
+            if not road.id.startswith("base-"):
+                # The demand generator uses this marker to route trips from
+                # the controlled approaches into roads built in the editor.
+                edge_id = f"{EDITOR_EDGE_PREFIX}{edge_id}"
             segment_edge_ids.setdefault(segment.id, []).append(edge_id)
             center_offset = sum(lane.offset for lane in lanes) / len(lanes)
             directed_shape = shape if direction == "forward" else list(reversed(shape))
