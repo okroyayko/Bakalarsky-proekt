@@ -239,6 +239,19 @@ def test_json_with_graph_and_legacy_items_migrates_controls_together():
     assert migrated.nodes[center.id].type == "traffic_light"
 
 
+def test_legacy_pedestrian_signal_marker_promotes_its_junction():
+    migrated = migrate_legacy_map({"format": "krizovatka-editor", "version": 2,
+                                   "items": [{"kind": "road", "points": [
+                                       [-50, 0], [50, 0]], "lanesForward": 1,
+                                       "lanesReverse": 1},
+                                       {"kind": "road", "points": [
+                                           [0, -50], [0, 50]], "lanesForward": 1,
+                                        "lanesReverse": 1},
+                                       {"kind": "ped_signal", "point": [0, 0]}]})
+    node = min(migrated.nodes.values(), key=lambda item: math.dist(item.point, (0, 0)))
+    assert node.type == "traffic_light" and "pedestrian_signal" in node.flags
+
+
 def test_invalid_node_type_and_signal_plan_are_rejected():
     with pytest.raises(ValueError, match="typ križovatky"):
         Network.from_dict({"nodes": [{"id": "x", "x": 0, "y": 0, "type": "automatic"}]})

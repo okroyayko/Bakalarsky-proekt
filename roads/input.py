@@ -228,6 +228,7 @@ def import_legacy_controls(editor: Editor, items: list[dict[str, Any]]) -> None:
             if isinstance(point, (list, tuple)) and len(point) == 2:
                 node = nearest_node(tuple(map(float, point)))
                 if node:
+                    network.set_node_type(node.id, "traffic_light")
                     node.flags.add("pedestrian_signal")
         elif kind == "crossing":
             points = item.get("points")
