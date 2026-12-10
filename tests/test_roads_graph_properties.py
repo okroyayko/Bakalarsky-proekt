@@ -136,6 +136,35 @@ def test_network_rejects_non_finite_coordinates_before_export():
         network.add_node((float("nan"), 0))
 
 
+def test_auto_turns_do_not_connect_regular_lanes_to_bicycle_only_lanes():
+    network = Network()
+    car = RoadType.from_lane_counts(1, 0)
+    bicycle = RoadType.from_lane_counts(1, 0, forward_outer_kind="bicycle")
+    network.road_types.update({car.id: car, bicycle.id: bicycle})
+    center = network.add_node((0, 0), node_id="junction")
+    west = network.add_node((-40, 0), node_id="west")
+    north = network.add_node((0, 40), node_id="north")
+    east = network.add_node((40, 0), node_id="east")
+    south = network.add_node((0, -40), node_id="south")
+    network.add_segment(west.id, center.id, (40 / 3, 0), (40 / 3, 0), car.id,
+                        segment_id="in-car")
+    network.add_segment(north.id, center.id, (0, -40 / 3), (0, -40 / 3), bicycle.id,
+                        segment_id="in-bicycle")
+    network.add_segment(center.id, east.id, (40 / 3, 0), (40 / 3, 0), car.id,
+                        segment_id="out-car")
+    network.add_segment(center.id, south.id, (0, -40 / 3), (0, -40 / 3), bicycle.id,
+                        segment_id="out-bicycle")
+
+    pairs = {(connection.in_lane, connection.out_lane)
+             for connection in network.auto_connections(center.id)}
+    assert ("in-car:forward-0", "out-car:forward-0") in pairs
+    assert ("in-bicycle:forward-0", "out-bicycle:forward-0") in pairs
+    assert all(not incoming.startswith("in-car:") or not outgoing.startswith("out-bicycle:")
+               for incoming, outgoing in pairs)
+    assert all(not incoming.startswith("in-bicycle:") or not outgoing.startswith("out-car:")
+               for incoming, outgoing in pairs)
+
+
 def test_sumo_export_uses_graph_connections_controls_and_crosswalks(tmp_path):
     from sim.sumo_api import sumolib
 

@@ -196,6 +196,66 @@ def test_road_presets_support_eight_lanes_per_direction(tmp_path):
     assert sum(len(edge.findall("lane")) for edge in edges) == 16
 
 
+def test_dedicated_bus_and_bicycle_lanes_survive_graph_export_and_rendering(tmp_path):
+    import xml.etree.ElementTree as ET
+    from types import SimpleNamespace
+
+    from roads.sumo_export import export_network, write_plain_files
+    from web.geometry import network_geometry
+
+    road = RoadType.from_lane_counts(
+        2, 2, forward_outer_kind="bus", backward_outer_kind="bicycle")
+    for direction, dedicated in (("forward", "bus"), ("backward", "bicycle")):
+        lanes = [lane for lane in road.lanes if lane.direction == direction]
+        assert [lane.kind for lane in lanes] == ["car", dedicated]
+        expected = ("bus",) if dedicated == "bus" else ("bicycle",)
+        assert lanes[-1].allowed_vehicles == expected
+
+    restored = RoadType.from_dict(road.to_dict())
+    assert [(lane.direction, lane.kind) for lane in restored.lanes] == [
+        (lane.direction, lane.kind) for lane in road.lanes]
+
+    network = Network()
+    network.road_types[road.id] = road
+    start = network.add_node((0, 0), node_id="dedicated-start")
+    end = network.add_node((100, 0), node_id="dedicated-end")
+    segment = network.add_segment(start.id, end.id, (100 / 3, 0), (100 / 3, 0), road.id)
+    plain = write_plain_files(network, tmp_path / "plain")
+    edges = ET.parse(plain["edges"]).getroot().findall("edge")
+    forward_edge = next(edge for edge in edges if edge.get("id") == f"{segment.id}_f")
+    backward_edge = next(edge for edge in edges if edge.get("id") == f"{segment.id}_b")
+    assert forward_edge.findall("lane")[0].get("allow") == "bus"
+    assert backward_edge.findall("lane")[0].get("allow") == "bicycle"
+
+    compiled = export_network(network, tmp_path / "compiled")
+    from sim.sumo_api import sumolib
+
+    net = sumolib.net.readNet(compiled["net"], withInternal=True)
+    rendered = network_geometry(SimpleNamespace(
+        net=net, approaches=[], tls_id=None, center=(50, 0)))
+    bus_lanes = [lane for lane in rendered["lanes"] if lane["kind"] == "bus_lane"]
+    bicycle_lanes = [lane for lane in rendered["lanes"] if lane["kind"] == "bicycle_lane"]
+    assert bus_lanes and bicycle_lanes
+    assert all(not net.getLane(lane["id"]).allows("passenger") for lane in bus_lanes)
+    assert all(not net.getLane(lane["id"]).allows("passenger") for lane in bicycle_lanes)
+
+
+def test_legacy_canvas_import_defaults_unknown_lane_kinds_to_car():
+    from roads.input import import_road_items
+    from roads.render import road_items
+
+    editor = Editor()
+    import_road_items(editor, [{
+        "kind": "road", "points": [[0, 0], [100, 0]],
+        "lanesForward": 2, "lanesReverse": 1,
+        "laneKindsForward": ["car", "obsolete-kind"],
+        "laneKindsReverse": ["car"],
+    }])
+    road = road_items(editor)[0]
+    assert road["laneKindsForward"] == ["car", "car"]
+    assert road["laneKindsReverse"] == ["car"]
+
+
 def test_web_editor_settings_create_asymmetric_road_with_speed():
     editor = Editor()
     settings = {"lanes_forward": 3, "lanes_reverse": 1,
@@ -207,6 +267,17 @@ def test_web_editor_settings_create_asymmetric_road_with_speed():
     assert (road["lanesForward"], road["lanesReverse"]) == (3, 1)
     assert road["sidewalkWidth"] == 4
     assert road["speed"] == pytest.approx(19.44)
+
+
+def test_web_editor_settings_create_exclusive_outer_lane():
+    editor = Editor()
+    settings = {"lanes_forward": 2, "lanes_reverse": 2,
+                "forward_outer_kind": "bus", "backward_outer_kind": "bicycle"}
+    dispatch_editor(editor, {"type": "click", "point": [0, 0], **settings})
+    result = dispatch_editor(editor, {"type": "click", "point": [100, 0], **settings})
+    assert result["event"]["committed"]
+    assert result["items"][0]["laneKindsForward"] == ["car", "bus"]
+    assert result["items"][0]["laneKindsReverse"] == ["car", "bicycle"]
 
 
 def test_committed_road_returns_connected_junctions_before_leaving_editor():

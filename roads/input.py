@@ -6,7 +6,7 @@ from typing import Any
 
 from roads import config
 from roads.editor import Editor
-from roads.model import Lane, Network, RoadType, SignalPlan
+from roads.model import DRIVING_LANE_KINDS, Lane, Network, RoadType, SignalPlan
 from roads.render import junction_items, preview_item, road_items, road_node_items
 
 
@@ -107,7 +107,7 @@ def flatten_network(network: Network) -> Network:
 
 def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
     """Load legacy Canvas roads as the initial graph, without creating undo entries."""
-    type_cache: dict[tuple[int, int, float, float], RoadType] = {}
+    type_cache: dict[tuple[int, int, float, float, str, str], RoadType] = {}
     nodes: dict[tuple[int, int], str] = {}
     imported_ids: list[str] = []
     for item in items:
@@ -121,16 +121,26 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             backward = max(0, min(8, int(item.get("lanesReverse", item.get("lanes", 1)))))
             sidewalk = max(0.0, min(8.0, float(item.get("sidewalkWidth", 2.5))))
             speed = float(item.get("speed", 13.89))
+            forward_kinds = item.get("laneKindsForward", [])
+            backward_kinds = item.get("laneKindsReverse", [])
+            forward_outer = str(forward_kinds[-1]) if isinstance(forward_kinds, list) and forward_kinds else "car"
+            backward_outer = str(backward_kinds[-1]) if isinstance(backward_kinds, list) and backward_kinds else "car"
+            if forward_outer not in DRIVING_LANE_KINDS:
+                forward_outer = "car"
+            if backward_outer not in DRIVING_LANE_KINDS:
+                backward_outer = "car"
             coords = [tuple(map(float, point)) for point in points]
         except (TypeError, ValueError):
             continue
-        key = forward, backward, sidewalk, speed
+        key = forward, backward, sidewalk, speed, forward_outer, backward_outer
         if forward + backward == 0:
             continue
         road_type = type_cache.get(key)
         if road_type is None:
             road_type = RoadType.from_lane_counts(forward, backward, sidewalk_width=sidewalk,
-                                                  speed_limit=speed)
+                                                  speed_limit=speed,
+                                                  forward_outer_kind=forward_outer,
+                                                  backward_outer_kind=backward_outer)
             editor.network.road_types[road_type.id] = road_type
             type_cache[key] = road_type
         curve = item.get("bezier")
@@ -286,7 +296,9 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         backward = int(action.get("lanes_reverse", 1))
         editor.set_road_type(RoadType.from_lane_counts(
             forward, backward, sidewalk_width=float(action.get("sidewalk_width", 2.5)),
-            speed_limit=float(action.get("speed_limit", 13.89))))
+            speed_limit=float(action.get("speed_limit", 13.89)),
+            forward_outer_kind=str(action.get("forward_outer_kind", "car")),
+            backward_outer_kind=str(action.get("backward_outer_kind", "car"))))
     elif action.get("lane_count") is not None:
         count = int(action["lane_count"])
         direction = str(action.get("direction", "both"))

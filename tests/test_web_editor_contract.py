@@ -82,7 +82,7 @@ def test_editor_keeps_roads_flat_and_uses_graph_snapping():
     assert 'data-tool="road" class="selected"' in markup
     assert 'data-road-preset="eight">Diaľnica 8 + 8' in markup
     assert '<option value="8">8</option>' in markup
-    assert 'eight:[8,8,3]' in script
+    assert 'eight:[8,8,3,"car","car"]' in script
     assert '.edit-toggle.editor-open { left:290px; }' in styles
 
 
@@ -155,7 +155,18 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=12' in markup and 'app.js?v=33' in markup
+    assert 'style.css?v=12' in markup and 'app.js?v=34' in markup
+
+
+def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
+    assert 'data-road-preset="busway"' in markup
+    assert 'id="editForwardOuterKind"' in markup and 'id="editBackwardOuterKind"' in markup
+    assert 'forward_outer_kind:$("#editForwardOuterKind").value' in script
+    assert 'backward_outer_kind:$("#editBackwardOuterKind").value' in script
+    assert 'drawDedicatedLaneMarkings(points,o.laneKindsForward,o.laneKindsReverse)' in script
+    assert '"bus_lane","bicycle_lane"' in script
 
 
 def test_static_map_draws_generated_lane_styles_without_gutters():

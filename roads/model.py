@@ -7,6 +7,7 @@ from typing import Any
 
 Point = tuple[float, float]
 NODE_TYPES = {"priority", "right_before_left", "stop", "yield", "traffic_light"}
+DRIVING_LANE_KINDS = {"car", "bus", "bicycle"}
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,8 @@ class Lane:
             raise ValueError("Jazdný pruh musí mať ID.")
         if self.direction not in ("forward", "backward"):
             raise ValueError(f"Neznámy smer jazdného pruhu: {self.direction}.")
+        if self.kind not in DRIVING_LANE_KINDS:
+            raise ValueError(f"Neznámy typ jazdného pruhu: {self.kind}.")
         if not math.isfinite(self.offset):
             raise ValueError("Posun jazdného pruhu musí byť konečný.")
         if not math.isfinite(self.width) or self.width <= 0:
@@ -116,12 +119,22 @@ class RoadType:
 
     @classmethod
     def from_lane_counts(cls, forward: int, backward: int, *, lane_width: float = 3.2,
-                         sidewalk_width: float = 2.5, speed_limit: float = 13.89) -> RoadType:
+                         sidewalk_width: float = 2.5, speed_limit: float = 13.89,
+                         forward_outer_kind: str = "car",
+                         backward_outer_kind: str = "car") -> RoadType:
         """Build centered, contiguous lanes for independently sized directions."""
         forward, backward = min(8, max(0, int(forward))), min(8, max(0, int(backward)))
         total = forward + backward
         if total == 0:
             raise ValueError("Cesta musí mať aspoň jeden jazdný pruh.")
+        if forward_outer_kind not in DRIVING_LANE_KINDS or backward_outer_kind not in DRIVING_LANE_KINDS:
+            raise ValueError("Krajný pruh musí byť osobný, autobusový alebo cyklistický.")
+        # A selector for a direction with no lanes must not create a distinct
+        # road type or affect round-tripping of a one-way road.
+        if not forward:
+            forward_outer_kind = "car"
+        if not backward:
+            backward_outer_kind = "car"
         lanes: list[Lane] = []
         # Lanes are right-hand traffic relative to the segment's start→end
         # direction: forward traffic occupies the right (negative normal)
@@ -131,9 +144,15 @@ class RoadType:
                 # Each direction starts at the center divider and grows
                 # outward, so asymmetric roads never put a flow across it.
                 offset = sign * (index + 0.5) * lane_width
-                lanes.append(Lane(f"{flow}-{index}", offset, lane_width, flow,
-                                  speed_limit=speed_limit))
-        return cls(f"road-{forward}-{backward}-{lane_width:g}-{sidewalk_width:g}-{speed_limit:g}",
+                kind = ((forward_outer_kind if flow == "forward" else backward_outer_kind)
+                        if index == count - 1 else "car")
+                allowed = ("bus",) if kind == "bus" else ("bicycle",) if kind == "bicycle" else (
+                    "passenger", "bus", "truck")
+                lanes.append(Lane(f"{flow}-{index}", offset, lane_width, flow, kind,
+                                  speed_limit=speed_limit, allowed_vehicles=allowed))
+        suffix = "" if forward_outer_kind == backward_outer_kind == "car" else (
+            f"-{forward_outer_kind}-{backward_outer_kind}")
+        return cls(f"road-{forward}-{backward}-{lane_width:g}-{sidewalk_width:g}-{speed_limit:g}{suffix}",
                    f"Road {forward}/{backward}", lanes, sidewalk_width)
 
     def to_dict(self) -> dict[str, Any]:
@@ -260,6 +279,11 @@ class Network:
         for in_segment, in_lane, in_vector in incoming:
             for out_segment, out_lane, out_vector in outgoing:
                 if in_segment.id == out_segment.id:
+                    continue
+                # SUMO connections are lane-to-lane. Do not synthesize a
+                # turn into a dedicated lane that the approaching vehicle
+                # class cannot enter (for example car → bicycle lane).
+                if not set(in_lane.allowed_vehicles).intersection(out_lane.allowed_vehicles):
                     continue
                 dot = in_vector[0] * out_vector[0] + in_vector[1] * out_vector[1]
                 cross = in_vector[0] * out_vector[1] - in_vector[1] * out_vector[0]

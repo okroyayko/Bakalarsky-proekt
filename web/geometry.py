@@ -1,7 +1,7 @@
 """Export geometrie siete do JSON pre vykreslenie na canvase."""
 import math
 
-VEH = ("passenger", "truck", "bus")
+VEH = ("passenger", "truck", "bus", "bicycle")
 
 
 def _r(v):
@@ -140,6 +140,10 @@ def network_geometry(inter, *, suppress_junctions=()):
                 kind = "walkingarea"
             elif f == "crossing":
                 kind = "crossing"
+            elif ln.allows("bicycle") and not any(ln.allows(c) for c in ("passenger", "truck", "bus")):
+                kind = "bicycle_lane"
+            elif ln.allows("bus") and not any(ln.allows(c) for c in ("passenger", "truck")):
+                kind = "bus_lane"
             elif any(ln.allows(c) for c in VEH):
                 kind = "road"
             elif ln.allows("pedestrian"):

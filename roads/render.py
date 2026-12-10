@@ -16,12 +16,17 @@ def road_items(editor: Editor, *, include_base: bool = False) -> list[dict[str, 
             continue
         curve = editor.curve_for(segment)
         count = max(2, min(64, math.ceil(bezier_length(curve) / 8)))
-        lanes_forward = sum(lane.kind == "car" and lane.direction == "forward" for lane in road_type.lanes)
-        lanes_reverse = sum(lane.kind == "car" and lane.direction == "backward" for lane in road_type.lanes)
-        speed = sum(lane.speed_limit for lane in road_type.lanes if lane.kind == "car") / max(1, lanes_forward + lanes_reverse)
+        driving_lanes = [lane for lane in road_type.lanes if lane.kind in ("car", "bus", "bicycle")]
+        lanes_forward = sum(lane.direction == "forward" for lane in driving_lanes)
+        lanes_reverse = sum(lane.direction == "backward" for lane in driving_lanes)
+        speed = sum(lane.speed_limit for lane in driving_lanes) / max(1, len(driving_lanes))
+        lane_kinds_forward = [lane.kind for lane in driving_lanes if lane.direction == "forward"]
+        lane_kinds_reverse = [lane.kind for lane in driving_lanes if lane.direction == "backward"]
         items.append({"kind": "road", "points": [list(point) for point in sample_bezier(curve, count)],
                       "lanes": max(lanes_forward, lanes_reverse, 1), "lanesForward": lanes_forward,
                       "lanesReverse": lanes_reverse, "sidewalkWidth": road_type.sidewalk_width,
+                      "laneKindsForward": lane_kinds_forward,
+                      "laneKindsReverse": lane_kinds_reverse,
                       "speed": speed, "slipLane": segment.role == "slip_lane",
                       "roundStart": len(editor.network.nodes[segment.start_node].segment_ids) == 1,
                       "roundEnd": len(editor.network.nodes[segment.end_node].segment_ids) == 1,

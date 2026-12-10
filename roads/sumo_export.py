@@ -245,7 +245,7 @@ def write_plain_files(network: Network, directory: str | os.PathLike[str]) -> di
         for index, lane in enumerate(lanes):
             allow = lane.allowed_vehicles
             if lane.kind == "bicycle":
-                allow = tuple(sorted(set(allow) | {"bicycle"}))
+                allow = ("bicycle",)
             elif lane.kind == "bus":
                 allow = ("bus",)
             lane_attrs = {"index": str(index), "speed": f"{lane.speed_limit:.3f}",
