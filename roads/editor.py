@@ -161,7 +161,12 @@ class Editor:
         self.history.execute(NetworkSnapshotCommand.between("Bulldoze junction", before, after), self.network)
         return True
 
-    def snap(self, point: Point, elevation: float = 0.0) -> SnapResult:
+    def snap(self, point: Point, elevation: float = 0.0,
+             radius: float | None = None) -> SnapResult:
+        threshold = config.SNAP_RADIUS if radius is None else float(radius)
+        if not math.isfinite(threshold) or threshold < 0:
+            raise ValueError("Polomer prichytenia musí byť konečné nezáporné číslo.")
+        threshold = min(config.MAX_SNAP_RADIUS, threshold)
         eligible = [node for node in self.network.nodes.values()
                     if abs(node.elevation - elevation) <= config.ELEVATION_CONNECT_THRESHOLD]
         node = min(eligible, key=lambda item: math.dist(point, item.point), default=None)
@@ -173,15 +178,15 @@ class Editor:
                 continue
             curve = self._curve(segment)
             t, projected, distance = nearest_point_on_bezier(point, curve)
-            if distance <= config.SNAP_RADIUS and (best is None or distance < best[0]):
+            if distance <= threshold and (best is None or distance < best[0]):
                 best = distance, segment, t, projected
         segment_distance = best[0] if best else math.inf
         # A nearby node used to win even when the cursor was much closer to
         # the middle of another road, leaving the new road visibly detached.
         # Prefer the closest graph target; nodes win ties within one metre.
-        if node and node_distance <= config.SNAP_RADIUS and node_distance <= segment_distance + 1.0:
+        if node and node_distance <= threshold and node_distance <= segment_distance + 1.0:
             return SnapResult(node.point, "node", node_id=node.id)
-        if best and segment_distance <= config.SNAP_RADIUS:
+        if best and segment_distance <= threshold:
             _, segment, t, projected = best
             return SnapResult(projected, "segment", segment_id=segment.id, t=t)
         return SnapResult((float(point[0]), float(point[1])), "free")
@@ -206,19 +211,20 @@ class Editor:
         return self.preview
 
     def click(self, point: Point, elevation: float = 0.0, *, start_elevation: float | None = None,
-              role: str = "road", structure: str = "ground") -> dict[str, Any]:
+              role: str = "road", structure: str = "ground",
+              snap_radius: float | None = None) -> dict[str, Any]:
         if role not in ("road", "slip_lane"):
             role = "road"
         if self.phase == "start":
             start_level = float(elevation if start_elevation is None else start_elevation)
-            snap = self.snap(point, start_level)
+            snap = self.snap(point, start_level, snap_radius)
             self.start_snap = snap
             self.pending_start_elevation = start_level
             self.pending_role = role if role in ("road", "slip_lane") else "road"
             self.phase = "end" if self.mode == "straight" else "control"
             self.last_error = ""
             return {"committed": False, "snap": snap.to_dict(), "message": "Začiatok vybraný"}
-        snap = self.snap(point, elevation)
+        snap = self.snap(point, elevation, snap_radius)
         if self.mode == "curve" and self.phase == "control":
             self.control_point = snap.point
             self.phase = "end"
@@ -228,7 +234,8 @@ class Editor:
         try:
             self._commit(self.start_snap, snap, control, elevation,
                          start_elevation=self.pending_start_elevation,
-                         role=self.pending_role, structure=structure)
+                         role=self.pending_role, structure=structure,
+                         snap_radius=snap_radius)
         except ValueError as exc:
             self.last_error = str(exc)
             self.preview = Preview(sample_bezier(self._make_curve(self.start_snap.point, snap.point, control), 32),
@@ -283,11 +290,12 @@ class Editor:
 
     def _commit(self, start: SnapResult, end: SnapResult, control: Point | None,
                 end_elevation: float, *, start_elevation: float = 0.0,
-                role: str = "road", structure: str = "ground") -> None:
+                role: str = "road", structure: str = "ground",
+                snap_radius: float | None = None) -> None:
         before = copy.deepcopy(self.network.to_dict())
         try:
             start_node = self._materialize(start, self._elevation_at(start, start_elevation))
-            current_end = self.snap(end.point, end_elevation)
+            current_end = self.snap(end.point, end_elevation, snap_radius)
             end_node = self._materialize(current_end, end_elevation)
             if start_node.id == end_node.id:
                 raise ValueError("Začiatok a koniec cesty musia byť rôzne uzly.")

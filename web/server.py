@@ -117,6 +117,7 @@ def _road_editor_payload(editor):
             # preview; keeping both values canonical prevents a preview from
             # snapping somewhere the server will not connect on commit.
             "network": editor.network.to_dict(), "snap_radius": config.SNAP_RADIUS,
+            "snap_radius_max": config.MAX_SNAP_RADIUS,
             "start_snap": editor.start_snap.to_dict() if editor.start_snap else None,
             "control_point": list(editor.control_point) if editor.control_point else None,
             "mode": editor.mode}

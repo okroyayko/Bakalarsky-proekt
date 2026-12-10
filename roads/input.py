@@ -377,7 +377,9 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
     elif command == "click" and point:
         result["event"] = editor.click(tuple(map(float, point)), elevation,
                                        start_elevation=start_elevation,
-                                       role=str(action.get("role", "road")), structure=structure)
+                                       role=str(action.get("role", "road")), structure=structure,
+                                       snap_radius=(float(action["snap_radius"])
+                                                    if action.get("snap_radius") is not None else None))
     elif command == "undo":
         result["changed"] = editor.undo()
     elif command == "redo":
@@ -390,6 +392,7 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
                    "junctions": junction_items(editor), "phase": editor.phase,
                    "nodes": road_node_items(editor),
                    "snap_radius": config.SNAP_RADIUS,
+                   "snap_radius_max": config.MAX_SNAP_RADIUS,
                    "network": editor.network.to_dict(),
                    "start_snap": editor.start_snap.to_dict() if editor.start_snap else None,
                    "control_point": list(editor.control_point) if editor.control_point else None,

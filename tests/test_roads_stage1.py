@@ -63,6 +63,27 @@ def test_snap_keeps_node_priority_when_node_and_road_are_equally_close():
     assert result.node_id == node.id
 
 
+def test_zoom_aware_snap_radius_can_join_a_road_beyond_default_and_is_bounded():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    assert editor.snap((50, 20)).kind == "free"
+    assert editor.snap((50, 20), radius=21).kind == "segment"
+    assert editor.snap((50, 1), radius=0).kind == "free"
+    assert editor.snap((50, 20), radius=config.MAX_SNAP_RADIUS + 1).kind == "segment"
+    with pytest.raises(ValueError, match="Polomer prichytenia"):
+        editor.snap((50, 20), radius=-1)
+
+
+def test_zoom_aware_editor_click_splits_and_connects_existing_road():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    editor.click((50, -50))
+    result = editor.click((50, 20), snap_radius=21)
+    assert result["committed"]
+    assert len([node for node in editor.network.nodes.values()
+                if math.dist(node.point, (50, 0)) < 0.1 and len(node.segment_ids) == 3]) == 1
+
+
 def test_long_straight_road_is_split_under_maximum_length():
     editor = Editor()
     draw_straight(editor, (0, 0), (600, 0))
@@ -329,6 +350,7 @@ def test_road_editor_api_keeps_independent_sessions():
     initial = server.api_road_editor(first_id)
     assert initial["created"] and initial["session_id"] == first_id and initial["phase"] == "start"
     assert initial["snap_radius"] == config.SNAP_RADIUS
+    assert initial["snap_radius_max"] == config.MAX_SNAP_RADIUS
     assert initial["network"]["segments"]
     assert "state" not in initial
     server.api_road_editor(second_id)
