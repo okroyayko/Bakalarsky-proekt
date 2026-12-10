@@ -7,7 +7,7 @@ from typing import Any
 from roads import config
 from roads.editor import Editor
 from roads.model import DRIVING_LANE_KINDS, Lane, Network, RoadType, SignalPlan
-from roads.render import junction_items, preview_item, road_items, road_node_items
+from roads.render import crosswalk_items, junction_items, preview_item, road_items, road_node_items
 
 
 def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = None) -> Editor:
@@ -52,8 +52,10 @@ def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = N
         start, end = source.a, source.b
         delta = ((end[0] - start[0]) / 3, (end[1] - start[1]) / 3)
         segment = network.add_segment(ids[0], ids[1], delta, delta, road_id)
-        segment.crosswalk_start = source.crosswalk_a
-        segment.crosswalk_end = source.crosswalk_b
+        # A missing imported SUMO crossing means "use the editor's junction
+        # default", not an explicit user choice to disable a crossing.
+        segment.crosswalk_start = True if source.crosswalk_a else None
+        segment.crosswalk_end = True if source.crosswalk_b else None
     editor = Editor(network)
     import_road_items(editor, items or [])
     editor._auto_signal_custom_junctions()
@@ -168,6 +170,12 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
                                                  (curve[1][0] - start[0], curve[1][1] - start[1]),
                                                  (end[0] - curve[2][0], end[1] - curve[2][1]), road_type.id,
                                                  role="slip_lane" if item.get("slipLane") else "road")
+            if "crosswalkStart" in item:
+                segment.crosswalk_start = (None if item["crosswalkStart"] is None
+                                           else bool(item["crosswalkStart"]))
+            if "crosswalkEnd" in item:
+                segment.crosswalk_end = (None if item["crosswalkEnd"] is None
+                                         else bool(item["crosswalkEnd"]))
             imported_ids.append(segment.id)
     if imported_ids:
         editor._split_crossings(imported_ids)
@@ -365,8 +373,15 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         endpoint = str(action.get("endpoint", "start"))
         if endpoint not in ("start", "end"):
             raise ValueError("Koncový bod prechodu musí byť start alebo end.")
-        current = segment.crosswalk_start if endpoint == "start" else segment.crosswalk_end
-        editor.network.set_crosswalk(segment_id, endpoint == "start", not current)
+        node_id = segment.start_node if endpoint == "start" else segment.end_node
+        result.update(editor.toggle_crosswalk_at(segment_id, editor.network.nodes[node_id].point))
+        result["changed"] = True
+    elif command == "toggle_crosswalk_at":
+        segment_id = str(action.get("segment_id", ""))
+        point = action.get("point")
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise ValueError("Poloha priechodu musí obsahovať súradnice x a y.")
+        result.update(editor.toggle_crosswalk_at(segment_id, tuple(map(float, point))))
         result["changed"] = True
     elif command == "connect_lanes":
         node_id = str(action.get("node_id", ""))
@@ -402,6 +417,7 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"Neznáma akcia editora ciest: {command}.")
     result.update({"items": road_items(editor), "preview": preview_item(editor),
                    "junctions": junction_items(editor), "phase": editor.phase,
+                   "crossings": crosswalk_items(editor),
                    "nodes": road_node_items(editor),
                    "snap_radius": config.SNAP_RADIUS,
                    "snap_radius_max": config.MAX_SNAP_RADIUS,

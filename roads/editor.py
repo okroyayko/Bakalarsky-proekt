@@ -67,6 +67,68 @@ class Editor:
         self.road_type = road_type
         self.network.road_types[road_type.id] = road_type
 
+    def toggle_crosswalk_at(self, segment_id: str, point: Point) -> dict[str, Any]:
+        """Split the selected road at a crosswalk and toggle its graph flags."""
+        segment = self.network.segments.get(segment_id)
+        if segment is None:
+            raise ValueError("Cesta pre prechod sa v cestnom grafe nenašla.")
+        before = copy.deepcopy(self.network.to_dict())
+        try:
+            curve = self._curve(segment)
+            t, projected, distance = nearest_point_on_bezier(point, curve)
+            if distance > config.MAX_SNAP_RADIUS:
+                raise ValueError("Klikni bližšie ku stredu vybranej cesty.")
+            length = bezier_length(curve)
+            if t * length < config.MIN_SEGMENT_LENGTH * 1.25:
+                node = self.network.nodes[segment.start_node]
+            elif (1 - t) * length < config.MIN_SEGMENT_LENGTH * 1.25:
+                node = self.network.nodes[segment.end_node]
+            else:
+                elevation = self._elevation_between(segment.start_node, segment.end_node, t)
+                node = self._split_one(segment, t, elevation)
+
+            incident = [self.network.segments[item] for item in node.segment_ids]
+            if len(incident) == 2:
+                selected_tangent = bezier_tangent(curve, t)
+                magnitude = math.hypot(*selected_tangent) or 1.0
+                axis = selected_tangent[0] / magnitude, selected_tangent[1] / magnitude
+                aligned = []
+                for candidate in incident:
+                    outward = (candidate.start_direction if candidate.start_node == node.id
+                               else (-candidate.end_direction[0], -candidate.end_direction[1]))
+                    outward_length = math.hypot(*outward) or 1.0
+                    dot = abs((axis[0] * outward[0] + axis[1] * outward[1]) / outward_length)
+                    if dot >= 0.985:
+                        aligned.append(candidate)
+                def alignment(candidate: Segment) -> float:
+                    outward = (candidate.start_direction if candidate.start_node == node.id
+                               else (-candidate.end_direction[0], -candidate.end_direction[1]))
+                    outward_length = math.hypot(*outward) or 1.0
+                    return abs((axis[0] * outward[0] + axis[1] * outward[1]) / outward_length)
+                selected = aligned or [max(incident, key=alignment)]
+            else:
+                selected = [next((item for item in incident if item.id == segment_id), incident[0])]
+
+            def at_node(item: Segment) -> tuple[bool | None, bool]:
+                at_start = item.start_node == node.id
+                override = item.crosswalk_start if at_start else item.crosswalk_end
+                automatic = node.type == "traffic_light" and len(node.segment_ids) >= 3
+                return override, automatic
+
+            active = any(override if override is not None else automatic
+                         for override, automatic in map(at_node, selected))
+            enabled = not active
+            for item in selected:
+                self.network.set_crosswalk(item.id, item.start_node == node.id, enabled)
+            after = copy.deepcopy(self.network.to_dict())
+            self.history.execute(NetworkSnapshotCommand.between("Toggle pedestrian crossing", before, after),
+                                 self.network)
+            return {"enabled": enabled, "node_id": node.id, "point": list(node.point),
+                    "segments": [item.id for item in selected]}
+        except Exception:
+            self.network.replace_with(Network.from_dict(before))
+            raise
+
     def set_mode(self, mode: str) -> None:
         if mode not in ("straight", "curve"):
             raise ValueError("Režim musí byť 'straight' (rovná cesta) alebo 'curve' (oblúk).")
@@ -471,8 +533,11 @@ class Editor:
             for index, (piece, start, end) in enumerate(pieces):
                 created = self._add_curve_piece(piece, start, end, road_type, role=role,
                                                 structure=structure)
-                created.crosswalk_start = crosswalk_start and index == 0
-                created.crosswalk_end = crosswalk_end and index == len(pieces) - 1
+                # Preserve overrides only at the original segment endpoints.
+                # New intersection nodes must inherit their own default so
+                # splitting a road does not suppress automatic crosswalks.
+                created.crosswalk_start = crosswalk_start if index == 0 else None
+                created.crosswalk_end = crosswalk_end if index == len(pieces) - 1 else None
 
     def _validate_curve(self, curve: Bezier, start: SnapResult, end: SnapResult,
                         end_elevation: float, start_elevation: float = 0.0) -> tuple[bool, str]:

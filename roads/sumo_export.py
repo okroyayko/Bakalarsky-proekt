@@ -151,16 +151,21 @@ def _crossings_for_graph(network: Network, edge_rows: list[dict[str, Any]]) -> l
     """
     marked: set[tuple[str, str]] = set()
     for segment in network.segments.values():
-        if segment.crosswalk_start:
+        if segment.crosswalk_start is True:
             marked.add((segment.start_node, segment.id))
-        if segment.crosswalk_end:
+        if segment.crosswalk_end is True:
             marked.add((segment.end_node, segment.id))
 
     # Signalized intersections get a marked pedestrian crossing on each arm.
     # Keep the crossing on the approach, outside the center of the junction.
     for node in network.nodes.values():
         if node.type == "traffic_light" and len(node.segment_ids) >= 3:
-            marked.update((node.id, segment_id) for segment_id in node.segment_ids)
+            for segment_id in node.segment_ids:
+                segment = network.segments[segment_id]
+                override = (segment.crosswalk_start if segment.start_node == node.id
+                            else segment.crosswalk_end)
+                if override is not False:
+                    marked.add((node.id, segment_id))
 
     rows_by_segment: dict[str, list[dict[str, Any]]] = {}
     for row in edge_rows:
@@ -209,6 +214,28 @@ def _crossings_for_graph(network: Network, edge_rows: list[dict[str, Any]]) -> l
         result.append({"node": node_id, "edges": " ".join(row["id"] for row in rows),
                        "width": "3.00", "shape": shape})
     return result
+
+
+def crossing_draw_items(network: Network) -> list[dict[str, Any]]:
+    """Return the same curb-to-curb crosswalk geometry used by SUMO export."""
+    edge_rows, _, _ = _edge_lane_rows(network)
+    edge_segments = {row["id"]: row["segment"] for row in edge_rows}
+    items = []
+    for crossing in _crossings_for_graph(network, edge_rows):
+        edge_id = crossing["edges"].split()[0]
+        segment = edge_segments[edge_id]
+        node = network.nodes[crossing["node"]]
+        if segment.start_node == node.id:
+            tangent = segment.start_direction
+        else:
+            tangent = (-segment.end_direction[0], -segment.end_direction[1])
+        length = math.hypot(*tangent) or 1.0
+        axis = [tangent[0] / length, tangent[1] / length]
+        points = [[float(value) for value in position.split(",")[:2]]
+                  for position in crossing["shape"].split()]
+        items.append({"nodeId": node.id, "segmentId": segment.id,
+                      "points": points, "axis": axis, "halfWidth": 1.5})
+    return items
 
 
 def write_plain_files(network: Network, directory: str | os.PathLike[str]) -> dict[str, str]:

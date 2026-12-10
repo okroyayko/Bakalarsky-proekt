@@ -155,7 +155,7 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=12' in markup and 'app.js?v=36' in markup
+    assert 'style.css?v=12' in markup and 'app.js?v=37' in markup
 
 
 def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
@@ -179,6 +179,17 @@ def test_lane_turn_tool_draws_active_and_disabled_turn_arrows_for_selected_lane(
     assert 'selectedLaneStart=null' in script
     assert 'function laneTurnArrowDistance(point,junction,connection,index)' in script
     assert 'e.stopImmediatePropagation();sendRoadAction({type:"connect_lanes"' in script
+
+
+def test_crosswalk_tool_edits_graph_and_renders_graph_crossings():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
+    assert 'data-tool="crossing"' in markup
+    assert 'type:"toggle_crosswalk_at",segment_id:road.segmentId,point:road.point' in script
+    assert "roadCoreCrossings=data.crossings||[]" in script
+    assert "drawCrosswalkMarking(crossing)" in script
+    assert 'l.kind !== "crossing" || (editMode && networkDirty)' in script
+    assert '"crossings": crosswalk_items(editor)' in (ROOT / "roads/input.py").read_text(encoding="utf-8")
 
 
 def test_static_map_draws_generated_lane_styles_without_gutters():

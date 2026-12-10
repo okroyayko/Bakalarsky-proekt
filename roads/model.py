@@ -215,8 +215,10 @@ class Segment:
     end_direction: Point
     road_type: str
     role: str = "road"
-    crosswalk_start: bool = False
-    crosswalk_end: bool = False
+    # None means "follow the junction default"; booleans are an explicit
+    # player override, including False at a signalized junction.
+    crosswalk_start: bool | None = None
+    crosswalk_end: bool | None = None
     structure: str = "ground"
 
     def __post_init__(self) -> None:
@@ -235,7 +237,8 @@ class Segment:
         return cls(str(data["id"]), str(data["start_node"]), str(data["end_node"]),
                    tuple(map(float, data["start_direction"])), tuple(map(float, data["end_direction"])),
                    str(data["road_type"]), str(data.get("role", "road")),
-                   bool(data.get("crosswalk_start", False)), bool(data.get("crosswalk_end", False)),
+                   (None if data.get("crosswalk_start") is None else bool(data["crosswalk_start"])),
+                   (None if data.get("crosswalk_end") is None else bool(data["crosswalk_end"])),
                    str(data.get("structure", "ground")))
 
 
@@ -309,12 +312,12 @@ class Network:
         if node_type != "traffic_light":
             self.nodes[node_id].signal_plan = None
 
-    def set_crosswalk(self, segment_id: str, at_start: bool, enabled: bool = True) -> None:
+    def set_crosswalk(self, segment_id: str, at_start: bool, enabled: bool | None = True) -> None:
         segment = self.segments[segment_id]
         if at_start:
-            segment.crosswalk_start = bool(enabled)
+            segment.crosswalk_start = None if enabled is None else bool(enabled)
         else:
-            segment.crosswalk_end = bool(enabled)
+            segment.crosswalk_end = None if enabled is None else bool(enabled)
 
     def add_node(self, point: Point, elevation: float = 0.0, *, node_id: str | None = None) -> Node:
         node_id = node_id or f"n{self.next_node_id}"
@@ -352,7 +355,7 @@ class Network:
         return segment
 
     def to_dict(self) -> dict[str, Any]:
-        return {"format": "krizovatka-roads", "version": 3,
+        return {"format": "krizovatka-roads", "version": 4,
                 "nodes": [node.to_dict() for node in self.nodes.values()],
                 "segments": [segment.to_dict() for segment in self.segments.values()],
                 "road_types": [road_type.to_dict() for road_type in self.road_types.values()],
@@ -366,7 +369,7 @@ class Network:
         if data.get("format") not in (None, "krizovatka-roads"):
             raise ValueError("Súbor neobsahuje cestný graf.")
         version = int(data.get("version", 1))
-        if version > 3:
+        if version > 4:
             raise ValueError("Súbor cestnej siete má novšiu nepodporovanú verziu.")
         road_types = {road_type.id: road_type for road_type in
                       (RoadType.from_dict(item) for item in data.get("road_types", []))}
@@ -390,6 +393,13 @@ class Network:
         )
         for raw in data.get("segments", []):
             segment = Segment.from_dict(raw)
+            if version < 4:
+                # In v3 false meant "no explicit mark". Preserve the old
+                # signal-junction default instead of treating it as disabled.
+                if segment.crosswalk_start is False:
+                    segment.crosswalk_start = None
+                if segment.crosswalk_end is False:
+                    segment.crosswalk_end = None
             network.segments[segment.id] = segment
             network.nodes[segment.start_node].segment_ids.add(segment.id)
             network.nodes[segment.end_node].segment_ids.add(segment.id)

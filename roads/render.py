@@ -27,6 +27,8 @@ def road_items(editor: Editor, *, include_base: bool = False) -> list[dict[str, 
                       "lanesReverse": lanes_reverse, "sidewalkWidth": road_type.sidewalk_width,
                       "laneKindsForward": lane_kinds_forward,
                       "laneKindsReverse": lane_kinds_reverse,
+                      "crosswalkStart": segment.crosswalk_start,
+                      "crosswalkEnd": segment.crosswalk_end,
                       "speed": speed, "slipLane": segment.role == "slip_lane",
                       "roundStart": len(editor.network.nodes[segment.start_node].segment_ids) == 1,
                       "roundEnd": len(editor.network.nodes[segment.end_node].segment_ids) == 1,
@@ -130,3 +132,10 @@ def road_node_items(editor: Editor) -> list[dict[str, Any]]:
             continue
         nodes.append({"id": node.id, "point": [node.x, node.y], "degree": len(incident)})
     return nodes
+
+
+def crosswalk_items(editor: Editor) -> list[dict[str, Any]]:
+    """Renderer-neutral crosswalks at graph endpoints and split points."""
+    from roads.sumo_export import crossing_draw_items
+
+    return crossing_draw_items(editor.network)

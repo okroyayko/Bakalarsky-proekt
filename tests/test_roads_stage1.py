@@ -280,6 +280,28 @@ def test_web_editor_settings_create_exclusive_outer_lane():
     assert result["items"][0]["laneKindsReverse"] == ["car", "bicycle"]
 
 
+def test_web_crosswalk_action_is_graph_native_reversible_and_rendered():
+    editor = Editor()
+    draw_straight(editor, (0, 0), (100, 0))
+    segment = next(iter(editor.network.segments.values()))
+
+    added = dispatch_editor(editor, {"type": "toggle_crosswalk_at",
+                                     "segment_id": segment.id, "point": [50, 0]})
+    assert added["changed"] and added["enabled"] is True
+    assert len(added["crossings"]) == 2
+    assert sum(item["crosswalkStart"] is True or item["crosswalkEnd"] is True
+               for item in added["items"]) == 2
+
+    removed = dispatch_editor(editor, {"type": "toggle_crosswalk_at",
+                                       "segment_id": added["items"][0]["segmentId"],
+                                       "point": [50, 0]})
+    assert removed["changed"] and removed["enabled"] is False
+    assert removed["crossings"] == []
+
+    restored = dispatch_editor(editor, {"type": "undo"})
+    assert len(restored["crossings"]) == 2
+
+
 def test_committed_road_returns_connected_junctions_before_leaving_editor():
     editor = create_editor(path(load_config()["network"]["net_file"]))
     settings = {"mode": "straight", "lanes_forward": 1, "lanes_reverse": 1}

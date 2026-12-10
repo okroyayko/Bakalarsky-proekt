@@ -53,18 +53,94 @@ def test_manual_connections_override_auto_generated_connections():
     assert network.connections_for_node(center.id) != [override]
 
 
-def test_crosswalk_flags_and_signal_plan_round_trip_in_json_v3():
+def test_crosswalk_flags_and_signal_plan_round_trip_in_json_v4():
     network, center = four_way_graph()
     segment = next(iter(network.segments.values()))
     network.set_crosswalk(segment.id, at_start=True)
     network.set_node_type(center.id, "traffic_light")
     center.signal_plan = SignalPlan([["s1:forward-0>s2:backward-0"]], [24])
     saved = network.to_dict()
-    assert saved["version"] == 3
+    assert saved["version"] == 4
     loaded = Network.from_dict(saved)
     assert loaded.nodes[center.id].type == "traffic_light"
     assert loaded.nodes[center.id].signal_plan.durations == [24]
     assert loaded.segments[segment.id].crosswalk_start
+
+
+def test_v3_false_crosswalk_flags_migrate_to_junction_defaults():
+    network, _ = four_way_graph()
+    old = network.to_dict()
+    old["version"] = 3
+    loaded = Network.from_dict(old)
+    assert all(segment.crosswalk_start is None and segment.crosswalk_end is None
+               for segment in loaded.segments.values())
+
+
+def test_base_map_import_keeps_signal_junction_crosswalk_defaults(monkeypatch):
+    from roads.input import create_editor
+    from roads.render import crosswalk_items
+    from roads.sumo_import import BaseSegment
+
+    center = (0.0, 0.0)
+    arms = [(-50.0, 0.0), (50.0, 0.0), (0.0, -50.0), (0.0, 50.0)]
+    nodes = {center: ("center", "traffic_light", 0.0)}
+    nodes.update({point: (f"arm-{index}", "priority", 0.0)
+                  for index, point in enumerate(arms)})
+    segments = [BaseSegment(center, point, 1, 1) for point in arms]
+    monkeypatch.setattr("roads.sumo_import.read_base_map", lambda _path: (nodes, segments))
+
+    editor = create_editor("synthetic.net.xml")
+    assert len(crosswalk_items(editor)) == 4
+    assert all(segment.crosswalk_start is None and segment.crosswalk_end is None
+               for segment in editor.network.segments.values())
+
+
+def test_crosswalk_placement_splits_graph_and_undoes_redoes_as_one_action():
+    from roads.editor import Editor
+    from roads.render import crosswalk_items
+
+    network = Network()
+    road = RoadType.from_lane_counts(2, 2, sidewalk_width=2.5)
+    network.road_types[road.id] = road
+    start = network.add_node((0, 0), node_id="crosswalk-start")
+    end = network.add_node((100, 0), node_id="crosswalk-end")
+    segment = network.add_segment(start.id, end.id, (100 / 3, 0), (100 / 3, 0), road.id)
+    editor = Editor(network)
+
+    result = editor.toggle_crosswalk_at(segment.id, (48, 1))
+    assert result["enabled"] is True
+    assert len(network.segments) == 2
+    crossing_node = network.nodes[result["node_id"]]
+    assert len(crossing_node.segment_ids) == 2
+    assert len(crosswalk_items(editor)) == 2
+    assert all((candidate.crosswalk_start if candidate.start_node == result["node_id"]
+                else candidate.crosswalk_end) is True
+               for candidate in network.segments.values()
+               if result["node_id"] in (candidate.start_node, candidate.end_node))
+
+    assert editor.undo()
+    assert len(network.segments) == 1
+    assert all(value is None for candidate in network.segments.values()
+               for value in (candidate.crosswalk_start, candidate.crosswalk_end))
+    assert editor.redo()
+    assert len(network.segments) == 2 and len(crosswalk_items(editor)) == 2
+
+
+def test_crosswalk_can_override_automatic_signalized_junction_marking():
+    from roads.editor import Editor
+    from roads.render import crosswalk_items
+
+    network, center = four_way_graph()
+    network.set_node_type(center.id, "traffic_light")
+    editor = Editor(network)
+    assert len(crosswalk_items(editor)) == 4
+    segment = next(item for item in network.segments.values()
+                   if center.id in (item.start_node, item.end_node))
+    result = editor.toggle_crosswalk_at(segment.id, center.point)
+    assert result["enabled"] is False
+    assert len(crosswalk_items(editor)) == 3
+    assert editor.undo()
+    assert len(crosswalk_items(editor)) == 4
 
 
 def test_old_graph_json_migrates_with_default_node_and_segment_properties():
