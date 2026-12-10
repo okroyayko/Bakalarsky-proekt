@@ -156,7 +156,7 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=12' in markup and 'app.js?v=38' in markup
+    assert 'style.css?v=12' in markup and 'app.js?v=39' in markup
 
 
 def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
@@ -200,6 +200,17 @@ def test_lane_connector_hit_tests_actual_road_lane_geometry():
     assert "function distanceToPolyline(point, shape)" in script
     assert "distanceToPolyline(p,lane.path||[lane.point])" in script
     assert '"path": [list(point) for point in path]' in renderer
+
+
+def test_websocket_busy_refusal_stops_retry_loop_and_allows_manual_retry():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    server = (ROOT / "web/server.py").read_text(encoding="utf-8")
+
+    assert "let reconnectTimer = null, reconnectBlocked = false, reconnectDelay = 2500" in script
+    assert "if (reconnectBlocked && !force) return" in script
+    assert 'serverMessage.includes("Server už používa iné okno")' in script
+    assert "pendingStart = command; connect(true)" in script
+    assert "Server už používa iné okno prehliadača." in server
 
 
 def test_signal_tools_write_to_graph_and_legacy_markers_are_discarded_after_import():

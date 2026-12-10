@@ -45,8 +45,10 @@ async function init() {
 function showInitError(err){console.error("Inicializácia aplikácie zlyhala",err);$("#conn").textContent=`chyba aplikácie: ${err.message}`;$("#conn").classList.remove("ok");$("#editStatus").textContent=`Aplikáciu sa nepodarilo inicializovať: ${err.message}`;}
 function fallbackNetwork(){return {center:[0,0],lanes:[{kind:"road",internal:false,width:14,shape:[[-140,0],[140,0]]},{kind:"road",internal:false,width:14,shape:[[0,-140],[0,140]]}],junctions:[{shape:[[-9,-9],[9,-9],[9,9],[-9,9]]}],signals:[],ped_signals:[],approaches:[]};}
 
-let reconnectTimer = null;
-function connect() {
+let reconnectTimer = null, reconnectBlocked = false, reconnectDelay = 2500;
+function connect(force = false) {
+  if (reconnectBlocked && !force) return;
+  if (force) reconnectBlocked = false;
   if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) return;
   if (reconnectTimer !== null) { clearTimeout(reconnectTimer); reconnectTimer = null; }
   const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -59,7 +61,7 @@ function connect() {
   let serverMessage = "";
   socket.onopen = () => {
     if (ws !== socket) return;
-    serverMessage = ""; setConn(true);
+    serverMessage = ""; reconnectDelay = 2500; setConn(true);
     if (pendingStart) { socket.send(JSON.stringify(pendingStart)); pendingStart = null; }
   };
   socket.onclose = (e) => {
@@ -67,7 +69,13 @@ function connect() {
     running = false;
     setConn(false, serverMessage || (e.code === 1006 ? `WebSocket sa odpojil (${wsHost}:${port}, kód 1006). Skontroluj, či stránka aj server používajú rovnaký port.` : `Spojenie zatvorené (${e.code}).`));
     ws = null;
-    reconnectTimer = window.setTimeout(() => { reconnectTimer = null; connect(); }, 2500);
+    if (serverMessage.includes("Server už používa iné okno")) {
+      reconnectBlocked = true;
+      setConn(false, `${serverMessage} Po uvoľnení spojenia stlač Štart.`);
+      return;
+    }
+    reconnectTimer = window.setTimeout(() => { reconnectTimer = null; connect(); }, reconnectDelay);
+    reconnectDelay = Math.min(reconnectDelay * 2, 30000);
   };
   socket.onerror = () => { if (ws === socket) setConn(false, `Chyba WebSocket na ${wsHost}:${port}.`); };
   socket.onmessage = (e) => {
@@ -115,7 +123,7 @@ function restart() {
   $("#editStatus").textContent = networkDirty
     ? "Zostavujem cestnú sieť zo zmien v editore…"
     : "Spúšťam premávku…";
-  if (!send(command)) { pendingStart = command; connect(); }
+  if (!send(command)) { pendingStart = command; connect(true); }
 }
 
 // ------------------------------------------------------------- ovladanie

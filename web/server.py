@@ -252,8 +252,9 @@ async def ws(websocket: WebSocket):
     await websocket.accept()
     print(f"TraCI WebSocket pripojenie z {websocket.client.host if websocket.client else 'unknown'}")
     if busy.locked():
-        print("TraCI WebSocket odmietnutý: simulácia už beží v inom okne")
-        await websocket.send_json({"type": "error", "msg": "Simulácia už beží v inom okne prehliadača."})
+        print("TraCI WebSocket odmietnutý: server už používa iné okno")
+        await websocket.send_json({"type": "error", "msg":
+                                   "Server už používa iné okno prehliadača. Zavri druhú kartu a skús znova."})
         await websocket.close()
         return
     loop = asyncio.get_running_loop()
