@@ -156,7 +156,7 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=12' in markup and 'app.js?v=39' in markup
+    assert 'style.css?v=13' in markup and 'app.js?v=41' in markup
 
 
 def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
@@ -239,3 +239,30 @@ def test_static_map_draws_generated_lane_styles_without_gutters():
 def test_static_map_does_not_render_sumos_triangular_dead_end_shapes():
     geometry = (ROOT / "web/geometry.py").read_text(encoding="utf-8")
     assert 'if n.getType() == "dead_end":' in geometry
+
+
+def test_map_overview_mode_supports_mouse_and_keyboard_navigation_without_editing():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
+    styles = (ROOT / "web/static/style.css").read_text(encoding="utf-8")
+
+    assert 'id="map" tabindex="0"' in markup
+    assert 'id="overviewToggle"' in markup
+    assert '$("#overviewToggle").onclick=()=>setOverviewMode(!overviewMode)' in script
+    assert 'canvas.focus({ preventScroll: true });' in script
+    assert 'canvas.addEventListener("click", event => { if (overviewMode)' in script
+    assert 'if (e.button !== 0 || (editMode && !overviewMode)) return;' in script
+    assert 'KeyA: "left", KeyD: "right", KeyW: "up", KeyS: "down"' in script
+    assert 'arrowleft: "left", a: "left", arrowright: "right", d: "right"' in script
+    assert 'arrowup: "up", w: "up", arrowdown: "down", s: "down"' in script
+    assert 'window.addEventListener("keyup"' in script and 'window.addEventListener("blur", clearMapPanKeys)' in script
+    assert '.overview-toggle.active' in styles and '#map.overview-mode' in styles
+
+
+def test_live_road_overlay_is_painted_under_vehicles_and_signals():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    render = script[script.index("function render() {"):script.index("function stateColor(")]
+
+    assert render.index("drawEditItems();") < render.index("drawSignals(")
+    assert render.index("drawSignals(") < render.index("drawVehicles(a)")
+    assert render.index("drawVehicles(a)") < render.index("drawPersons(a)")

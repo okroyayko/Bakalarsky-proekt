@@ -6,6 +6,68 @@ const $ = (s) => document.querySelector(s);
 const canvas = $("#map");
 const ctx = canvas.getContext("2d");
 const staticLayer = document.createElement("canvas");
+let overviewMode = false;
+const panKeys = new Set();
+let panFrame = null, panFrameAt = 0;
+
+function setOverviewMode(enabled) {
+  overviewMode = !!enabled;
+  const button = $("#overviewToggle");
+  button?.classList.toggle("active", overviewMode);
+  button?.setAttribute("aria-pressed", String(overviewMode));
+  if (button) {
+    button.textContent = overviewMode ? "← Späť" : "◎ Prehľad mapy";
+    button.title = overviewMode ? "Návrat k úpravám alebo simulácii" : "Režim prehľadu: potiahnutím myšou posunieš mapu";
+  }
+  if (overviewMode) { editHover = null; roadCorePreview = null; }
+  canvas.style.cursor = overviewMode || !editMode ? "grab" : "crosshair";
+  canvas.classList.toggle("overview-mode", overviewMode);
+  canvas.focus({ preventScroll: true });
+}
+
+function mapDirectionForKey(event) {
+  const key = event.key.toLowerCase();
+  const physicalKey = ({ KeyA: "left", KeyD: "right", KeyW: "up", KeyS: "down" })[event.code];
+  return physicalKey || ({ arrowleft: "left", a: "left", arrowright: "right", d: "right", arrowup: "up", w: "up", arrowdown: "down", s: "down" })[key] || null;
+}
+
+function mapNavigationKey(event) {
+  if (!overviewMode && document.activeElement !== canvas) return null;
+  const target = event.target;
+  if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(target.tagName))) return null;
+  return mapDirectionForKey(event);
+}
+
+function animateMapPan(time) {
+  if (!panKeys.size) { panFrame = null; panFrameAt = 0; return; }
+  const elapsed = panFrameAt ? Math.min(0.05, Math.max(0, (time - panFrameAt) / 1000)) : 0;
+  panFrameAt = time;
+  let dx = (panKeys.has("right") ? 1 : 0) - (panKeys.has("left") ? 1 : 0);
+  let dy = (panKeys.has("down") ? 1 : 0) - (panKeys.has("up") ? 1 : 0);
+  const magnitude = Math.hypot(dx, dy) || 1;
+  const step = (overviewMode ? 440 : 320) * elapsed / Math.max(0.05, view.scale) / magnitude;
+  view.cx -= dx * step;
+  view.cy += dy * step;
+  if (elapsed) staticDirty = true;
+  panFrame = requestAnimationFrame(animateMapPan);
+}
+
+window.addEventListener("keydown", event => {
+  const direction = mapNavigationKey(event);
+  if (!direction) return;
+  event.preventDefault();
+  panKeys.add(direction);
+  if (panFrame === null) panFrame = requestAnimationFrame(animateMapPan);
+});
+window.addEventListener("keyup", event => {
+  const direction = mapDirectionForKey(event);
+  if (direction) panKeys.delete(direction);
+});
+function clearMapPanKeys() { panKeys.clear(); if (panFrame !== null) cancelAnimationFrame(panFrame); panFrame = null; panFrameAt = 0; }
+window.addEventListener("blur", clearMapPanKeys);
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearMapPanKeys(); });
+// In overview mode a click must never leak through to road creation tools.
+canvas.addEventListener("click", event => { if (overviewMode) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
 
 const COLORS = {
   grass: "#e4ebdf",
@@ -231,13 +293,14 @@ function cancelPendingRoad(){roadStart=null;roadControl=null;roadCorePreview=nul
 function scheduleNetworkApply(){if(!editMode)return;clearTimeout(networkApplyTimer);networkApplyTimer=setTimeout(()=>{if(!networkDirty)return;networkAutoApplying=true;$("#editStatus").textContent="Zmeny sa použijú na mape a premávka sa obnoví na novej sieti…";restart();},700);}
 function initEditor(){
  initializeRoadCore();
+ $("#overviewToggle").onclick=()=>setOverviewMode(!overviewMode);
  const gridSnapToggle=$("#roadGridSnap"),circleGuideToggle=$("#roadCircleGuide");
  gridSnapToggle.checked=localStorage.getItem("road-editor-grid-snap")==="true";
  circleGuideToggle.checked=localStorage.getItem("road-editor-circle-guide")==="true";
  gridSnapToggle.onchange=()=>{localStorage.setItem("road-editor-grid-snap",String(gridSnapToggle.checked));staticDirty=true;};
  circleGuideToggle.onchange=()=>{localStorage.setItem("road-editor-circle-guide",String(circleGuideToggle.checked));staticDirty=true;};
  const closeEditor=async()=>{const shouldRestart=(networkDirty||!started)&&!networkAutoApplying;clearTimeout(networkApplyTimer);editMode=false;editPending=null;editControl=null;selectedLaneStart=null;$("#roadEditor").classList.remove("open");$("#editToggle").classList.remove("editor-open");$("#editToggle").textContent="✎ Editor";canvas.style.cursor="grab";await cancelPendingRoad();await sendRoadAction({type:"mode",mode:roadSettings().mode});if(shouldRestart)restart();};
- $("#editToggle").onclick=()=>{editMode=!editMode;$("#roadEditor").classList.toggle("open",editMode);$("#editToggle").classList.toggle("editor-open",editMode);$("#editToggle").textContent=editMode?"Zavrieť editor":"✎ Editor";canvas.style.cursor=editMode?"crosshair":"grab";if(!editMode){editPending=null;editControl=null;cancelPendingRoad();}};
+ $("#editToggle").onclick=()=>{if(!editMode)setOverviewMode(false);editMode=!editMode;$("#roadEditor").classList.toggle("open",editMode);$("#editToggle").classList.toggle("editor-open",editMode);$("#editToggle").textContent=editMode?"Zavrieť editor":"✎ Editor";canvas.style.cursor=editMode&&!overviewMode?"crosshair":"grab";if(!editMode){editPending=null;editControl=null;cancelPendingRoad();canvas.focus({preventScroll:true});}};
  $("#editExit").onclick=closeEditor;
  document.querySelectorAll("[data-tool]").forEach(button=>button.onclick=()=>{selectedLaneStart=null;document.querySelectorAll("[data-tool]").forEach(item=>item.classList.toggle("selected",item===button));$("#editKind").value=button.dataset.tool;$("#editKind").dispatchEvent(new Event("change"));});
  document.querySelectorAll("[data-road-preset]").forEach(button=>button.onclick=()=>{const presets={two:[2,2,2.5,"car","car"],four:[4,4,3,"car","car"],eight:[8,8,3,"car","car"],oneway:[2,0,2.5,"car","car"],avenue:[2,1,4,"car","car"],busway:[2,2,3,"bus","bus"]},[forward,reverse,walk,forwardKind,backwardKind]=presets[button.dataset.roadPreset];$("#editLanes").value=forward;$("#editReverseLanes").value=reverse;$("#editSidewalk").value=walk;$("#editForwardOuterKind").value=forwardKind;$("#editBackwardOuterKind").value=backwardKind;$("#editKind").value="road";document.querySelectorAll("[data-tool]").forEach(item=>item.classList.toggle("selected",item.dataset.tool==="road"));$("#editStatus").textContent=`Profil cesty: ${forward}+${reverse} pruhy, chodník ${walk} m.`;});
@@ -252,11 +315,11 @@ function initEditor(){
  $("#editCurve").onchange=()=>{roadStart=null;roadControl=null;roadCorePreview=null;return sendRoadAction({type:"mode",mode:roadSettings().mode});};
  const toolHelp={road:"Klikni na začiatok a koniec. Cesta sa prichytí k najbližšej ceste alebo uzlu.",slip_lane:"Klikni na začiatok a koniec pravého zjazdu.",slip_lane_convert:"Klikni na existujúcu cestu, ktorú chceš zmeniť na jednosmerný zjazd.",upgrade:"Klikni na cestu, aby si zmenil jej pruhy a chodník.",move_node:"Potiahni oranžový uzol.",delete_node:"Klikni na oranžový uzol a odstráni ho aj s pripojenými vlastnými cestami.",crossing:"Klikni na cestu a pridá alebo odstráni sa na nej priechod.",lane_connection:"Klikni na vjazdový pruh. Zelená šípka znamená povolený smer, červená prerušovaná — zakázaný. Kliknutím na cieľový pruh prepni smer.",junction:"Vyber uzol a uprav prednosť alebo semafor.",rail:"Klikni na dva body železničného prejazdu.",intersection:"Vloží vzorovú križovatku.",signal:"Klikni na križovatku a zapni alebo vypni semafor.",ped_signal:"Klikni na križovatku a pridaj semafor pre chodcov.",delete:"Klikni na cestu alebo značku, ktorú chceš vymazať."};
  $("#editKind").onchange=()=>{if($("#editKind").value!=="road"){if(roadStart)cancelPendingRoad();editPending=null;editControl=null;roadCorePreview=null;}$("#editStatus").textContent=toolHelp[$("#editKind").value]||"Vyber nástroj a klikni na mapu.";};
- canvas.addEventListener("mousedown",e=>{if(!editMode||$("#editKind").value!=="move_node")return;const p=screenToWorld(e),radius=14/Math.max(.05,view.scale);let best=null,distance=radius;for(const node of roadCoreNodes){const d=Math.hypot(p[0]-node.point[0],p[1]-node.point[1]);if(d<distance){distance=d;best=node;}}if(best){roadNodeDrag={id:best.id,point:[...best.point]};e.preventDefault();}});
+ canvas.addEventListener("mousedown",e=>{if(!editMode||overviewMode||$("#editKind").value!=="move_node")return;const p=screenToWorld(e),radius=14/Math.max(.05,view.scale);let best=null,distance=radius;for(const node of roadCoreNodes){const d=Math.hypot(p[0]-node.point[0],p[1]-node.point[1]);if(d<distance){distance=d;best=node;}}if(best){roadNodeDrag={id:best.id,point:[...best.point]};e.preventDefault();}});
  window.addEventListener("mouseup",()=>{if(!roadNodeDrag)return;const move=roadNodeDrag;roadNodeDrag=null;sendRoadAction({type:"move_node",node_id:move.id,point:move.point}).then(data=>{if(data?.changed)$("#editStatus").textContent="Uzol a pripojené cesty boli presunuté.";});});
- canvas.addEventListener("contextmenu",e=>{if(!editMode)return;e.preventDefault();cancelPendingRoad();$("#editStatus").textContent="Kreslenie cesty zrušené.";});
+ canvas.addEventListener("contextmenu",e=>{if(!editMode||overviewMode)return;e.preventDefault();cancelPendingRoad();$("#editStatus").textContent="Kreslenie cesty zrušené.";});
  window.addEventListener("keydown",e=>{if(!editMode)return;if(e.key==="Escape"){cancelPendingRoad();editPending=null;editControl=null;$("#editStatus").textContent="Rozpracovaná akcia zrušená.";return;}if(e.ctrlKey||e.metaKey){const key=e.key.toLowerCase();if(key==="z"){e.preventDefault();$(e.shiftKey?"#editRedo":"#editUndo").click();}else if(key==="y"){e.preventDefault();$("#editRedo").click();}}});
- canvas.addEventListener("mousemove",e=>{if(!editMode)return;const point=screenToWorld(e);if(roadNodeDrag){roadNodeDrag.point=point;staticDirty=true;return;}editHover=snapRoadPoint(point);if(["road","slip_lane"].includes($("#editKind").value))updateLocalRoadPreview(editHover);});
+ canvas.addEventListener("mousemove",e=>{if(!editMode||overviewMode)return;const point=screenToWorld(e);if(roadNodeDrag){roadNodeDrag.point=point;staticDirty=true;return;}editHover=snapRoadPoint(point);if(["road","slip_lane"].includes($("#editKind").value))updateLocalRoadPreview(editHover);});
  canvas.addEventListener("click",e=>{const kind=$("#editKind").value;if(!editMode||!(kind==="signal"||kind==="ped_signal"))return;e.stopImmediatePropagation();const point=screenToWorld(e),limit=Math.min(60,24/Math.max(.05,view.scale));let nearest=null,distance=limit;for(const node of roadCoreGraph?.nodes||[]){if((node.segment_ids||[]).length<3)continue;const d=Math.hypot(point[0]-node.x,point[1]-node.y);if(d<distance){nearest=node;distance=d;}}if(!nearest){$("#editStatus").textContent="Klikni na existujúcu križovatku s tromi alebo viacerými cestami.";return;}const action=kind==="signal"?{type:"set_node_type",node_id:nearest.id,node_type:nearest.type==="traffic_light"?"priority":"traffic_light"}:{type:"toggle_ped_signal",node_id:nearest.id};sendRoadAction(action).then(data=>{if(!data?.changed)return;$("#editStatus").textContent=kind==="signal"?(action.node_type==="traffic_light"?"Semafor pridaný do križovatky.":"Semafor odstránený; križovatka má prednosť."):(data.enabled?"Križovatka dostala signál pre chodcov a semafor.":"Značka semafora pre chodcov odstránená.");});});
  canvas.addEventListener("click",e=>{if(!editMode||$("#editKind").value!=="crossing")return;e.stopImmediatePropagation();const road=nearestGraphRoad(screenToWorld(e));if(!road){$("#editStatus").textContent="Klikni priamo na cestu, kde chceš pridať alebo odstrániť priechod.";return;}sendRoadAction({type:"toggle_crosswalk_at",segment_id:road.segmentId,point:road.point}).then(data=>{if(data?.changed)$("#editStatus").textContent=data.enabled?"Priechod pridaný do grafu a mapy.":"Priechod odstránený z grafu a mapy.";});});
  canvas.addEventListener("click",e=>{if(!editMode||$("#editKind").value!=="lane_connection"||!selectedLaneStart)return;const point=screenToWorld(e),junction=selectedLaneStart.node,candidates=(junction.automaticConnections||junction.connections||[]).filter(item=>item.in_lane===selectedLaneStart.lane.key);let best=null,distance=Infinity;candidates.forEach((connection,index)=>{const current=laneTurnArrowDistance(point,junction,connection,index);if(current<distance){distance=current;best=connection;}});if(!best||distance>7/Math.max(.05,view.scale))return;const nodeId=junction.nodeId;selectedLaneStart=null;e.stopImmediatePropagation();sendRoadAction({type:"connect_lanes",node_id:nodeId,in_lane:best.in_lane,out_lane:best.out_lane}).then(data=>{if(data?.changed)$("#editStatus").textContent="Šípka križovatky prepnutá.";});});
@@ -699,6 +762,9 @@ function render() {
       if (staticDirty) drawStatic();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(staticLayer, 0, 0);
+      // Editing geometry is a translucent overlay; draw it before moving traffic so
+      // a newly rebuilt road can never paint over a vehicle at an intersection.
+      drawEditItems();
 
       if (cur) {
         const a = prev ? Math.min(1, (performance.now() - lastFrameAt) / frameInterval) : 1;
@@ -707,7 +773,6 @@ function render() {
         drawPersons(a);
         drawApproachLabels();
       }
-      drawEditItems();
     }
   } catch (err) {
     console.error("Kreslenie mapy zlyhalo", err);
@@ -795,7 +860,11 @@ function drawApproachLabels() {
 
 // ------------------------------------------------------------- zoom / posun
 let drag = null;
-canvas.addEventListener("mousedown", (e) => { if(editMode)return; drag = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy }; });
+canvas.addEventListener("mousedown", (e) => {
+  if (e.button !== 0 || (editMode && !overviewMode)) return;
+  canvas.focus({ preventScroll: true });
+  drag = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy };
+});
 window.addEventListener("mouseup", () => { drag = null; });
 window.addEventListener("mousemove", (e) => {
   if (!drag) return;
