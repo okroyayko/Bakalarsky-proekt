@@ -170,3 +170,8 @@ nav .tab.active { color: #fff; border-bottom-color: #60a5fa; }
   .panel { width: 100%; }
   .map-wrap { min-height: 420px; }
 }
+
+@media (max-width: 500px) {
+  .edit-toggle.editor-open { left:auto; right:12px; width:40px; padding:7px 0; overflow:hidden; font-size:0; }
+  .edit-toggle.editor-open::after { content:"×"; font-size:21px; font-weight:700; }
+}

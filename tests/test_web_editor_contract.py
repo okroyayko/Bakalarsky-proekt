@@ -156,7 +156,7 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=13' in markup and 'app.js?v=41' in markup
+    assert 'style.css?v=14' in markup and 'app.js?v=41' in markup
 
 
 def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
@@ -270,3 +270,10 @@ def test_live_road_overlay_is_painted_under_vehicles_and_signals():
     assert render.index("drawEditItems();") < render.index("drawSignals(")
     assert render.index("drawSignals(") < render.index("drawVehicles(a)")
     assert render.index("drawVehicles(a)") < render.index("drawPersons(a)")
+
+
+def test_editor_close_control_stays_compact_and_visible_on_small_screens():
+    styles = (ROOT / "web/static/style.css").read_text(encoding="utf-8")
+    assert "@media (max-width: 500px)" in styles
+    assert ".edit-toggle.editor-open { left:auto; right:12px; width:40px;" in styles
+    assert '.edit-toggle.editor-open::after { content:"×";' in styles
