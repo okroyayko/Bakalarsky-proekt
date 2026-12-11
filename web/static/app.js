@@ -32,9 +32,9 @@ function mapDirectionForKey(event) {
 }
 
 function mapNavigationKey(event) {
-  if (!overviewMode && document.activeElement !== canvas) return null;
+  if (!$("#tab-live").classList.contains("active")) return null;
   const target = event.target;
-  if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(target.tagName))) return null;
+  if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName))) return null;
   return mapDirectionForKey(event);
 }
 

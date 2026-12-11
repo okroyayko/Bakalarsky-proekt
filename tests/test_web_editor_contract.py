@@ -256,6 +256,10 @@ def test_map_overview_mode_supports_mouse_and_keyboard_navigation_without_editin
     assert 'arrowleft: "left", a: "left", arrowright: "right", d: "right"' in script
     assert 'arrowup: "up", w: "up", arrowdown: "down", s: "down"' in script
     assert 'window.addEventListener("keyup"' in script and 'window.addEventListener("blur", clearMapPanKeys)' in script
+    navigation = script[script.index("function mapNavigationKey(event)"):script.index("function animateMapPan(time)")]
+    assert '$("#tab-live").classList.contains("active")' in navigation
+    assert '/^(INPUT|SELECT|TEXTAREA)$/' in navigation
+    assert 'document.activeElement !== canvas' not in navigation
     assert '.overview-toggle.active' in styles and '#map.overview-mode' in styles
 
 
