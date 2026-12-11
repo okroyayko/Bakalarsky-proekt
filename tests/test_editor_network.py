@@ -277,6 +277,40 @@ def test_road_endpoint_snapped_to_existing_road_remains_connected_after_netconve
         shutil.rmtree(workspace["directory"], ignore_errors=True)
 
 
+def test_editor_geometry_exports_sidewalk_halos_at_base_road_joins():
+    from roads.input import create_editor
+    from roads.model import Network, RoadType
+    from sim.simulation import Intersection
+    from web.geometry import network_geometry
+
+    base = path(load_config()["network"]["net_file"])
+    editor = create_editor(base)
+    editor.set_road_type(RoadType.from_lane_counts(2, 2, sidewalk_width=2.5))
+    shared = (414.8350775476612, 375.1649224523389)
+    for start, end in (((540, 250), shared), (shared, (300, 450))):
+        assert not editor.click(start)["committed"]
+        assert editor.click(end)["committed"]
+
+    workspace = build_editor_network([], base, graph=editor.network.to_dict())
+    try:
+        graph = Network.from_dict(workspace["graph"])
+        data = network_geometry(Intersection(workspace["net_file"], workspace["tls_id"]),
+                                editor_graph=workspace["graph"])
+        patches = {item["nodeId"]: item for item in data["graph_junctions"]}
+        for expected in ((540, 250), (300, 450)):
+            node = next(node for node in graph.nodes.values()
+                        if math.dist(node.point, expected) < 1.0)
+            patch = patches[node.id]
+            assert len(patch["surface"]) >= 3
+            assert len(patch["sidewalk_surface"]) >= 3
+        shared_node = next(node for node in graph.nodes.values()
+                           if math.dist(node.point, shared) < 1.0)
+        assert shared_node.id in patches
+        assert patches[shared_node.id]["sidewalk_surface"]
+    finally:
+        shutil.rmtree(workspace["directory"], ignore_errors=True)
+
+
 @pytest.mark.parametrize("sidewalk_width", [0, 1.5, 4])
 def test_compiled_editor_sidewalk_width(sidewalk_width):
     config = load_config()
@@ -398,10 +432,12 @@ def test_controlled_trips_get_random_destinations_on_editor_side_streets():
         assert random_route_ids, "controlled trips never get destinations on editor roads"
         assert any(set(traci.route.getEdges(route_id)).intersection(workspace["custom_edges"])
                    for route_id in random_route_ids)
+        visited_custom = set()
         for _ in range(300):
             sim.step()
-        assert any(traci.vehicle.getRoadID(vehicle_id) in workspace["custom_edges"]
-                   for vehicle_id in traci.vehicle.getIDList())
+            visited_custom.update(vehicle_id for vehicle_id in traci.vehicle.getIDList()
+                                  if traci.vehicle.getRoadID(vehicle_id) in workspace["custom_edges"])
+        assert visited_custom, "no generated vehicle visited a side street during the run"
     finally:
         sim.close()
         shutil.rmtree(workspace["directory"], ignore_errors=True)

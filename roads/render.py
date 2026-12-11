@@ -6,6 +6,7 @@ from typing import Any
 
 from roads.editor import Editor
 from roads.geometry import bezier_length, polyline_offset, sample_bezier
+from roads.junction_layout import approach_layout
 
 
 def _lane_path_near_node(editor: Editor, segment, lane, at_start: bool,
@@ -69,6 +70,7 @@ def road_items(editor: Editor, *, include_base: bool = False) -> list[dict[str, 
                       "crosswalkStart": segment.crosswalk_start,
                       "crosswalkEnd": segment.crosswalk_end,
                       "speed": speed, "slipLane": segment.role == "slip_lane",
+                      "roundabout": segment.role == "roundabout",
                       "roundStart": len(editor.network.nodes[segment.start_node].segment_ids) == 1,
                       "roundEnd": len(editor.network.nodes[segment.end_node].segment_ids) == 1,
                       "segmentId": segment.id, "structure": segment.structure,
@@ -89,7 +91,11 @@ def preview_item(editor: Editor) -> dict[str, Any] | None:
 
 def junction_items(editor: Editor) -> list[dict[str, Any]]:
     """Return render data for graph-derived junction hubs and rounded corners."""
+    from roads.surfaces import network_surfaces
+
     result = []
+    crossings = crosswalk_items(editor)
+    patches = {item["nodeId"]: item for item in network_surfaces(editor)["junctions"]}
     for node in editor.network.nodes.values():
         incident = [editor.network.segments[segment_id] for segment_id in node.segment_ids]
         if len(incident) < 2 or not any(
@@ -101,24 +107,16 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
             # A slip lane merges into the through road without a bulbous
             # intersection island at either merge point.
             continue
-        curves = editor.junction_corners(node.id)
-        if not curves:
+        patch = patches.get(node.id)
+        if patch is None:
             continue
-        # A fill polygon is valid only when every non-parallel arm gap has a
-        # matching rounded corner. Closing a partial set of arcs with a straight
-        # chord creates the long triangular asphalt spikes seen at tight bends.
-        angles = sorted(math.atan2(direction[1], direction[0])
-                        for direction in (editor._outward(node.id, segment) for segment in incident))
-        expected_corners = sum(
-            abs(math.sin((angles[(index + 1) % len(angles)] - angle) % math.tau)) >= 0.08
-            for index, angle in enumerate(angles))
-        surface = []
-        if expected_corners >= 2 and len(curves) == expected_corners:
-            for curve in curves:
-                surface.extend([list(point) for point in sample_bezier(curve, 8)[:-1]])
-        if len(surface) < 3:
-            surface = []
+        curves = editor.junction_corners(node.id)
+        surface, sidewalk_surface = patch["surface"], patch["sidewalkSurface"]
+        bend = len(incident) == 2
         lanes = []
+        signals = []
+        yield_signs = []
+        has_ring = any(segment.role == "roundabout" for segment in incident)
         for segment in incident:
             road = editor.network.road_types[segment.road_type]
             at_start = segment.start_node == node.id
@@ -132,10 +130,26 @@ def junction_items(editor: Editor) -> list[dict[str, Any]]:
                               "role": "in" if incoming else "out",
                               "point": list(_point_along_path(path, 8.0)),
                               "path": [list(point) for point in path]})
+            if node.type == "traffic_light" and any(
+                    lane.direction == ("backward" if at_start else "forward") for lane in road.lanes):
+                layout = approach_layout(editor.network, node.id, segment.id)
+                signals.append({"segmentId": segment.id, "point": list(layout.signal_point)})
+            if has_ring and segment.role != "roundabout" and any(
+                    lane.direction == ("backward" if at_start else "forward") for lane in road.lanes):
+                layout = approach_layout(editor.network, node.id, segment.id)
+                yield_signs.append({"point": list(layout.signal_point), "segmentId": segment.id})
         result.append({"nodeId": node.id, "center": [node.x, node.y], "surface": surface,
+                       "bend": bend,
+                       "sidewalkSurface": sidewalk_surface,
                        "corners": [[[x, y] for x, y in curve] for curve in curves],
                        "type": node.type,
                        "flags": sorted(node.flags),
+                       "signals": signals,
+                       "yieldSigns": yield_signs,
+                       "pedSignals": [{"segmentId": crossing["segmentId"],
+                                       "points": crossing["landings"]}
+                                      for crossing in crossings if crossing["nodeId"] == node.id
+                                      and node.type == "traffic_light"],
                        "crosswalks": [segment.id for segment in incident
                                       if segment.crosswalk_start or segment.crosswalk_end],
                        "lanes": lanes,

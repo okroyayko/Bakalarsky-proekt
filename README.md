@@ -50,6 +50,9 @@ python -m pytest -q
 
 ## Webová simulácia
 
+- V editore vyber **Kruhový objazd**, nastav polomer a jeden alebo dva pruhy a klikni na mapu. Na voľnej ploche vznikne samotný kruh bez príjazdov (polomer 8–200 m); kliknutie do stredu existujúcej križovatky ju nahradí kruhom a pripojí pôvodné cesty. Ďalšie príjazdy môžeš dokresliť nástrojom **Cesta**.
+- Vozidlá jazdia po kruhu proti smeru hodín, vjazdy dávajú prednosť a označené priechody majú prednosť pre chodcov. Zmena sa dá vrátiť tlačidlom **Späť**. Samostatná mapa s kruhom funguje aj bez semaforov.
+
 - Pole **Semeno simulácie** nechaj prázdne pre nový náhodný beh. Zobrazené číslo semena môžeš zadať neskôr a zopakovať tak rovnaký dopyt.
 - **Stiahnuť priebeh CSV** uloží posledných 10 minút grafu spolu s číslom semena, algoritmom a intenzitami; súbor otvoríš v Exceli alebo LibreOffice.
 - Metrika **Premiestnené vozidlá** ukazuje počet prípadov, keď SUMO muselo presunúť zablokované vozidlo. Nenulový počet zvyčajne znamená, že sa v sieti tvorí vážny kolaps.

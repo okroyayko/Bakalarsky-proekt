@@ -28,7 +28,12 @@
       <div class="editor-heading"><strong>Stavba ciest</strong><small>Vyber profil a klikni na mapu.</small></div>
       <div class="road-guides"><label><input id="roadGridSnap" type="checkbox"><span>Mriežka</span><select id="roadGridSize" aria-label="Veľkosť mriežky"><option value="8">8 m</option><option value="16" selected>16 m</option><option value="32">32 m</option></select></label><label><input id="roadCircleGuide" type="checkbox"><span>Kruhová pomôcka</span></label></div>
       <div class="tool-group"><b>Profil</b><div class="tool-grid profile-grid"><button data-road-preset="oneway">Jednosmerná</button><button data-road-preset="two">2 + 2 pruhy</button><button data-road-preset="four">4 + 4 pruhy</button><button data-road-preset="eight">Diaľnica 8 + 8</button><button data-road-preset="avenue">Alej 2 + 1</button><button data-road-preset="busway">Bus pruhy 2 + 2</button></div></div>
-      <div class="tool-group"><b>Nástroj</b><div class="tool-grid"><button data-tool="road" class="selected">＋ Cesta</button><button data-tool="slip_lane">Zjazd doprava</button><button data-tool="upgrade">Upraviť cestu</button><button data-tool="move_node">Posunúť uzol</button></div></div>
+      <div class="tool-group"><b>Nástroj</b><div class="tool-grid"><button data-tool="road" class="selected">＋ Cesta</button><button data-tool="slip_lane">Zjazd doprava</button><button data-tool="roundabout">⟳ Kruhový objazd</button><button data-tool="upgrade">Upraviť cestu</button><button data-tool="move_node">Posunúť uzol</button></div></div>
+      <div id="roundaboutOptions" hidden>
+        <label>Polomer kruhu (m)<input id="roundaboutRadius" type="number" min="8" max="200" step="1" value="28"><input id="roundaboutSize" type="range" min="8" max="200" step="1" value="28" aria-label="Veľkosť kruhu"></label>
+        <label>Pruhy v kruhu<select id="roundaboutLanes"><option value="1">1 pruh</option><option value="2">2 pruhy</option></select></label>
+        <small>Vznikne samotný kruh. Cesty pripoj nástrojom Cesta kdekoľvek po obvode. Existujúce príjazdy sa pri nahradení križovatky zachovajú.</small>
+      </div>
       <details class="editor-advanced"><summary>Pruhy, chodníky a oblúky</summary>
         <label>Pruhy v smere kreslenia<select id="editLanes"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
         <label>Pruhy v protismere<select id="editReverseLanes"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
@@ -48,7 +53,7 @@
       </details>
       <small id="editStatus">Všetky cesty sa vytvárajú na jednej úrovni.</small>
       <button id="editExit" class="editor-done">Hotovo, spustiť premávku</button>
-      <select id="editKind" class="visually-hidden"><option value="road">Cesta</option><option value="slip_lane">Zjazd</option><option value="slip_lane_convert">Premeniť cestu na zjazd</option><option value="upgrade">Upraviť cestu</option><option value="move_node">Posunúť uzol</option><option value="delete_node">Buldozér</option><option value="crossing">Priechod</option><option value="lane_connection">Smerovanie pruhu</option><option value="rail">Železničný prejazd</option><option value="intersection">Križovatka</option><option value="signal">Semafor</option><option value="ped_signal">Semafor pre chodcov</option><option value="delete">Vymazať objekt</option><option value="junction">Križovatka</option></select>
+      <select id="editKind" class="visually-hidden"><option value="road">Cesta</option><option value="slip_lane">Zjazd</option><option value="roundabout">Kruhový objazd</option><option value="slip_lane_convert">Premeniť cestu na zjazd</option><option value="upgrade">Upraviť cestu</option><option value="move_node">Posunúť uzol</option><option value="delete_node">Buldozér</option><option value="crossing">Priechod</option><option value="lane_connection">Smerovanie pruhu</option><option value="rail">Železničný prejazd</option><option value="intersection">Križovatka</option><option value="signal">Semafor</option><option value="ped_signal">Semafor pre chodcov</option><option value="delete">Vymazať objekt</option><option value="junction">Križovatka</option></select>
       <input id="editFile" type="file" accept="application/json" hidden>
     </div>
     <div class="map-overlay">
@@ -142,6 +147,6 @@
   </div>
 </main>
 
-<script src="/static/app.js?v=41"></script>
+<script src="/static/app.js?v=50"></script>
 </body>
 </html>

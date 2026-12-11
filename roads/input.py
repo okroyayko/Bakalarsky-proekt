@@ -117,7 +117,7 @@ def flatten_network(network: Network) -> Network:
 
 def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
     """Load legacy Canvas roads as the initial graph, without creating undo entries."""
-    type_cache: dict[tuple[int, int, float, float, str, str], RoadType] = {}
+    type_cache: dict[tuple[int, int, float, float, str, str, bool], RoadType] = {}
     nodes: dict[tuple[int, int], str] = {}
     imported_ids: list[str] = []
     for item in items:
@@ -142,7 +142,8 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             coords = [tuple(map(float, point)) for point in points]
         except (TypeError, ValueError):
             continue
-        key = forward, backward, sidewalk, speed, forward_outer, backward_outer
+        is_roundabout = bool(item.get("roundabout"))
+        key = forward, backward, sidewalk, speed, forward_outer, backward_outer, is_roundabout
         if forward + backward == 0:
             continue
         road_type = type_cache.get(key)
@@ -151,6 +152,10 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
                                                   speed_limit=speed,
                                                   forward_outer_kind=forward_outer,
                                                   backward_outer_kind=backward_outer)
+            if is_roundabout:
+                road_type.id = "roundabout-" + road_type.id
+                for lane in road_type.lanes:
+                    lane.offset += forward * lane.width / 2
             editor.network.road_types[road_type.id] = road_type
             type_cache[key] = road_type
         curve = item.get("bezier")
@@ -177,7 +182,8 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             segment = editor.network.add_segment(start_node.id, end_node.id,
                                                  (curve[1][0] - start[0], curve[1][1] - start[1]),
                                                  (end[0] - curve[2][0], end[1] - curve[2][1]), road_type.id,
-                                                 role="slip_lane" if item.get("slipLane") else "road")
+                                                 role=("roundabout" if is_roundabout else
+                                                       "slip_lane" if item.get("slipLane") else "road"))
             if "crosswalkStart" in item:
                 segment.crosswalk_start = (None if item["crosswalkStart"] is None
                                            else bool(item["crosswalkStart"]))
@@ -360,6 +366,13 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
             del editor.network.nodes[node_id]
     elif command == "cancel":
         editor.cancel_pending()
+    elif command == "roundabout":
+        from roads.roundabout import create_roundabout
+
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise ValueError("Stred kruhu musí obsahovať súradnice x a y.")
+        result.update(create_roundabout(editor, point, action.get("radius", 28),
+                                        action.get("roundabout_lanes", 1)))
     elif command == "move_node":
         node_id = str(action.get("node_id", ""))
         if not point or len(point) != 2:
@@ -463,7 +476,10 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         editor.set_mode(str(mode or "straight"))
     elif command != "sync":
         raise ValueError(f"Neznáma akcia editora ciest: {command}.")
+    from roads.surfaces import network_surfaces
+
     result.update({"items": road_items(editor), "preview": preview_item(editor),
+                   "surfaces": network_surfaces(editor),
                    "junctions": junction_items(editor), "phase": editor.phase,
                    "crossings": crosswalk_items(editor),
                    "nodes": road_node_items(editor),

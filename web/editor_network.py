@@ -23,11 +23,14 @@ def build_editor_network(items, base_net_file, *, graph=None):
         compiled = export_network(network, temp_dir)
         net = sumolib.net.readNet(compiled["net"])
         traffic_lights = net.getTrafficLights()
-        if not traffic_lights:
-            raise RuntimeError("Mapa nemá svetelný uzol. Nastavte ho v paneli križovatky.")
-        main_light = next((light for light in traffic_lights if light.getID() == "base-node-C"),
-                          max(traffic_lights, key=lambda light: len(light.getConnections())))
-        write_detectors(compiled["net"], detector_file, tls_id=main_light.getID())
+        main_light = (next((light for light in traffic_lights if light.getID() == "base-node-C"),
+                           max(traffic_lights, key=lambda light: len(light.getConnections())))
+                      if traffic_lights else None)
+        if main_light:
+            write_detectors(compiled["net"], detector_file, tls_id=main_light.getID())
+        else:
+            with open(detector_file, "w", encoding="utf-8") as output:
+                output.write('<?xml version="1.0" encoding="UTF-8"?><additional/>')
     except Exception:
         shutil.rmtree(temp_dir, ignore_errors=True)
         raise
@@ -37,6 +40,6 @@ def build_editor_network(items, base_net_file, *, graph=None):
                        for node_id in (segment.start_node, segment.end_node)
                        if "base" not in network.nodes[node_id].flags]
     return {"directory": temp_dir, "net_file": compiled["net"], "detectors": detector_file,
-            "tls_id": main_light.getID(), "custom_edges": compiled["custom_edges"],
+            "tls_id": main_light.getID() if main_light else None, "custom_edges": compiled["custom_edges"],
             "slip_lane_nodes": slip_lane_nodes, "graph": network.to_dict(),
             "tls_ids": compiled["tls_ids"]}

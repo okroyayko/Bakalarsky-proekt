@@ -79,7 +79,8 @@ class Intersection:
         self.net = sumolib.net.readNet(net_file, withInternal=True, withPedestrianConnections=True)
         tlss = self.net.getTrafficLights()
         if not tlss:
-            raise RuntimeError("siet neobsahuje semafor")
+            self._build_uncontrolled()
+            return
         tls = self.net.getTLS(tls_id) if tls_id else max(tlss, key=lambda t: len(t.getConnections()))
         self.tls_id = tls.getID()
 
@@ -93,6 +94,55 @@ class Intersection:
         self._build_approaches(veh_conns)
         self._build_exits(veh_conns)
         self._build_movements()
+        self._build_crossings()
+
+    def _build_uncontrolled(self):
+        """Use boundary origins/destinations for a network without signals."""
+        self.tls_id = None
+        edges = [edge for edge in self.net.getEdges(withInternal=False) if allows_vehicles(edge)]
+        adjacent = {}
+        for edge in edges:
+            a, b = edge.getFromNode().getID(), edge.getToNode().getID()
+            adjacent.setdefault(a, set()).add(b)
+            adjacent.setdefault(b, set()).add(a)
+        nodes = [node for node in self.net.getNodes() if len(adjacent.get(node.getID(), ())) > 1]
+        if not nodes:
+            nodes = self.net.getNodes()
+        self.nodes = [node.getID() for node in nodes]
+        self.center = (sum(node.getCoord()[0] for node in nodes) / len(nodes),
+                       sum(node.getCoord()[1] for node in nodes) / len(nodes))
+        self.approaches, self.exits = [], []
+        for incoming in (True, False):
+            used = set()
+            for edge in sorted(edges, key=lambda value: value.getID()):
+                boundary = edge.getFromNode() if incoming else edge.getToNode()
+                if len(adjacent[boundary.getID()]) != 1:
+                    continue
+                point = boundary.getCoord()
+                angle = bearing(point[0] - self.center[0], point[1] - self.center[1])
+                name = self._name(angle, used)
+                if incoming:
+                    lanes = [lane.getID() for lane in edge.getLanes()
+                             if any(lane.allows(kind) for kind in VEH_CLASSES)]
+                    self.approaches.append(Approach(name, edge.getID(), lanes, [edge.getID()], angle))
+                else:
+                    self.exits.append(Exit(name, edge.getID(), [edge.getID()], angle))
+        self.approach_by_edge = {arm.edge: arm for arm in self.approaches}
+        self.approach_by_name = {arm.name: arm for arm in self.approaches}
+        self.exit_by_edge = {arm.edge: arm for arm in self.exits}
+        self.movements = []
+        for source in self.approaches:
+            for target in self.exits:
+                first, last = self.net.getEdge(source.edge), self.net.getEdge(target.edge)
+                if first.getFromNode() == last.getToNode():
+                    continue
+                route, _ = self.net.getShortestPath(first, last, vClass="passenger")
+                if not route:
+                    continue
+                angle = ((target.bearing - source.bearing + 360) % 360) - 180
+                direction = "rovno" if abs(angle) < 45 else "vlavo" if angle > 0 else "vpravo"
+                self.movements.append(Movement(source.name, target.name, direction, source.lanes,
+                                               [edge.getID() for edge in route]))
         self._build_crossings()
 
     # ------------------------------------------------------------------

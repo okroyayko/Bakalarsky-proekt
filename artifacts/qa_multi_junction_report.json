@@ -1,0 +1,39 @@
+{
+  "time": 305.5,
+  "vehicles": 186,
+  "pedestrians": 23,
+  "errors": [],
+  "signals": 15,
+  "previewSignals": 15,
+  "canvas_clicks": 12,
+  "drawn_roads": 6,
+  "junctions": 4,
+  "road_segments": 15,
+  "observed_vehicles": 288,
+  "vehicles_near_each_junction": {
+    "n16": 100,
+    "n3": 119,
+    "n11": 101,
+    "n5": 73
+  },
+  "signal_states": [
+    "GGggggggGGggrrrrrrrrrrrrGGggggggGGggrrrrrrrrrrrrrrrr",
+    "ggggggggGGggrrrrrrrrrrrrggggggggGGggrrrrrrrrrrrrrGrG",
+    "ggggggggGGggrrrrrrrrrrrrggggggggGGggrrrrrrrrrrrrrrrr",
+    "ggggggggrrrrrrrrrrrrrrrrrGG",
+    "ggggggggrrrrrrrrrrrrrrrrrrr",
+    "rrrrrrrrggggggGGggggGGggGrr",
+    "rrrrrrrrggggggGGggggGGggrrr",
+    "rrrrrrrrrrrrGGggggggGGggrrrrrrrrrrrrGGggggggGGggrrrr",
+    "rrrrrrrrrrrrggggggggGGggrrrrrrrrrrrrggggggggGGggGrGr",
+    "rrrrrrrrrrrrggggggggGGggrrrrrrrrrrrrggggggggGGggrrrr",
+    "rrrrrrrrrrrrrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrGGGG",
+    "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrryyyyyyyyyyyyrrrrrrrrrrrryyyyyyyyyyyyrrrr",
+    "rrrrrrrryyyyyyyyyyyyyyyyrrr",
+    "yyyyyyyyrrrrrrrrrrrrrrrrrrr",
+    "yyyyyyyyyyyyrrrrrrrrrrrryyyyyyyyyyyyrrrrrrrrrrrrrrrr"
+  ],
+  "max_vehicles": 186
+}

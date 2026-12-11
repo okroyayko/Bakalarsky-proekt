@@ -1,0 +1,44 @@
+[
+  {
+    "scene": "oneway_bend",
+    "errors": [],
+    "editorStillOpen": true,
+    "vehicles": 2,
+    "time": 76.5,
+    "segments": 2,
+    "observed_vehicles": 4
+  },
+  {
+    "scene": "oneway_cross",
+    "errors": [],
+    "editorStillOpen": true,
+    "vehicles": 4,
+    "time": 71,
+    "segments": 4,
+    "observed_vehicles": 10
+  },
+  {
+    "scene": "asymmetric_cross",
+    "errors": [],
+    "editorStillOpen": true,
+    "vehicles": 8,
+    "time": 70,
+    "segments": 4,
+    "observed_vehicles": 19
+  },
+  {
+    "scene": "skew_cross",
+    "errors": [],
+    "editorStillOpen": true,
+    "vehicles": 22,
+    "time": 68.5,
+    "segments": 4,
+    "observed_vehicles": 33
+  },
+  {
+    "scene": "custom_roundabouts",
+    "errors": [],
+    "vehicles": 9,
+    "time": 124
+  }
+]

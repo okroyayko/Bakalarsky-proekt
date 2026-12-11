@@ -117,6 +117,30 @@ def test_crossing_roads_create_shared_node_and_undo_as_one_command():
     assert len(editor.network.segments) == 1
 
 
+@pytest.mark.parametrize("angle,length,offset", [(30, 290, .3), (90, 600, 0), (30, 220, 0)])
+def test_crossing_at_automatic_road_subdivision_connects_one_shared_node(angle, length, offset):
+    editor = Editor()
+    assert draw_straight(editor, (-300, 0), (300, 0))["committed"]
+    # The long main road has subdivision nodes at x=-100 and x=100.
+    radians = math.radians(angle)
+    half = length / 2
+    origin = (100 + offset, 0)
+    result = draw_straight(editor,
+        (origin[0] - half * math.cos(radians), -half * math.sin(radians)),
+        (origin[0] + half * math.cos(radians), half * math.sin(radians)))
+    assert result["committed"], result
+    intersections = [node for node in editor.network.nodes.values() if len(node.segment_ids) >= 3]
+    assert len(intersections) == 1
+    assert len(intersections[0].segment_ids) == 4
+    assert math.dist(intersections[0].point, origin) < 1
+    assert all(bezier_length(editor.curve_for(segment)) >= config.MIN_SEGMENT_LENGTH
+               for segment in editor.network.segments.values())
+    assert editor.undo()
+    assert not any(len(node.segment_ids) > 2 for node in editor.network.nodes.values())
+    assert editor.redo()
+    assert sum(len(node.segment_ids) == 4 for node in editor.network.nodes.values()) == 1
+
+
 def test_roads_at_different_heights_cross_without_connecting():
     editor = Editor()
     draw_straight(editor, (0, 0), (100, 0))

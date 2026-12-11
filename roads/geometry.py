@@ -126,8 +126,11 @@ def rounded_junction_corners(center: Point,
             continue
         start = (corner[0] - direction_a[0] * trim,
                  corner[1] - direction_a[1] * trim)
-        end = (corner[0] + direction_b[0] * trim,
-               corner[1] + direction_b[1] * trim)
+        # Both endpoints must approach the miter from inside the junction.
+        # Advancing along direction_b carries the curve past the corner and
+        # draws its sidewalk through the carriageway on the second road.
+        end = (corner[0] - direction_b[0] * trim,
+               corner[1] - direction_b[1] * trim)
         handle = trim * 0.55
         control_1 = (start[0] + direction_a[0] * handle,
                      start[1] + direction_a[1] * handle)

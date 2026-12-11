@@ -89,7 +89,7 @@ def test_editor_keeps_roads_flat_and_uses_graph_snapping():
 
 def test_editor_uses_solid_centerline_only_for_two_way_roads_and_refreshes_live():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
-    assert 'forward>0&&reverse>0&&boundary===reverse?"solid":"dashed"' in script
+    assert 'forward>0&&reverse>0&&boundary===forward?"solid":"dashed"' in script
     assert 'drawRoadLaneMarkings(points,forward,reverse)' in script
     assert 'networkDirty=true;staticDirty=true;rebuildSnapIndex()' in script
     assert 'point:snapRoadPoint(p,roadStart),snap_radius:lastSnap?snapRadiusForView():0,...settings' in script
@@ -116,15 +116,49 @@ def test_walkways_fill_junction_gaps_and_crosswalks_draw_narrow_bars():
     sidewalk_fill = script.index("// Edge sidewalks sit under roads")
     road_fill = script.index('const roads = net.lanes.filter')
     junction_fill = script.index("// plocha krizovatky")
+    graph_sidewalk_fill = script.index("// Fill the complete outside curb footprint")
     walkingarea_fill = script.index("// Fill pedestrian corners")
+    road_surface_overlay = script.index("// SUMO walkingarea polygons can extend across the carriageway")
+    graph_asphalt_fill = script.index("// Restore the graph-derived junction asphalt")
     crosswalk_fill = script.index("// Paint narrow zebra bars")
-    assert sidewalk_fill < road_fill < junction_fill < walkingarea_fill < crosswalk_fill
-    assert "g.lineWidth = px(0.45)" in script
-    assert "const along = [-dy / across, dx / across]" in script
-    assert "firstOffset + index * spacing" in script
-    assert "W2S(first[0] + along[0] * offset" in script
-    assert "W2S(last[0] + along[0] * offset" in script
+    assert sidewalk_fill < road_fill < junction_fill < walkingarea_fill < graph_sidewalk_fill < road_surface_overlay < graph_asphalt_fill < crosswalk_fill
+    assert "strokeLaneShape(g, l, COLORS.asphalt, l.width + 0.1)" in script[road_surface_overlay:graph_asphalt_fill]
+    assert "drawCrosswalkMarking({points:[first,last],halfWidth:depth/2},g)" in script
+    assert "context.lineWidth=Math.min(px(.45),px(span))" in script
     assert "sidewalk_areas" not in script
+
+
+def test_junction_curves_are_not_stroked_as_sidewalk_over_asphalt():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    assert "sidewalk gray here paints a false curb" in script
+    assert 'for(const curve of junction.corners||[])' not in script
+
+
+def test_editor_paints_all_road_asphalt_after_road_edges():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    overlay = script[script.index("function drawEditItems()"):
+                     script.index("// --------------------------------------------------------------- spravy")]
+    edges = overlay.index("// Paint every road edge first.")
+    asphalt = overlay.index("// Then lay down all carriageways over those edges")
+    markings = overlay.index("drawRoadLaneMarkings(points,forward,reverse)")
+    hub = overlay.index("// Draw the asphalt hub after road shoulders")
+    assert edges < asphalt < markings < hub
+
+
+def test_road_direction_arrows_are_centered_inside_their_lanes():
+    script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
+    assert "function drawLaneArrow(points,forward,lanesForward=1,lanesReverse=1,laneWidth=3.2)" in script
+    assert "const dividerOffset=-total*laneWidth/2+forwardCount*laneWidth" in script
+    assert "const laneOffset=dividerOffset+(forward?-1:1)*laneWidth/2" in script
+    assert "drawLaneArrow(points,true,forward,reverse)" in script
+    assert "drawLaneArrow(points,false,forward,reverse)" in script
+
+
+def test_compiled_editor_geometry_receives_graph_junction_patches():
+    server = (ROOT / "web/server.py").read_text(encoding="utf-8")
+    geometry = (ROOT / "web/geometry.py").read_text(encoding="utf-8")
+    assert "editor_graph=workspace.get(\"graph\") if workspace else None" in server
+    assert '"graph_junctions": graph_junctions' in geometry
 
 
 def test_road_changes_are_applied_while_editor_remains_open():
@@ -156,7 +190,7 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=15' in markup and 'app.js?v=41' in markup
+    assert 'style.css?v=15' in markup and 'app.js?v=50' in markup
 
 
 def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():

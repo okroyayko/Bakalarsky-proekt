@@ -1,0 +1,1165 @@
+{
+  "format": "krizovatka-editor",
+  "version": 3,
+  "items": [
+    {
+      "kind": "road",
+      "points": [
+        [
+          328.0000000002474,
+          250
+        ],
+        [
+          327.0407052109919,
+          257.2666503007178
+        ],
+        [
+          324.2589637268421,
+          263.9823683184804
+        ],
+        [
+          319.7989898732233,
+          269.7989898732233
+        ]
+      ],
+      "lanes": 2,
+      "lanesForward": 2,
+      "lanesReverse": 0,
+      "sidewalkWidth": 2.5,
+      "laneKindsForward": [
+        "car",
+        "car"
+      ],
+      "laneKindsReverse": [],
+      "crosswalkStart": false,
+      "crosswalkEnd": false,
+      "speed": 8.33,
+      "slipLane": false,
+      "roundabout": true,
+      "roundStart": false,
+      "roundEnd": false,
+      "segmentId": "s5",
+      "structure": "ground",
+      "elevationStart": 0,
+      "elevationEnd": 0,
+      "bezier": [
+        [
+          328.0000000002474,
+          250
+        ],
+        [
+          328.0000000002474,
+          257.4260617155072
+        ],
+        [
+          325.0500084697683,
+          264.54797127667837
+        ],
+        [
+          319.7989898732233,
+          269.7989898732233
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "points": [
+        [
+          319.7989898732233,
+          269.7989898732233
+        ],
+        [
+          313.98236831848044,
+          274.2589637267635
+        ],
+        [
+          307.26665030071774,
+          277.04070521076727
+        ],
+        [
+          300,
+          277.9999999999442
+        ]
+      ],
+      "lanes": 2,
+      "lanesForward": 2,
+      "lanesReverse": 0,
+      "sidewalkWidth": 2.5,
+      "laneKindsForward": [
+        "car",
+        "car"
+      ],
+      "laneKindsReverse": [],
+      "crosswalkStart": false,
+      "crosswalkEnd": false,
+      "speed": 8.33,
+      "slipLane": false,
+      "roundabout": true,
+      "roundStart": false,
+      "roundEnd": false,
+      "segmentId": "s6",
+      "structure": "ground",
+      "elevationStart": 0,
+      "elevationEnd": 0,
+      "bezier": [
+        [
+          319.7989898732233,
+          269.7989898732233
+        ],
+        [
+          314.54797127667837,
+          275.0500084697683
+        ],
+        [
+          307.4260617155072,
+          277.9999999999442
+        ],
+        [
+          300,
+          277.9999999999442
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "points": [
+        [
+          300,
+          277.9999999999442
+        ],
+        [
+          292.73334969928226,
+          277.0407052107673
+        ],
+        [
+          286.0176316815196,
+          274.2589637267635
+        ],
+        [
+          280.2010101267767,
+          269.7989898732233
+        ]
+      ],
+      "lanes": 2,
+      "lanesForward": 2,
+      "lanesReverse": 0,
+      "sidewalkWidth": 2.5,
+      "laneKindsForward": [
+        "car",
+        "car"
+      ],
+      "laneKindsReverse": [],
+      "crosswalkStart": false,
+      "crosswalkEnd": false,
+      "speed": 8.33,
+      "slipLane": false,
+      "roundabout": true,
+      "roundStart": false,
+      "roundEnd": false,
+      "segmentId": "s7",
+      "structure": "ground",
+      "elevationStart": 0,
+      "elevationEnd": 0,
+      "bezier": [
+        [
+          300,
+          277.9999999999442
+        ],
+        [
+          292.5739382844928,
+          277.9999999999442
+        ],
+        [
+          285.45202872332163,
+          275.0500084697683
+        ],
+        [
+          280.2010101267767,
+          269.7989898732233
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "points": [
+        [
+          280.2010101267767,
+          269.7989898732233
+        ],
+        [
+          275.74103627315793,
+          263.9823683184804
+        ],
+        [
+          272.95929478900814,
+          257.2666503007178
+        ],
+        [
+          271.9999999997526,
+          250
+        ]
+      ],
+      "lanes": 2,
+      "lanesForward": 2,
+      "lanesReverse": 0,
+      "sidewalkWidth": 2.5,
+      "laneKindsForward": [
+        "car",
+        "car"
+      ],
+      "laneKindsReverse": [],
+      "crosswalkStart": false,
+      "crosswalkEnd": false,
+      "speed": 8.33,
+      "slipLane": false,
+      "roundabout": true,
+      "roundStart": false,
+      "roundEnd": false,
+      "segmentId": "s8",
+      "structure": "ground",
+      "elevationStart": 0,
+      "elevationEnd": 0,
+      "bezier": [
+        [
+          280.2010101267767,
+          269.7989898732233
+        ],
+        [
+          274.9499915302317,
+          264.54797127667837
+        ],
+        [
+          271.9999999997526,
+          257.4260617155072
+        ],
+        [
+          271.9999999997526,
+          250
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "points": [
+        [
+          271.9999999997526,
+          250
+        ],
+        [
+          272.95929478900814,
+          242.73334969928226
+        ],
+        [
+          275.7410362731579,
+          236.0176316815196
+        ],
+        [
+          280.2010101267767,
+          230.20101012677668
+        ]
+      ],
+      "lanes": 2,
+      "lanesForward": 2,
+      "lanesReverse": 0,
+      "sidewalkWidth": 2.5,
+      "laneKindsForward": [
+        "car",
+        "car"
+      ],
+      "laneKindsReverse": [],
+      "crosswalkStart": false,
+      "crosswalkEnd": false,
+      "speed": 8.33,
+      "slipLane": false,
+      "roundabout": true,
+      "roundStart": false,
+      "roundEnd": false,
+      "segmentId": "s9",
+      "structure": "ground",
+      "elevationStart": 0,
+      "elevationEnd": 0,
+      "bezier": [
+        [
+          271.9999999997526,
+          250
+        ],
+        [
+          271.9999999997526,
+          242.57393828449275
+        ],
+        [
+          274.9499915302317,
+          235.45202872332166
+        ],
+        [
+          280.2010101267767,
+          230.20101012677668
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "points": [
+        [
+          280.2010101267767,
+          230.20101012677668
+        ],
+        [
+          286.0176316815196,
+          225.74103627323646
+        ],
+        [
+          292.7333496992822,
+          222.95929478923267
+        ],
+        [
+          300,
+          222.00000000005582
+        ]
+      ],
+      "lanes": 2,
+      "lanesForward": 2,
+      "lanesReverse": 0,
+      "sidewalkWidth": 2.5,
+      "laneKindsForward": [
+        "car",
+        "car"
+      ],
+      "laneKindsReverse": [],
+      "crosswalkStart": false,
+      "crosswalkEnd": false,
+      "speed": 8.33,
+      "slipLane": false,
+      "roundabout": true,
+      "roundStart": false,
+      "roundEnd": false,
+      "segmentId": "s10",
+      "structure": "ground",
+      "elevationStart": 0,
+      "elevationEnd": 0,
+      "bezier": [
+        [
+          280.2010101267767,
+          230.20101012677668
+        ],
+        [
+          285.45202872332163,
+          224.9499915302317
+        ],
+        [
+          292.5739382844928,
+          222.00000000005582
+        ],
+        [
+          300,
+          222.00000000005582
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "points": [
+        [
+          300,
+          222.00000000005582
+        ],
+        [
+          307.2666503007178,
+          222.95929478923276
+        ],
+        [
+          313.9823683184803,
+          225.74103627323646
+        ],
+        [
+          319.7989898732233,
+          230.20101012677668
+        ]
+      ],
+      "lanes": 2,
+      "lanesForward": 2,
+      "lanesReverse": 0,
+      "sidewalkWidth": 2.5,
+      "laneKindsForward": [
+        "car",
+        "car"
+      ],
+      "laneKindsReverse": [],
+      "crosswalkStart": false,
+      "crosswalkEnd": false,
+      "speed": 8.33,
+      "slipLane": false,
+      "roundabout": true,
+      "roundStart": false,
+      "roundEnd": false,
+      "segmentId": "s11",
+      "structure": "ground",
+      "elevationStart": 0,
+      "elevationEnd": 0,
+      "bezier": [
+        [
+          300,
+          222.00000000005582
+        ],
+        [
+          307.4260617155072,
+          222.00000000005582
+        ],
+        [
+          314.54797127667837,
+          224.9499915302317
+        ],
+        [
+          319.7989898732233,
+          230.20101012677668
+        ]
+      ]
+    },
+    {
+      "kind": "road",
+      "points": [
+        [
+          319.7989898732233,
+          230.20101012677668
+        ],
+        [
+          324.2589637268422,
+          236.01763168151965
+        ],
+        [
+          327.04070521099186,
+          242.7333496992822
+        ],
+        [
+          328.0000000002474,
+          250
+        ]
+      ],
+      "lanes": 2,
+      "lanesForward": 2,
+      "lanesReverse": 0,
+      "sidewalkWidth": 2.5,
+      "laneKindsForward": [
+        "car",
+        "car"
+      ],
+      "laneKindsReverse": [],
+      "crosswalkStart": false,
+      "crosswalkEnd": false,
+      "speed": 8.33,
+      "slipLane": false,
+      "roundabout": true,
+      "roundStart": false,
+      "roundEnd": false,
+      "segmentId": "s12",
+      "structure": "ground",
+      "elevationStart": 0,
+      "elevationEnd": 0,
+      "bezier": [
+        [
+          319.7989898732233,
+          230.20101012677668
+        ],
+        [
+          325.0500084697683,
+          235.45202872332166
+        ],
+        [
+          328.0000000002474,
+          242.57393828449275
+        ],
+        [
+          328.0000000002474,
+          250
+        ]
+      ]
+    }
+  ],
+  "network": {
+    "format": "krizovatka-roads",
+    "version": 5,
+    "nodes": [
+      {
+        "id": "base-node-N",
+        "x": 300,
+        "y": 500,
+        "elevation": 0,
+        "segment_ids": [
+          "s3"
+        ],
+        "flags": [
+          "base"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "base-node-S",
+        "x": 300,
+        "y": 0,
+        "elevation": 0,
+        "segment_ids": [
+          "s4"
+        ],
+        "flags": [
+          "base"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "base-node-E",
+        "x": 600,
+        "y": 250,
+        "elevation": 0,
+        "segment_ids": [
+          "s2"
+        ],
+        "flags": [
+          "base"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "base-node-W",
+        "x": 0,
+        "y": 250,
+        "elevation": 0,
+        "segment_ids": [
+          "s1"
+        ],
+        "flags": [
+          "base"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "n6",
+        "x": 271.9999999997526,
+        "y": 250,
+        "elevation": 0,
+        "segment_ids": [
+          "s1",
+          "s8",
+          "s9"
+        ],
+        "flags": [
+          "roundabout"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "n7",
+        "x": 328.0000000002474,
+        "y": 250,
+        "elevation": 0,
+        "segment_ids": [
+          "s12",
+          "s2",
+          "s5"
+        ],
+        "flags": [
+          "roundabout"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "n8",
+        "x": 300,
+        "y": 277.9999999999442,
+        "elevation": 0,
+        "segment_ids": [
+          "s3",
+          "s6",
+          "s7"
+        ],
+        "flags": [
+          "roundabout"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "n9",
+        "x": 300,
+        "y": 222.00000000005582,
+        "elevation": 0,
+        "segment_ids": [
+          "s10",
+          "s11",
+          "s4"
+        ],
+        "flags": [
+          "roundabout"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "n10",
+        "x": 319.7989898732233,
+        "y": 269.7989898732233,
+        "elevation": 0,
+        "segment_ids": [
+          "s5",
+          "s6"
+        ],
+        "flags": [
+          "roundabout"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "n11",
+        "x": 280.2010101267767,
+        "y": 269.7989898732233,
+        "elevation": 0,
+        "segment_ids": [
+          "s7",
+          "s8"
+        ],
+        "flags": [
+          "roundabout"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "n12",
+        "x": 280.2010101267767,
+        "y": 230.20101012677668,
+        "elevation": 0,
+        "segment_ids": [
+          "s10",
+          "s9"
+        ],
+        "flags": [
+          "roundabout"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      },
+      {
+        "id": "n13",
+        "x": 319.7989898732233,
+        "y": 230.20101012677668,
+        "elevation": 0,
+        "segment_ids": [
+          "s11",
+          "s12"
+        ],
+        "flags": [
+          "roundabout"
+        ],
+        "type": "priority",
+        "connections": [],
+        "manual_connections": false,
+        "signal_plan": null,
+        "manual_connection_keys": []
+      }
+    ],
+    "segments": [
+      {
+        "id": "s1",
+        "start_node": "base-node-W",
+        "end_node": "n6",
+        "start_direction": [
+          90.6666666665842,
+          0
+        ],
+        "end_direction": [
+          90.6666666665842,
+          0
+        ],
+        "road_type": "base-road-0",
+        "role": "road",
+        "crosswalk_start": null,
+        "crosswalk_end": true,
+        "structure": "ground"
+      },
+      {
+        "id": "s2",
+        "start_node": "n7",
+        "end_node": "base-node-E",
+        "start_direction": [
+          90.6666666665842,
+          0
+        ],
+        "end_direction": [
+          90.6666666665842,
+          0
+        ],
+        "road_type": "base-road-1",
+        "role": "road",
+        "crosswalk_start": true,
+        "crosswalk_end": null,
+        "structure": "ground"
+      },
+      {
+        "id": "s3",
+        "start_node": "n8",
+        "end_node": "base-node-N",
+        "start_direction": [
+          0,
+          74.00000000001859
+        ],
+        "end_direction": [
+          0,
+          74.00000000001859
+        ],
+        "road_type": "base-road-2",
+        "role": "road",
+        "crosswalk_start": true,
+        "crosswalk_end": null,
+        "structure": "ground"
+      },
+      {
+        "id": "s4",
+        "start_node": "base-node-S",
+        "end_node": "n9",
+        "start_direction": [
+          0,
+          74.00000000001859
+        ],
+        "end_direction": [
+          0,
+          74.00000000001862
+        ],
+        "road_type": "base-road-2",
+        "role": "road",
+        "crosswalk_start": null,
+        "crosswalk_end": true,
+        "structure": "ground"
+      },
+      {
+        "id": "s5",
+        "start_node": "n7",
+        "end_node": "n10",
+        "start_direction": [
+          0,
+          7.426061715507232
+        ],
+        "end_direction": [
+          -5.25101859654497,
+          5.25101859654497
+        ],
+        "road_type": "roundabout-2",
+        "role": "roundabout",
+        "crosswalk_start": false,
+        "crosswalk_end": false,
+        "structure": "ground"
+      },
+      {
+        "id": "s6",
+        "start_node": "n10",
+        "end_node": "n8",
+        "start_direction": [
+          -5.25101859654497,
+          5.25101859654497
+        ],
+        "end_direction": [
+          -7.426061715507232,
+          4.547151355083317e-16
+        ],
+        "road_type": "roundabout-2",
+        "role": "roundabout",
+        "crosswalk_start": false,
+        "crosswalk_end": false,
+        "structure": "ground"
+      },
+      {
+        "id": "s7",
+        "start_node": "n8",
+        "end_node": "n11",
+        "start_direction": [
+          -7.426061715507232,
+          4.547151355083317e-16
+        ],
+        "end_direction": [
+          -5.25101859654497,
+          -5.251018596544969
+        ],
+        "road_type": "roundabout-2",
+        "role": "roundabout",
+        "crosswalk_start": false,
+        "crosswalk_end": false,
+        "structure": "ground"
+      },
+      {
+        "id": "s8",
+        "start_node": "n11",
+        "end_node": "n6",
+        "start_direction": [
+          -5.25101859654497,
+          -5.251018596544969
+        ],
+        "end_direction": [
+          -9.094302710166634e-16,
+          -7.426061715507232
+        ],
+        "road_type": "roundabout-2",
+        "role": "roundabout",
+        "crosswalk_start": false,
+        "crosswalk_end": false,
+        "structure": "ground"
+      },
+      {
+        "id": "s9",
+        "start_node": "n6",
+        "end_node": "n12",
+        "start_direction": [
+          -9.094302710166634e-16,
+          -7.426061715507232
+        ],
+        "end_direction": [
+          5.251018596544969,
+          -5.251018596544971
+        ],
+        "road_type": "roundabout-2",
+        "role": "roundabout",
+        "crosswalk_start": false,
+        "crosswalk_end": false,
+        "structure": "ground"
+      },
+      {
+        "id": "s10",
+        "start_node": "n12",
+        "end_node": "n9",
+        "start_direction": [
+          5.251018596544969,
+          -5.251018596544971
+        ],
+        "end_direction": [
+          7.426061715507232,
+          -1.364145406524995e-15
+        ],
+        "road_type": "roundabout-2",
+        "role": "roundabout",
+        "crosswalk_start": false,
+        "crosswalk_end": false,
+        "structure": "ground"
+      },
+      {
+        "id": "s11",
+        "start_node": "n9",
+        "end_node": "n13",
+        "start_direction": [
+          7.426061715507232,
+          -1.364145406524995e-15
+        ],
+        "end_direction": [
+          5.251018596544971,
+          5.251018596544968
+        ],
+        "road_type": "roundabout-2",
+        "role": "roundabout",
+        "crosswalk_start": false,
+        "crosswalk_end": false,
+        "structure": "ground"
+      },
+      {
+        "id": "s12",
+        "start_node": "n13",
+        "end_node": "n7",
+        "start_direction": [
+          5.251018596544971,
+          5.251018596544968
+        ],
+        "end_direction": [
+          0,
+          7.426061715507232
+        ],
+        "road_type": "roundabout-2",
+        "role": "roundabout",
+        "crosswalk_start": false,
+        "crosswalk_end": false,
+        "structure": "ground"
+      }
+    ],
+    "road_types": [
+      {
+        "id": "base-road-0",
+        "name": "Existing road",
+        "lanes": [
+          {
+            "id": "forward-0",
+            "offset": -1.6,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "forward-1",
+            "offset": -4.800000000000001,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "forward-2",
+            "offset": -8,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "backward-0",
+            "offset": 1.6,
+            "width": 3.2,
+            "direction": "backward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "backward-1",
+            "offset": 4.800000000000001,
+            "width": 3.2,
+            "direction": "backward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          }
+        ],
+        "sidewalk_width": 2.5
+      },
+      {
+        "id": "base-road-1",
+        "name": "Existing road",
+        "lanes": [
+          {
+            "id": "forward-0",
+            "offset": -1.6,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "forward-1",
+            "offset": -4.800000000000001,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "backward-0",
+            "offset": 1.6,
+            "width": 3.2,
+            "direction": "backward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "backward-1",
+            "offset": 4.800000000000001,
+            "width": 3.2,
+            "direction": "backward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "backward-2",
+            "offset": 8,
+            "width": 3.2,
+            "direction": "backward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          }
+        ],
+        "sidewalk_width": 2.5
+      },
+      {
+        "id": "base-road-2",
+        "name": "Existing road",
+        "lanes": [
+          {
+            "id": "forward-0",
+            "offset": -1.6,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 11.11,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "backward-0",
+            "offset": 1.6,
+            "width": 3.2,
+            "direction": "backward",
+            "kind": "car",
+            "speed_limit": 11.11,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          }
+        ],
+        "sidewalk_width": 2.5
+      },
+      {
+        "id": "road-1-1-3.2-2.5-13.89",
+        "name": "Road 1/1",
+        "lanes": [
+          {
+            "id": "forward-0",
+            "offset": -1.6,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "backward-0",
+            "offset": 1.6,
+            "width": 3.2,
+            "direction": "backward",
+            "kind": "car",
+            "speed_limit": 13.89,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          }
+        ],
+        "sidewalk_width": 2.5
+      },
+      {
+        "id": "roundabout-2",
+        "name": "Kruhov\u00fd objazd",
+        "lanes": [
+          {
+            "id": "forward-0",
+            "offset": 1.6,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 8.33,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          },
+          {
+            "id": "forward-1",
+            "offset": -1.6,
+            "width": 3.2,
+            "direction": "forward",
+            "kind": "car",
+            "speed_limit": 8.33,
+            "allowed_vehicles": [
+              "passenger",
+              "bus",
+              "truck"
+            ]
+          }
+        ],
+        "sidewalk_width": 2.5
+      }
+    ],
+    "next_node_id": 14,
+    "next_segment_id": 13
+  }
+}

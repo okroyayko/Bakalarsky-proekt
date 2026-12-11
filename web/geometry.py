@@ -130,8 +130,31 @@ def _road_markings(net, junction_degree=3, junction_trim=7.0):
     return marks
 
 
-def network_geometry(inter, *, suppress_junctions=()):
+def network_geometry(inter, *, suppress_junctions=(), editor_graph=None):
     net = inter.net
+    graph_network = None
+    graph_crossings = []
+    graph_approaches = {}
+    if editor_graph is not None:
+        from roads.model import Network
+        from roads.junction_layout import approach_layout
+        from roads.sumo_export import _edge_lane_rows, crossing_draw_items
+
+        graph_network = Network.from_dict(editor_graph)
+        graph_crossings = crossing_draw_items(graph_network)
+        for row in _edge_lane_rows(graph_network)[0]:
+            if graph_network.nodes[row["to"]].type == "traffic_light":
+                graph_approaches[row["id"]] = approach_layout(
+                    graph_network, row["to"], row["segment"].id)
+
+    def graph_crossing(shape):
+        if len(shape) < 2:
+            return None
+        midpoint = ((shape[0][0] + shape[-1][0]) / 2, (shape[0][1] + shape[-1][1]) / 2)
+        return next((crossing for crossing in graph_crossings
+                     if math.dist(midpoint, tuple((a + b) / 2 for a, b in
+                                                 zip(*crossing["landings"]))) < .05), None)
+
     lanes = []
     for e in net.getEdges(withInternal=True):
         f = e.getFunction()
@@ -150,11 +173,12 @@ def network_geometry(inter, *, suppress_junctions=()):
                 kind = "sidewalk"
             else:
                 kind = "other"
+            crossing = graph_crossing(ln.getShape()) if kind == "crossing" else None
             lanes.append({"id": ln.getID(), "edge": e.getID(), "kind": kind,
                           "internal": f != "", "width": _r(ln.getWidth()),
                           "round_start": f == "" and e.getFromNode().getType() == "dead_end",
                           "round_end": f == "" and e.getToNode().getType() == "dead_end",
-                          "shape": _shape(ln.getShape())})
+                          "shape": crossing["points"] if crossing else _shape(ln.getShape())})
 
     junctions = []
     suppressed = [tuple(map(float, point)) for point in suppress_junctions]
@@ -176,14 +200,21 @@ def network_geometry(inter, *, suppress_junctions=()):
     # including automatically signalized editor intersections.
     for tls in net.getTrafficLights():
         by_lane = {}
+        by_edge = {}
         for in_lane, out_lane, idx in tls.getConnections():
             if out_lane.getEdge().getFunction() == "crossing":
+                shape = out_lane.getShape()
+                crossing = graph_crossing(shape)
                 ped_signals.append({"tls": tls.getID(), "idx": idx,
                                     "crossing": out_lane.getEdge().getID(),
-                                    "shape": _shape(out_lane.getShape()),
+                                    "shape": _shape(shape),
+                                    "points": crossing["landings"] if crossing else _shape([shape[0], shape[-1]]),
                                     "width": _r(out_lane.getWidth())})
                 continue
             by_lane.setdefault(in_lane.getID(), []).append(idx)
+            if any(in_lane.allows(kind) for kind in VEH):
+                by_edge.setdefault(in_lane.getEdge().getID(), []).append(idx)
+        emitted_lamps = set()
         for lane_id, idxs in by_lane.items():
             ln = net.getLane(lane_id)
             sh = ln.getShape()
@@ -194,12 +225,38 @@ def network_geometry(inter, *, suppress_junctions=()):
             d = math.hypot(dx, dy) or 1.0
             nx, ny = -dy / d, dx / d             # kolmica na smer jazdy
             w = ln.getWidth()
+            edge_id = ln.getEdge().getID()
+            layout = graph_approaches.get(edge_id)
+            if layout:
+                # The colored control line matches the compiled stopOffset.
+                delta = ((x2 - layout.stop_center[0]) * layout.stop_axis[0]
+                         + (y2 - layout.stop_center[1]) * layout.stop_axis[1])
+                x2 -= delta * layout.stop_axis[0]
+                y2 -= delta * layout.stop_axis[1]
+            lamp = None
+            if edge_id in by_edge and edge_id not in emitted_lamps:
+                emitted_lamps.add(edge_id)
+                if layout:
+                    lamp = layout.signal_point
+                else:
+                    # The imported base map has its sidewalks in SUMO already.
+                    edge_lanes = ln.getEdge().getLanes()
+                    sidewalk = next((lane for lane in edge_lanes if lane.allows("pedestrian")
+                                     and not any(lane.allows(kind) for kind in VEH)), None)
+                    if sidewalk:
+                        lamp = sidewalk.getShape()[-1]
+                    else:
+                        outer = next(lane for lane in edge_lanes if any(lane.allows(kind) for kind in VEH))
+                        end = outer.getShape()[-1]
+                        lamp = end[0] - nx * (outer.getWidth() / 2 + .7), end[1] - ny * (outer.getWidth() / 2 + .7)
             idxs = sorted(set(idxs))
             k = len(idxs)
             for j, idx in enumerate(idxs):
                 a = -w / 2 + w * j / k
                 b = -w / 2 + w * (j + 1) / k
                 signals.append({"tls": tls.getID(), "idx": idx, "lane": lane_id,
+                                "point": _shape([lamp])[0] if lamp and j == 0 else None,
+                                "indices": sorted(set(by_edge.get(edge_id, []))),
                                 "p1": [_r(x2 + nx * a), _r(y2 + ny * a)],
                                 "p2": [_r(x2 + nx * b), _r(y2 + ny * b)]})
 
@@ -226,6 +283,26 @@ def network_geometry(inter, *, suppress_junctions=()):
                               min(p[1] for ln in lanes for p in ln["shape"]),
                               max(p[0] for ln in lanes for p in ln["shape"]),
                               max(p[1] for ln in lanes for p in ln["shape"]))
+    graph_junctions = []
+    surfaces = None
+    yield_signs = []
+    if editor_graph is not None:
+        from roads.editor import Editor
+        from roads.model import Network
+        from roads.render import junction_items
+
+        editor = Editor(graph_network)
+        from roads.surfaces import network_surfaces
+
+        surfaces = network_surfaces(editor)
+        rendered_junctions = junction_items(editor)
+        yield_signs = [sign for item in rendered_junctions for sign in item.get("yieldSigns", [])]
+        graph_junctions = [
+            {"nodeId": item["nodeId"], "surface": item["surface"],
+             "sidewalk_surface": item["sidewalkSurface"]}
+            for item in rendered_junctions
+        ]
+
     return {
         "tls": inter.tls_id,
         "center": [_r(inter.center[0]), _r(inter.center[1])],
@@ -233,7 +310,10 @@ def network_geometry(inter, *, suppress_junctions=()):
         "lanes": lanes,
         "road_markings": _road_markings(net),
         "junctions": junctions,
+        "graph_junctions": graph_junctions,
+        "surfaces": surfaces,
         "signals": signals,
         "ped_signals": ped_signals,
+        "yield_signs": yield_signs,
         "approaches": approaches,
     }

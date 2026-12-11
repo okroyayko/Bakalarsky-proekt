@@ -286,6 +286,16 @@ class Network:
             for out_segment, out_lane, out_vector in outgoing:
                 if in_segment.id == out_segment.id:
                     continue
+                if in_segment.role == out_segment.role == "roundabout" and in_lane.id != out_lane.id:
+                    continue  # Keep a lane through arc subdivision nodes.
+                if in_segment.role == "roundabout" and out_segment.role != "roundabout":
+                    road = self.road_types[in_segment.road_type]
+                    if in_lane.offset != min(lane.offset for lane in road.lanes):
+                        continue  # Leave from the outer lane after changing lanes.
+                if out_segment.role == "roundabout" and in_segment.role != "roundabout":
+                    road = self.road_types[out_segment.road_type]
+                    if out_lane.offset != min(lane.offset for lane in road.lanes):
+                        continue
                 # SUMO connections are lane-to-lane. Do not synthesize a
                 # turn into a dedicated lane that the approaching vehicle
                 # class cannot enter (for example car → bicycle lane).

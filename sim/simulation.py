@@ -23,6 +23,17 @@ PER_VARS = [tc.VAR_SPEED, tc.VAR_POSITION, tc.VAR_ANGLE, tc.VAR_ROAD_ID]
 _INTERSECTIONS = {}
 
 
+class UncontrolledController:
+    """Status for networks whose right-of-way is handled entirely by SUMO."""
+    state = ""
+    stages = ()
+    switches = 0
+
+    def info(self):
+        return {"stage": -1, "stage_label": "Prednosť v jazde", "elapsed": 0,
+                "transition": False, "state": "", "switches": 0, "uncontrolled": True}
+
+
 def get_intersection(net_file, tls_id=None):
     key = (net_file, tls_id)
     if key not in _INTERSECTIONS:
@@ -59,7 +70,7 @@ class Simulation:
             demand = self.demand if tls.getID() == self.inter.tls_id else None
             self.controllers[tls.getID()] = CONTROLLERS[controller](
                 intersection, params.copy(), demand, self.dt)
-        self.controller = self.controllers[self.inter.tls_id]
+        self.controller = self.controllers.get(self.inter.tls_id, UncontrolledController())
         self.metrics = Metrics(self.inter, self.demand, self.warmup, self.gen_end, self.dt)
         self.veh = {}
         self.per = {}

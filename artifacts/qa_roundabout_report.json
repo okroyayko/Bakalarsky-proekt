@@ -1,0 +1,21 @@
+{
+  "time": 180.5,
+  "vehicles": 27,
+  "pedestrians": 11,
+  "errors": [],
+  "signals": 0,
+  "previewSignals": 0,
+  "canvas_clicks": 3,
+  "junctions": 5,
+  "road_segments": 13,
+  "observed_vehicles": 76,
+  "vehicles_near_each_junction": {
+    "n5": 54,
+    "n7": 47,
+    "n1": 62,
+    "n3": 60,
+    "n9": 63
+  },
+  "signal_states": [],
+  "max_vehicles": 34
+}

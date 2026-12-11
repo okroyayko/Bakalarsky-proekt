@@ -1,0 +1,20 @@
+{
+  "time": 183.5,
+  "vehicles": 27,
+  "pedestrians": 18,
+  "errors": [],
+  "signals": 4,
+  "previewSignals": 4,
+  "canvas_clicks": 4,
+  "road_segments": 4,
+  "angle": 30,
+  "signal_states": [
+    "GGggggggGGggrrrrrrrrrrrrGGggggggGGggrrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrGGggggggGGggrrrrrrrrrrrrGGggggggGGggrrrr",
+    "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrGGGG",
+    "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrryyyyyyyyyyyyrrrrrrrrrrrryyyyyyyyyyyyrrrr",
+    "yyyyyyyyyyyyrrrrrrrrrrrryyyyyyyyyyyyrrrrrrrrrrrrrrrr"
+  ],
+  "max_vehicles": 26
+}

@@ -9,9 +9,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from roads.geometry import polyline_offset, sample_bezier
+from roads.geometry import polyline_offset, project_to_line, sample_bezier
 from roads.constants import EDITOR_EDGE_PREFIX
 from roads.model import Connection, Network, SignalPlan
+from roads.junction_layout import CROSSING_DEPTH, approach_layout
 from sim.sumo_api import sumolib
 
 
@@ -151,7 +152,7 @@ def _crossings_for_graph(network: Network, edge_rows: list[dict[str, Any]]) -> l
 
     A graph crosswalk splits a road into two segments at its center. SUMO needs
     one crossing for each side of the split, referencing both travel directions
-    on that segment. The custom shape spans the entire carriageway and sidewalks,
+    on that segment. The custom shape joins the two sidewalk landings,
     so wide roads do not become several short strips.
     """
     marked: set[tuple[str, str]] = set()
@@ -164,9 +165,12 @@ def _crossings_for_graph(network: Network, edge_rows: list[dict[str, Any]]) -> l
     # Signalized intersections get a marked pedestrian crossing on each arm.
     # Keep the crossing on the approach, outside the center of the junction.
     for node in network.nodes.values():
-        if node.type == "traffic_light" and len(node.segment_ids) >= 3:
+        at_roundabout = any(network.segments[key].role == "roundabout" for key in node.segment_ids)
+        if (node.type == "traffic_light" or at_roundabout) and len(node.segment_ids) >= 3:
             for segment_id in node.segment_ids:
                 segment = network.segments[segment_id]
+                if at_roundabout and segment.role == "roundabout":
+                    continue
                 override = (segment.crosswalk_start if segment.start_node == node.id
                             else segment.crosswalk_end)
                 if override is not False:
@@ -182,42 +186,12 @@ def _crossings_for_graph(network: Network, edge_rows: list[dict[str, Any]]) -> l
         rows = rows_by_segment.get(segment_id, [])
         if segment is None or node_id not in (segment.start_node, segment.end_node) or not rows:
             continue
-        road = network.road_types[segment.road_type]
-        at_start = segment.start_node == node_id
-        tangent = segment.start_direction if at_start else (-segment.end_direction[0], -segment.end_direction[1])
-        tangent_length = math.hypot(*tangent) or 1.0
-        ux, uy = tangent[0] / tangent_length, tangent[1] / tangent_length
-        nx, ny = -uy, ux
-        half_width = max(abs(lane.offset) + lane.width / 2 for lane in road.lanes) + road.sidewalk_width
         center = network.nodes[node_id]
-
-        # A crossing at a junction belongs on the approach, just beyond the
-        # widest neighboring arm. Degree-two crossings remain at their graph
-        # position, which is how the editor places a mid-block crossing.
-        setback = 0.0
-        if len(center.segment_ids) >= 3:
-            for other_id in center.segment_ids - {segment_id}:
-                other = network.segments[other_id]
-                other_vector = (other.start_direction if other.start_node == node_id
-                                else (-other.end_direction[0], -other.end_direction[1]))
-                other_length = math.hypot(*other_vector) or 1.0
-                sine = abs(ux * other_vector[1] / other_length - uy * other_vector[0] / other_length)
-                if sine < 0.15:
-                    continue
-                other_road = network.road_types[other.road_type]
-                other_half_width = max(abs(lane.offset) + lane.width / 2
-                                       for lane in other_road.lanes) + other_road.sidewalk_width
-                setback = max(setback, other_half_width / sine)
-            if setback:
-                setback += 1.5
-
-        cx, cy = center.x + ux * setback, center.y + uy * setback
-        shape = (f"{cx - nx * half_width:.3f},{cy - ny * half_width:.3f},"
-                 f"{center.elevation:.3f} "
-                 f"{cx + nx * half_width:.3f},{cy + ny * half_width:.3f},"
-                 f"{center.elevation:.3f}")
+        layout = approach_layout(network, node_id, segment_id)
+        shape = " ".join(f"{x:.3f},{y:.3f},{center.elevation:.3f}"
+                         for x, y in layout.landings)
         result.append({"node": node_id, "edges": " ".join(row["id"] for row in rows),
-                       "width": "3.00", "shape": shape})
+                       "width": f"{CROSSING_DEPTH:.2f}", "shape": shape})
     return result
 
 
@@ -230,16 +204,11 @@ def crossing_draw_items(network: Network) -> list[dict[str, Any]]:
         edge_id = crossing["edges"].split()[0]
         segment = edge_segments[edge_id]
         node = network.nodes[crossing["node"]]
-        if segment.start_node == node.id:
-            tangent = segment.start_direction
-        else:
-            tangent = (-segment.end_direction[0], -segment.end_direction[1])
-        length = math.hypot(*tangent) or 1.0
-        axis = [tangent[0] / length, tangent[1] / length]
-        points = [[float(value) for value in position.split(",")[:2]]
-                  for position in crossing["shape"].split()]
+        layout = approach_layout(network, node.id, segment.id)
         items.append({"nodeId": node.id, "segmentId": segment.id,
-                      "points": points, "axis": axis, "halfWidth": 1.5})
+                      "points": [list(point) for point in layout.curb_points],
+                      "landings": [list(point) for point in layout.landings],
+                      "axis": list(layout.axis), "halfWidth": CROSSING_DEPTH / 2})
     return items
 
 
@@ -252,10 +221,20 @@ def write_plain_files(network: Network, directory: str | os.PathLike[str]) -> di
     connection_path = directory / "roads.con.xml"
     tls_path = directory / "roads.tll.xml"
 
+    from roads.editor import Editor
+    from roads.surfaces import connection_paths, network_surfaces
+
+    surfaces = network_surfaces(Editor(Network.from_dict(network.to_dict())))
+    patches = {item["nodeId"]: item["surface"] for item in surfaces["junctions"]}
+
     nodes = ET.Element("nodes")
     for node in network.nodes.values():
         attrs = {"id": node.id, "x": f"{node.x:.3f}", "y": f"{node.y:.3f}",
                  "z": f"{node.elevation:.3f}", "type": NODE_TYPE_TO_SUMO[node.type]}
+        if node.id in patches:
+            attrs["shape"] = " ".join(f"{x:.3f},{y:.3f}" for x, y in patches[node.id])
+        if any(network.segments[key].role == "roundabout" for key in node.segment_ids):
+            attrs["rightOfWay"] = "edgePriority"
         ET.SubElement(nodes, "node", **attrs)
 
     edge_rows, lane_indexes, segment_edge_ids = _edge_lane_rows(network)
@@ -265,6 +244,7 @@ def write_plain_files(network: Network, directory: str | os.PathLike[str]) -> di
         speed = min(lane.speed_limit for lane in lanes)
         attrs = {"id": row["id"], "from": row["from"], "to": row["to"],
                  "numLanes": str(len(lanes)), "speed": f"{speed:.3f}",
+                 "priority": "10" if segment.role == "roundabout" else "1",
                  "spreadType": "center",
                  "shape": " ".join(
                      f"{x:.3f},{y:.3f},{(network.nodes[row['from']].elevation +
@@ -286,10 +266,18 @@ def write_plain_files(network: Network, directory: str | os.PathLike[str]) -> di
                 lane_attrs["allow"] = " ".join(allow)
             ET.SubElement(edge, "lane", **lane_attrs)
 
+    from roads.roundabout import roundabout_loops
+
+    for loop in roundabout_loops(network):
+        ET.SubElement(edges, "roundabout", edges=" ".join(segment_edge_ids[key][0] for key in loop))
+
     mapped_connections, _ = _map_connections(network, lane_indexes)
+    paths = connection_paths(network, surfaces)
     connections = ET.Element("connections")
     for item in mapped_connections:
         attrs = {key: item[key] for key in ("from", "to", "fromLane", "toLane")}
+        if item["key"] in paths:
+            attrs["shape"] = " ".join(f"{x:.3f},{y:.3f}" for x, y in paths[item["key"]])
         signal = network.nodes[item["node"]]
         if signal.type == "traffic_light" and signal.signal_plan and signal.signal_plan.phases:
             ordered = [candidate for candidate in mapped_connections
@@ -298,7 +286,9 @@ def write_plain_files(network: Network, directory: str | os.PathLike[str]) -> di
         ET.SubElement(connections, "connection", **attrs)
 
     for crossing in _crossings_for_graph(network, edge_rows):
-        ET.SubElement(connections, "crossing", **crossing, priority="false")
+        at_roundabout = any(network.segments[key].role == "roundabout"
+                            for key in network.nodes[crossing["node"]].segment_ids)
+        ET.SubElement(connections, "crossing", **crossing, priority="true" if at_roundabout else "false")
 
     tls = ET.Element("additional")
     _write_signal_plans(tls, network, mapped_connections)
@@ -326,9 +316,43 @@ def export_network(network: Network, directory: str | os.PathLike[str], *,
                "--tls.yellow.time", "3", "--junctions.corner-detail", "5",
                "--offset.disable-normalization", "true", "-o", net_path]
     subprocess.run(command, check=True, capture_output=True, text=True)
+    _place_stop_lines(network, net_path)
     custom_edges = [row["id"] for row in _edge_lane_rows(network)[0]
                     if not row["road"].id.startswith("base-")]
     return {**files, "net": net_path, "custom_edges": custom_edges,
             "tls_ids": [node.id for node in network.nodes.values()
                         if node.type == "traffic_light"]}
+
+
+def _place_stop_lines(network: Network, net_path: str) -> None:
+    """Keep red-light stops upstream of the relocated pedestrian crossings.
+
+    SUMO measures stopOffset from its generated lane end, which is only known
+    after netconvert builds the junction. Preserve that junction geometry and
+    set the additional vehicle stop distance on the compiled lanes.
+    """
+    layouts = {row["id"]: approach_layout(network, row["to"], row["segment"].id)
+               for row in _edge_lane_rows(network)[0]
+               if network.nodes[row["to"]].type == "traffic_light"}
+    tree = ET.parse(net_path)
+    for edge in tree.getroot().findall("edge"):
+        layout = layouts.get(edge.get("id"))
+        if layout is None:
+            continue
+        for lane in edge.findall("lane"):
+            if lane.get("allow") == "pedestrian":
+                continue
+            shape = [tuple(map(float, position.split(",")[:2]))
+                     for position in lane.get("shape", "").split()]
+            walked, nearest = 0.0, (float("inf"), 0.0)
+            for a, b in zip(shape, shape[1:]):
+                fraction, _, distance = project_to_line(layout.stop_center, a, b)
+                length = math.dist(a, b)
+                if distance < nearest[0]:
+                    nearest = distance, walked + length * fraction
+                walked += length
+            offset = min(max(0.0, walked - nearest[1]), max(0.0, walked - 1.0))
+            if offset > .01:
+                ET.SubElement(lane, "stopOffset", value=f"{offset:.3f}", exceptions="pedestrian")
+    tree.write(net_path, encoding="utf-8", xml_declaration=True)
 

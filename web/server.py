@@ -65,16 +65,17 @@ road_editor_lock = threading.RLock()
 ROAD_EDITOR_SESSION_TTL = 2 * 60 * 60
 
 
-def geometry(config=None, *, suppress_junctions=()):
+def geometry(config=None, *, suppress_junctions=(), editor_graph=None):
     global _geometry
     config = config or cfg
-    if config is cfg:
+    if config is cfg and editor_graph is None:
         if _geometry is None:
             inter = get_intersection(path(cfg["network"]["net_file"]), cfg["network"].get("tls_id"))
             _geometry = network_geometry(inter)
         return _geometry
     inter = get_intersection(path(config["network"]["net_file"]), config["network"].get("tls_id"))
-    return network_geometry(inter, suppress_junctions=suppress_junctions)
+    return network_geometry(inter, suppress_junctions=suppress_junctions,
+                            editor_graph=editor_graph)
 
 
 @app.get("/")
@@ -107,11 +108,14 @@ def _prune_road_editor_sessions(now):
 
 
 def _road_editor_payload(editor):
-    from roads.render import junction_items, preview_item, road_items, road_node_items
+    from roads.surfaces import network_surfaces
+    from roads.render import crosswalk_items, junction_items, preview_item, road_items, road_node_items
     from roads import config
 
     return {"items": road_items(editor), "preview": preview_item(editor),
+            "surfaces": network_surfaces(editor),
             "junctions": junction_items(editor), "phase": editor.phase,
+            "crossings": crosswalk_items(editor),
             "nodes": road_node_items(editor),
             # The browser uses this exact graph and radius for its local snap
             # preview; keeping both values canonical prevents a preview from
@@ -305,7 +309,8 @@ async def ws(websocket: WebSocket):
                             r.ped_level = float(msg.get("ped_level", r.ped_level))
                             r.seed = int(msg.get("seed", r.seed))
                             await websocket.send_json({"type": "network", "edit_revision": msg.get("edit_revision"), "geometry": geometry(
-                                runtime_cfg, suppress_junctions=workspace.get("slip_lane_nodes", []) if workspace else []),
+                                runtime_cfg, suppress_junctions=workspace.get("slip_lane_nodes", []) if workspace else [],
+                                editor_graph=workspace.get("graph") if workspace else None),
                                                       "editor": bool(workspace)})
                             await loop.run_in_executor(executor, r.start)
                         except Exception as exc:

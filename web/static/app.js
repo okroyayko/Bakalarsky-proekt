@@ -266,7 +266,7 @@ try { roadCoreGraph = JSON.parse(localStorage.getItem("road-editor-graph") || "n
  let editPending = null, editControl = null, editHover = null, roadStart = null, roadControl = null, lastSnap = false, editMode = false;
  let networkIncludesEdits = false;
  let networkDirty = editItems.length > 0;
-let roadCoreSession = localStorage.getItem("road-editor-session"), roadCorePreview = null, roadCoreJunctions = [], roadCoreNodes = [], roadCoreCrossings = [], roadNodeDrag = null, roadCoreReady = Promise.resolve(), roadCoreQueue = Promise.resolve();
+let roadCoreSession = localStorage.getItem("road-editor-session"), roadCoreSurfaces = null, roadCorePreview = null, roadCoreJunctions = [], roadCoreNodes = [], roadCoreCrossings = [], roadNodeDrag = null, roadCoreReady = Promise.resolve(), roadCoreQueue = Promise.resolve();
 let selectedRoadNode = null, selectedLaneStart = null;
 canvas.addEventListener("click", () => requestAnimationFrame(() => {
   if (!editMode || !selectedRoadNode) return;
@@ -283,7 +283,7 @@ let baseSnapCells = new Map(), editorSnapCells = new Map(), editorSnapNodeCells 
 function newRoadEditorSession(){return crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);});}
 async function postRoadAction(action){const response=await fetch("/api/roads/editor/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:roadCoreSession,action})});if(!response.ok){const detail=await response.json().catch(()=>({}));throw Error(detail.detail||`Chyba editora ciest HTTP ${response.status}`);}return response.json();}
 const graphOwnedLegacyItems=new Set(["crossing","signal","ped_signal","lane_connection","intersection"]);
-function applyRoadCore(data,persist=true){const previousGraph=roadCoreGraph?JSON.stringify(roadCoreGraph):null;roadCorePreview=data.preview||null;roadCoreJunctions=data.junctions||[];roadCoreNodes=data.nodes||[];roadCoreCrossings=data.crossings||[];if(data.start_snap!==undefined)roadStart=data.start_snap?.point||null;if(data.control_point!==undefined)roadControl=data.control_point||null;if(data.network){roadCoreGraph=data.network;localStorage.setItem("road-editor-graph",JSON.stringify(roadCoreGraph));}if(Number.isFinite(data.snap_radius)&&data.snap_radius>0)roadSnapRadius=data.snap_radius;if(Number.isFinite(data.snap_radius_max)&&data.snap_radius_max>=roadSnapRadius)roadSnapMaxRadius=data.snap_radius_max;rebuildSnapIndex();if(!persist)return;const graphChanged=previousGraph!==null&&data.network&&previousGraph!==JSON.stringify(data.network),other=editItems.filter(item=>item.kind!=="road"&&!graphOwnedLegacyItems.has(item.kind));editItems=[...other,...(data.items||[])];const itemChanged=saveEdit();if(graphChanged&&!itemChanged){editorRevision++;networkDirty=true;staticDirty=true;scheduleNetworkApply();}}
+function applyRoadCore(data,persist=true){const previousGraph=roadCoreGraph?JSON.stringify(roadCoreGraph):null;roadCoreSurfaces=data.surfaces||null;roadCorePreview=data.preview||null;roadCoreJunctions=data.junctions||[];roadCoreNodes=data.nodes||[];roadCoreCrossings=data.crossings||[];if(data.start_snap!==undefined)roadStart=data.start_snap?.point||null;if(data.control_point!==undefined)roadControl=data.control_point||null;if(data.network){roadCoreGraph=data.network;localStorage.setItem("road-editor-graph",JSON.stringify(roadCoreGraph));}if(Number.isFinite(data.snap_radius)&&data.snap_radius>0)roadSnapRadius=data.snap_radius;if(Number.isFinite(data.snap_radius_max)&&data.snap_radius_max>=roadSnapRadius)roadSnapMaxRadius=data.snap_radius_max;rebuildSnapIndex();if(!persist)return;const graphChanged=previousGraph!==null&&data.network&&previousGraph!==JSON.stringify(data.network),other=editItems.filter(item=>item.kind!=="road"&&!graphOwnedLegacyItems.has(item.kind));editItems=[...other,...(data.items||[])];const itemChanged=saveEdit();if(graphChanged&&!itemChanged){editorRevision++;networkDirty=true;staticDirty=true;scheduleNetworkApply();}}
 function initializeRoadCore(){roadCoreReady=(async()=>{try{if(!roadCoreSession){roadCoreSession=newRoadEditorSession();localStorage.setItem("road-editor-session",roadCoreSession);}const response=await fetch(`/api/roads/editor?session_id=${encodeURIComponent(roadCoreSession)}`);if(!response.ok)throw Error(`Chyba editora ciest HTTP ${response.status}`);const initial=await response.json();if(initial.created&&roadCoreGraph){const data=await postRoadAction({type:"load_graph",network:roadCoreGraph,items:editItems});applyRoadCore(data);}else if(initial.created&&editItems.length){const data=await postRoadAction({type:"import",items:editItems});applyRoadCore(data);}else applyRoadCore(initial);localStorage.removeItem("road-editor-core");}catch(error){console.error("Road core init failed",error);$("#editStatus").textContent=`Editor ciest sa nepripojil: ${error.message}`;}})();return roadCoreReady;}
 function roadSettings(){let forward=Number($("#editLanes").value),reverse=Number($("#editReverseLanes").value);if(forward+reverse===0){reverse=1;$("#editReverseLanes").value="1";$("#editStatus").textContent="Cesta musí mať aspoň jeden jazdný pruh.";}return{mode:$("#editCurve").value==="curve"?"curve":"straight",lanes_forward:forward,lanes_reverse:reverse,forward_outer_kind:$("#editForwardOuterKind").value,backward_outer_kind:$("#editBackwardOuterKind").value,sidewalk_width:Number($("#editSidewalk").value),speed_limit:Number($("#editSpeed").value)||13.888889,start_elevation:0,elevation:0,structure:"ground"};}
 function updateLocalRoadPreview(end){if(!roadStart||!end){roadCorePreview=null;return;}let points;if(!roadControl)points=[roadStart,end];else{const p0=roadStart,p3=end,p1=[p0[0]+(roadControl[0]-p0[0])*2/3,p0[1]+(roadControl[1]-p0[1])*2/3],p2=[p3[0]+(roadControl[0]-p3[0])*2/3,p3[1]+(roadControl[1]-p3[1])*2/3];points=Array.from({length:25},(_,i)=>{const t=i/24,u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];});}const length=Math.hypot(end[0]-roadStart[0],end[1]-roadStart[1]),valid=length>=4;roadCorePreview={points,color:valid?"#16a34a":"#dc2626",valid,message:valid?"":"Cesta musí mať dĺžku aspoň 4 m."};}
@@ -314,7 +314,10 @@ function initEditor(){
  $("#editLoad").onclick=()=>$("#editFile").click();$("#editFile").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text()),graphV3=d.format==="krizovatka-editor"&&d.version===3&&d.network,v1=d.format==="krizovatka-editor-v1",v2=d.format==="krizovatka-editor"&&d.version===2;if(!graphV3&&(!v1&&!v2||!Array.isArray(d.items)))throw Error();editItems=d.items||[];saveEdit();if(graphV3){const data=await sendRoadAction({type:"load_graph",network:d.network,items:editItems});if(!data)throw Error("Graf mapy sa nepodarilo načítať.");}else await rebuildRoadCore();$("#editStatus").textContent=v1?"Mapa načítaná zo staršieho formátu.":"Mapa načítaná.";}catch(error){alert(`Mapu sa nepodarilo načítať: ${error.message}`);}finally{e.target.value="";}};
  $("#editCurve").onchange=()=>{roadStart=null;roadControl=null;roadCorePreview=null;return sendRoadAction({type:"mode",mode:roadSettings().mode});};
  const toolHelp={road:"Klikni na začiatok a koniec. Cesta sa prichytí k najbližšej ceste alebo uzlu.",slip_lane:"Klikni na začiatok a koniec pravého zjazdu.",slip_lane_convert:"Klikni na existujúcu cestu, ktorú chceš zmeniť na jednosmerný zjazd.",upgrade:"Klikni na cestu, aby si zmenil jej pruhy a chodník.",move_node:"Potiahni oranžový uzol.",delete_node:"Klikni na oranžový uzol a odstráni ho aj s pripojenými vlastnými cestami.",crossing:"Klikni na cestu a pridá alebo odstráni sa na nej priechod.",lane_connection:"Klikni na vjazdový pruh. Zelená šípka znamená povolený smer, červená prerušovaná — zakázaný. Kliknutím na cieľový pruh prepni smer.",junction:"Vyber uzol a uprav prednosť alebo semafor.",rail:"Klikni na dva body železničného prejazdu.",intersection:"Vloží vzorovú križovatku.",signal:"Klikni na križovatku a zapni alebo vypni semafor.",ped_signal:"Klikni na križovatku a pridaj semafor pre chodcov.",delete:"Klikni na cestu alebo značku, ktorú chceš vymazať."};
- $("#editKind").onchange=()=>{if($("#editKind").value!=="road"){if(roadStart)cancelPendingRoad();editPending=null;editControl=null;roadCorePreview=null;}$("#editStatus").textContent=toolHelp[$("#editKind").value]||"Vyber nástroj a klikni na mapu.";};
+ toolHelp.roundabout="Vyber polomer a pruhy. Klikni na stred križovatky alebo na voľnú plochu. Príjazdy sa pripoja automaticky.";
+ $("#roundaboutRadius").oninput=()=>{$("#roundaboutSize").value=$("#roundaboutRadius").value;};
+ $("#roundaboutSize").oninput=()=>{$("#roundaboutRadius").value=$("#roundaboutSize").value;};
+ $("#editKind").onchange=()=>{$("#roundaboutOptions").hidden=$("#editKind").value!=="roundabout";if($("#editKind").value!=="road"){if(roadStart)cancelPendingRoad();editPending=null;editControl=null;roadCorePreview=null;}$("#editStatus").textContent=toolHelp[$("#editKind").value]||"Vyber nástroj a klikni na mapu.";};
  canvas.addEventListener("mousedown",e=>{if(!editMode||overviewMode||$("#editKind").value!=="move_node")return;const p=screenToWorld(e),radius=14/Math.max(.05,view.scale);let best=null,distance=radius;for(const node of roadCoreNodes){const d=Math.hypot(p[0]-node.point[0],p[1]-node.point[1]);if(d<distance){distance=d;best=node;}}if(best){roadNodeDrag={id:best.id,point:[...best.point]};e.preventDefault();}});
  window.addEventListener("mouseup",()=>{if(!roadNodeDrag)return;const move=roadNodeDrag;roadNodeDrag=null;sendRoadAction({type:"move_node",node_id:move.id,point:move.point}).then(data=>{if(data?.changed)$("#editStatus").textContent="Uzol a pripojené cesty boli presunuté.";});});
  canvas.addEventListener("contextmenu",e=>{if(!editMode||overviewMode)return;e.preventDefault();cancelPendingRoad();$("#editStatus").textContent="Kreslenie cesty zrušené.";});
@@ -322,6 +325,7 @@ function initEditor(){
  canvas.addEventListener("mousemove",e=>{if(!editMode||overviewMode)return;const point=screenToWorld(e);if(roadNodeDrag){roadNodeDrag.point=point;staticDirty=true;return;}editHover=snapRoadPoint(point);if(["road","slip_lane"].includes($("#editKind").value))updateLocalRoadPreview(editHover);});
  canvas.addEventListener("click",e=>{const kind=$("#editKind").value;if(!editMode||!(kind==="signal"||kind==="ped_signal"))return;e.stopImmediatePropagation();const point=screenToWorld(e),limit=Math.min(60,24/Math.max(.05,view.scale));let nearest=null,distance=limit;for(const node of roadCoreGraph?.nodes||[]){if((node.segment_ids||[]).length<3)continue;const d=Math.hypot(point[0]-node.x,point[1]-node.y);if(d<distance){nearest=node;distance=d;}}if(!nearest){$("#editStatus").textContent="Klikni na existujúcu križovatku s tromi alebo viacerými cestami.";return;}const action=kind==="signal"?{type:"set_node_type",node_id:nearest.id,node_type:nearest.type==="traffic_light"?"priority":"traffic_light"}:{type:"toggle_ped_signal",node_id:nearest.id};sendRoadAction(action).then(data=>{if(!data?.changed)return;$("#editStatus").textContent=kind==="signal"?(action.node_type==="traffic_light"?"Semafor pridaný do križovatky.":"Semafor odstránený; križovatka má prednosť."):(data.enabled?"Križovatka dostala signál pre chodcov a semafor.":"Značka semafora pre chodcov odstránená.");});});
  canvas.addEventListener("click",e=>{if(!editMode||$("#editKind").value!=="crossing")return;e.stopImmediatePropagation();const road=nearestGraphRoad(screenToWorld(e));if(!road){$("#editStatus").textContent="Klikni priamo na cestu, kde chceš pridať alebo odstrániť priechod.";return;}sendRoadAction({type:"toggle_crosswalk_at",segment_id:road.segmentId,point:road.point}).then(data=>{if(data?.changed)$("#editStatus").textContent=data.enabled?"Priechod pridaný do grafu a mapy.":"Priechod odstránený z grafu a mapy.";});});
+ canvas.addEventListener("click",e=>{if(!editMode||$("#editKind").value!=="roundabout")return;e.stopImmediatePropagation();const point=snapRoadPoint(screenToWorld(e),null);$("#editStatus").textContent="Vytváram kruhový objazd…";sendRoadAction({type:"roundabout",point,radius:Number($("#roundaboutRadius").value),roundabout_lanes:Number($("#roundaboutLanes").value)}).then(data=>{if(data?.changed)$("#editStatus").textContent=data.message;});});
  canvas.addEventListener("click",e=>{if(!editMode||$("#editKind").value!=="lane_connection"||!selectedLaneStart)return;const point=screenToWorld(e),junction=selectedLaneStart.node,candidates=(junction.automaticConnections||junction.connections||[]).filter(item=>item.in_lane===selectedLaneStart.lane.key);let best=null,distance=Infinity;candidates.forEach((connection,index)=>{const current=laneTurnArrowDistance(point,junction,connection,index);if(current<distance){distance=current;best=connection;}});if(!best||distance>7/Math.max(.05,view.scale))return;const nodeId=junction.nodeId;selectedLaneStart=null;e.stopImmediatePropagation();sendRoadAction({type:"connect_lanes",node_id:nodeId,in_lane:best.in_lane,out_lane:best.out_lane}).then(data=>{if(data?.changed)$("#editStatus").textContent="Šípka križovatky prepnutá.";});});
  canvas.addEventListener("click",e=>{if(!editMode)return;const p=screenToWorld(e),k=$("#editKind").value;if(k==="move_node"){return;}if(k==="junction"){let nearest=null,distance=22/Math.max(.05,view.scale);for(const node of roadCoreJunctions){const d=Math.hypot(p[0]-node.center[0],p[1]-node.center[1]);if(d<distance){nearest=node;distance=d;}}if(!nearest){$("#editStatus").textContent="Klikni bližšie k uzlu križovatky.";return;}selectedRoadNode=nearest.nodeId;$("#nodeType").value=nearest.type||"priority";const graphNode=roadCoreGraph?.nodes?.find(item=>item.id===nearest.nodeId);$("#selectedNodeLabel").textContent=`Uzol ${nearest.nodeId} · ${nearest.lanes?.length||0} pruhov`;$("#nodeConnections").textContent=graphNode?.manual_connections?`Ručne nastavené spojenia: ${graphNode.connections.length}`:"Spojenia jazdných pruhov: automaticky podľa grafu.";$("#signalPlan").value=graphNode?.signal_plan?.phases?.map((phase,index)=>`${graphNode.signal_plan.durations[index]} | ${phase.join(", ")}`).join("\n")||"";$("#editStatus").textContent="Uzol vybraný. Nastav prednosť, spojenia alebo semafor.";return;}if(k==="delete_node"){let nearest=null,distance=18/Math.max(.05,view.scale);for(const node of roadCoreNodes){const d=Math.hypot(p[0]-node.point[0],p[1]-node.point[1]);if(d<distance){nearest=node;distance=d;}}if(!nearest){$("#editStatus").textContent="Klikni na uzol vlastnej cesty, ktorý chceš odstrániť.";return;}const marker=editItems.find(item=>item.kind==="intersection"&&item.point&&Math.hypot(item.point[0]-nearest.point[0],item.point[1]-nearest.point[1])<2),junctionId=marker?.junctionId;sendRoadAction({type:"remove_node",node_id:nearest.id}).then(async data=>{if(!data?.changed)return;if(junctionId){editItems=editItems.filter(item=>item.junctionId!==junctionId);saveEdit();await rebuildRoadCore();}$("#editStatus").textContent="Uzol a pripojené cesty odstránené; zmena sa dá vrátiť.";});return;}if(k==="delete"){deleteAt(p);rebuildRoadCore();return;}if(k==="upgrade"){upgradeRoadAt(p);return;}if(k==="slip_lane_convert"){convertRoadToSlipLane(p);return;}if(k==="road"||k==="slip_lane"){if(!roadStart){roadStart=snapRoadPoint(p,null);roadControl=null;updateLocalRoadPreview(roadStart);}const settings=k==="slip_lane"?{mode:"curve",lanes_forward:1,lanes_reverse:0,sidewalk_width:0,speed_limit:13.888889}:roadSettings();sendRoadAction({type:"click",point:snapRoadPoint(p,roadStart),snap_radius:lastSnap?snapRadiusForView():0,...settings,role:k==="slip_lane"?"slip_lane":"road"}).then(data=>{const event=data?.event;if(!event)return;const message=event.message;if(message==="Začiatok vybraný"){roadStart=event.snap?.point||snapRoadPoint(p);roadControl=null;}else if(message==="Bod oblúka vybraný"){roadControl=event.snap?.point||snapRoadPoint(p);}else if(event.committed){roadStart=null;roadControl=null;roadCorePreview=null;}if(message)$("#editStatus").textContent=event.committed?(k==="slip_lane"?"Voľný pravý zjazd pridaný a mapa aktualizovaná.":"Cesta pridaná; mapa sa automaticky zostavuje."):message==="Začiatok vybraný"?"Začiatok označený. Posuň kurzor a klikni na koniec cesty.":message==="Bod oblúka vybraný"?"Smer oblúka označený. Posuň kurzor a potvrď koniec.":message;if(event.committed||message==="Začiatok vybraný"||message==="Bod oblúka vybraný")updateLocalRoadPreview(editHover||snapRoadPoint(p));});return;}if(k==="lane_connection"){let hit=null,distance=8/Math.max(.05,view.scale);for(const node of roadCoreJunctions)for(const lane of node.lanes||[]){const d=distanceToPolyline(p,lane.path||[lane.point]);if(d<distance){hit={node,lane};distance=d;}}if(!hit){$("#editStatus").textContent="Klikni priamo na zobrazený jazdný pruh pri križovatke.";return;}if(!selectedLaneStart){if(hit.lane.role!=="in"){$("#editStatus").textContent="Najprv vyber vjazdový pruh.";return;}selectedLaneStart=hit;$("#editStatus").textContent="Vjazd zvolený. Teraz klikni na cieľový výjazdový pruh.";}else{const source=selectedLaneStart;selectedLaneStart=null;if(source.node.nodeId!==hit.node.nodeId||hit.lane.role!=="out"){$("#editStatus").textContent="Vyber výjazdový pruh tej istej križovatky.";return;}sendRoadAction({type:"connect_lanes",node_id:hit.node.nodeId,in_lane:source.lane.key,out_lane:hit.lane.key}).then(data=>{if(data?.changed)$("#editStatus").textContent="Spojenie pruhov uložené do križovatky.";});}return;}if(k==="rail"){if(!editPending){editPending=snapRoadPoint(p);$("#editStatus").textContent="Klikni na koniec prejazdu.";}else{editItems.push({kind:"rail",points:[editPending,snapRoadPoint(p)],lanes:1});editPending=null;saveEdit();rebuildRoadCore();}return;}if(k==="crossing"){const cross=makeCrossing(p);if(cross){const groupId=newRoadEditorSession();cross.groupId=groupId;editItems.push(cross,{kind:"ped_signal",point:cross.points[0],groupId},{kind:"ped_signal",point:cross.points[1],groupId});saveEdit();$("#editStatus").textContent="Prechod zarovnaný kolmo k ceste.";}else $("#editStatus").textContent="Klikni bližšie k ceste, aby sa prechod vedel zarovnať.";}else if(k==="intersection"){addIntersection(p[0],p[1],40);saveEdit();rebuildRoadCore();$("#editStatus").textContent="Križovatka uložená; mapa sa automaticky obnoví.";}else{editItems.push({kind:k,point:snapRoadPoint(p)});saveEdit();$("#editStatus").textContent="Objekt uložený; mapa sa automaticky obnoví.";}});
 }
@@ -363,8 +367,20 @@ function deleteAt(p){let idx=-1,best=10/Math.max(.05,view.scale);editItems.forEa
 function upgradeRoadAt(p){const index=roadItemAt(p);if(index<0){$("#editStatus").textContent="Klikni na cestu, ktorú chceš upraviť.";return false;}const road=editItems[index],settings=roadSettings();road.lanesForward=settings.lanes_forward;road.lanesReverse=settings.lanes_reverse;road.lanes=Math.max(settings.lanes_forward,settings.lanes_reverse);road.laneKindsForward=Array.from({length:settings.lanes_forward},(_,i)=>i===settings.lanes_forward-1?settings.forward_outer_kind:"car");road.laneKindsReverse=Array.from({length:settings.lanes_reverse},(_,i)=>i===settings.lanes_reverse-1?settings.backward_outer_kind:"car");road.sidewalkWidth=settings.sidewalk_width;road.speed=settings.speed_limit;saveEdit();rebuildRoadCore();$("#editStatus").textContent="Cesta upravená podľa pruhov, chodníka a rýchlosti.";return true;}
 function convertRoadToSlipLane(p){const index=roadItemAt(p);if(index<0){$("#editStatus").textContent="Klikni na existujúcu cestu, ktorú chceš zmeniť na voľný zjazd.";return false;}const road=editItems[index];road.slipLane=true;road.lanesForward=1;road.lanesReverse=0;road.lanes=1;road.sidewalkWidth=0;saveEdit();rebuildRoadCore().then(()=>{$("#editStatus").textContent="Cesta je jednosmerný voľný zjazd v smere, v ktorom bola nakreslená. Zmenu môžeš vrátiť.";});return true;}
 function saveEdit(){const next=JSON.stringify(editItems),previous=localStorage.getItem("road-editor-items")||"[]",changed=previous!==next;if(!replayingEditHistory&&changed){editorUndoStack.push(previous);if(editorUndoStack.length>100)editorUndoStack.shift();editorRedoStack=[];}localStorage.setItem("road-editor-items",next);if(changed){editorRevision++;networkDirty=true;staticDirty=true;rebuildSnapIndex();scheduleNetworkApply();}return changed;}
-function drawLaneArrow(points,forward){const i=Math.max(0,Math.floor((points.length-2)/2)),a=points[i],b=points[i+1];if(!a||!b)return;const p=[(a[0]+b[0])/2,(a[1]+b[1])/2],angle=Math.atan2(b[1]-a[1],b[0]-a[0])+(forward?0:Math.PI),[x,y]=W2S(...p),size=Math.max(4,px(1.35));ctx.save();ctx.translate(x+(forward?-size*1.2:size*1.2),y);ctx.rotate(-angle);ctx.beginPath();ctx.moveTo(size,0);ctx.lineTo(-size*.65,-size*.55);ctx.lineTo(-size*.4,0);ctx.lineTo(-size*.65,size*.55);ctx.closePath();ctx.fillStyle="#e8edf2";ctx.fill();ctx.restore();}
-function roadLaneMarkings(forward,reverse,laneWidth=3.2){const total=forward+reverse,marks=[];for(let boundary=1;boundary<total;boundary++){marks.push({offset:-total*laneWidth/2+boundary*laneWidth,style:forward>0&&reverse>0&&boundary===reverse?"solid":"dashed"});}return marks;}
+function drawLaneArrow(points,forward,lanesForward=1,lanesReverse=1,laneWidth=3.2){
+ const forwardCount=Math.max(0,Number(lanesForward)||0),reverseCount=Math.max(0,Number(lanesReverse)||0),total=forwardCount+reverseCount;
+ if(points.length<2||!(forward?forwardCount:reverseCount)||!total)return;
+ // Match right-hand traffic: forward lanes occupy the negative-normal side,
+ // reverse lanes the positive side. Put the arrow in the lane beside the
+ // centre divider rather than shifting it along the road axis.
+ const dividerOffset=-total*laneWidth/2+forwardCount*laneWidth;
+ const laneOffset=dividerOffset+(forward?-1:1)*laneWidth/2;
+ const lanePath=offsetRoadPath(points,laneOffset),i=Math.max(0,Math.floor((lanePath.length-2)/2)),a=lanePath[i],b=lanePath[i+1];
+ if(!a||!b)return;
+ const p=[(a[0]+b[0])/2,(a[1]+b[1])/2],angle=Math.atan2(b[1]-a[1],b[0]-a[0])+(forward?0:Math.PI),[x,y]=W2S(...p),size=Math.max(4,px(1.35));
+ ctx.save();ctx.translate(x,y);ctx.rotate(-angle);ctx.beginPath();ctx.moveTo(size,0);ctx.lineTo(-size*.65,-size*.55);ctx.lineTo(-size*.4,0);ctx.lineTo(-size*.65,size*.55);ctx.closePath();ctx.fillStyle="#e8edf2";ctx.fill();ctx.restore();
+}
+function roadLaneMarkings(forward,reverse,laneWidth=3.2){const total=forward+reverse,marks=[];for(let boundary=1;boundary<total;boundary++){marks.push({offset:-total*laneWidth/2+boundary*laneWidth,style:forward>0&&reverse>0&&boundary===forward?"solid":"dashed"});}return marks;}
 function trimPolyline(points,startDistance,endDistance){
  if(points.length<2)return[];
  const lengths=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1]));
@@ -422,18 +438,80 @@ function drawLaneTurnArrow(junction,connection,enabled,index){
  ctx.beginPath();ctx.moveTo(...c);ctx.lineTo(back[0]-Math.sin(angle)*side,back[1]+Math.cos(angle)*side);ctx.lineTo(back[0]+Math.sin(angle)*side,back[1]-Math.cos(angle)*side);ctx.closePath();ctx.fillStyle=enabled?"#16a34a":"#ef4444";ctx.fill();
 }
 function offsetRoadPath(points,offset){return points.map((p,i)=>{const normals=[];for(const j of [i-1,i]){if(j<0||j>=points.length-1)continue;const a=points[j],b=points[j+1],dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy)||1;normals.push([-dy/length,dx/length]);}let nx=normals.reduce((sum,n)=>sum+n[0],0),ny=normals.reduce((sum,n)=>sum+n[1],0),length=Math.hypot(nx,ny);if(length<1e-8){[nx,ny]=normals.at(-1)||[0,1];length=1;}const last=normals.at(-1)||[0,1],projection=Math.max(.35,(nx*last[0]+ny*last[1])/length);let scale=offset/projection;const limit=Math.max(Math.abs(offset),.1)*3;scale=Math.max(-limit,Math.min(limit,scale));return[p[0]+nx/length*scale,p[1]+ny/length*scale];});}
-function drawCrosswalkMarking(item){if(!item.points)return;const axis=item.axis||[1,0],perp=[-axis[1],axis[0]],center=[(item.points[0][0]+item.points[1][0])/2,(item.points[0][1]+item.points[1][1])/2],span=Math.hypot(item.points[1][0]-item.points[0][0],item.points[1][1]-item.points[0][1]),half=item.halfWidth||1.5;for(let t=-span/2+.3;t<span/2;t+=.8){const p1=W2S(center[0]+perp[0]*t-axis[0]*half,center[1]+perp[1]*t-axis[1]*half),p2=W2S(center[0]+perp[0]*t+axis[0]*half,center[1]+perp[1]*t+axis[1]*half);ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.strokeStyle="#fff";ctx.lineWidth=Math.max(2,px(.48));ctx.stroke();}}
-function drawGraphSignalPreview(){for(const junction of roadCoreJunctions){if(junction.type==="traffic_light")for(const lane of (junction.lanes||[]).filter(item=>item.role==="in")){const [x,y]=W2S(...lane.point),r=Math.max(3,px(.55));ctx.fillStyle="#26313a";ctx.fillRect(x-r*.75,y-r*1.6,r*1.5,r*3.2);ctx.beginPath();ctx.arc(x,y,r*.45,0,Math.PI*2);ctx.fillStyle="#ef4444";ctx.fill();}if((junction.flags||[]).includes("pedestrian_signal")){const [x,y]=W2S(...junction.center);ctx.beginPath();ctx.arc(x+Math.max(4,px(1.2)),y-Math.max(4,px(1.2)),Math.max(3,px(.55)),0,Math.PI*2);ctx.fillStyle="#a855f7";ctx.fill();}}}
+function drawCrosswalkMarking(item, context=ctx){
+ if(!item.points||item.points.length<2)return;
+ const first=item.points[0],last=item.points.at(-1),dx=last[0]-first[0],dy=last[1]-first[1],span=Math.hypot(dx,dy);
+ if(span<.1)return;
+ const across=[dx/span,dy/span],axis=item.axis||[-across[1],across[0]],half=item.halfWidth||1.5;
+ context.save();context.lineCap="butt";context.strokeStyle=COLORS.zebra;context.lineWidth=Math.min(px(.45),px(span));
+ for(let distance=.3;distance<span-.2;distance+=.8){
+  const x=first[0]+across[0]*distance,y=first[1]+across[1]*distance;
+  const a=W2S(x-axis[0]*half,y-axis[1]*half),b=W2S(x+axis[0]*half,y+axis[1]*half);
+  context.beginPath();context.moveTo(...a);context.lineTo(...b);context.stroke();
+ }
+ context.restore();
+}
+function drawTrafficLamp(point,color,pedestrian=false){
+ const [x,y]=W2S(...point),r=Math.max(pedestrian?2.5:3,px(pedestrian?.4:.5));
+ ctx.save();ctx.fillStyle="#26313a";ctx.fillRect(x-r*.85,y-r*1.45,r*1.7,r*2.9);
+ ctx.beginPath();ctx.arc(x,y,r*.58,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.restore();
+}
+function drawGraphSignalPreview(){
+ for(const junction of roadCoreJunctions){
+  if(junction.type!=="traffic_light")continue;
+  for(const signal of junction.signals||[])drawTrafficLamp(signal.point,COLORS.r);
+  for(const crossing of junction.pedSignals||[])for(const point of crossing.points)drawTrafficLamp(point,COLORS.r,true);
+ }
+}
+function drawYieldSigns(signs){
+ for(const sign of signs){
+  const [x,y]=W2S(...sign.point),size=Math.max(4,px(1));
+  ctx.save();ctx.beginPath();ctx.moveTo(x-size,y-size*.7);ctx.lineTo(x+size,y-size*.7);ctx.lineTo(x,y+size);ctx.closePath();
+  ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#dc2626";ctx.lineWidth=Math.max(1.5,px(.25));ctx.stroke();ctx.restore();
+ }
+}
 function drawEditItems(){
- const showRoadOverlay=!networkIncludesEdits||networkDirty;
+ if(networkDirty&&roadCoreSurfaces)drawRoadSurfaces(ctx,roadCoreSurfaces,true);
+ const showRoadOverlay=(!networkIncludesEdits||networkDirty)&&!roadCoreSurfaces;
  const roads=(showRoadOverlay?editItems.filter(o=>o.kind==="road"||o.kind==="rail"):[]).sort((a,b)=>((a.elevationStart??0)+(a.elevationEnd??0))-((b.elevationStart??0)+(b.elevationEnd??0))),structureRoads=editItems.filter(o=>o.kind==="road"&&o.structure&&o.structure!=="ground"),nodes=showRoadOverlay?editItems.filter(o=>o.kind==="intersection"):[],showObjectOverlay=!networkIncludesEdits||networkDirty,crossings=showObjectOverlay?editItems.filter(o=>o.kind==="crossing"):[],symbols=showObjectOverlay?editItems.filter(o=>o.kind==="signal"||o.kind==="ped_signal"):[];
  const laneConnections=editItems.filter(o=>o.kind==="lane_connection");
  if(editMode&&$("#roadGridSnap")?.checked){const dpr=window.devicePixelRatio||1,size=Number($("#roadGridSize").value)||16,step=px(size);if(step>=12){const halfW=canvas.width/(2*dpr*view.scale),halfH=canvas.height/(2*dpr*view.scale),x0=Math.ceil((view.cx-halfW)/size)*size,x1=view.cx+halfW,y0=Math.ceil((view.cy-halfH)/size)*size,y1=view.cy+halfH;ctx.fillStyle="#64748b55";for(let x=x0;x<=x1;x+=size)for(let y=y0;y<=y1;y+=size){const point=W2S(x,y);ctx.beginPath();ctx.arc(point[0],point[1],1.2*dpr,0,Math.PI*2);ctx.fill();}}}
+ if(showRoadOverlay)for(const junction of roadCoreJunctions){if(junction.bend&&junction.sidewalkSurface?.length>2){polyline(ctx,junction.sidewalkSurface);ctx.closePath();ctx.fillStyle=COLORS.sidewalk;ctx.fill();}}
  if(showRoadOverlay)for(const o of roads){if(o.kind!=="road")continue;const points=o.points||[],forward=o.lanesForward??o.lanes??1,reverse=o.lanesReverse??o.lanes??1,lanes=forward+reverse,roadWidth=Math.max(1,lanes)*3.2,sidewalk=o.sidewalkWidth==null?2.5:Math.max(0,+o.sidewalkWidth||0);if(points.length<2||sidewalk<=0)continue;strokeLaneShape(ctx,{shape:points,round_start:o.roundStart,round_end:o.roundEnd},COLORS.sidewalk,roadWidth+2*sidewalk);}
- for(const o of roads){const points=o.points||[],[a,b]=[points[0],points.at(-1)];if(!a||!b)continue;const forward=o.lanesForward??o.lanes??1,reverse=o.lanesReverse??o.lanes??1;if(!showRoadOverlay){if(o.kind==="road"){if(forward)drawLaneArrow(points,true);if(reverse)drawLaneArrow(points,false);}continue;}const lanes=o.kind==="road"?forward+reverse:1,width=Math.max(1,lanes)*3.2;strokeLaneShape(ctx,{shape:points,round_start:o.roundStart,round_end:o.roundEnd},o.structure==="bridge"?"#aeb6bf":o.structure==="tunnel"?"#252a30":"#c5cbd0",width+(o.structure==="bridge"?3:2));strokeLaneShape(ctx,{shape:points,round_start:o.roundStart,round_end:o.roundEnd},o.kind!=="road"?"#343a40":o.structure==="tunnel"?"#383e45":COLORS.asphalt,width);if(o.kind==="road"){drawRoadLaneMarkings(points,forward,reverse);drawDedicatedLaneMarkings(points,o.laneKindsForward,o.laneKindsReverse);}if(o.kind==="road"){if(forward)drawLaneArrow(points,true);if(reverse)drawLaneArrow(points,false);}}
+ if(showRoadOverlay){
+  // Paint every road edge first. If each road paints its own edge and asphalt
+  // together, a later perpendicular road can put its gray edge back over the
+  // earlier road's carriageway at their shared node.
+  for(const o of roads){
+   const points=o.points||[];if(points.length<2)continue;
+   const forward=o.lanesForward??o.lanes??1,reverse=o.lanesReverse??o.lanes??1;
+   const width=Math.max(1,(o.kind==="road"?forward+reverse:1))*3.2;
+   strokeLaneShape(ctx,{shape:points,round_start:o.roundStart,round_end:o.roundEnd},
+    o.structure==="bridge"?"#aeb6bf":o.structure==="tunnel"?"#252a30":"#c5cbd0",
+    width+(o.structure==="bridge"?3:2));
+  }
+  // Then lay down all carriageways over those edges before drawing any lane
+  // marks. This leaves no sidewalk-colored strip where roads cross.
+  for(const o of roads){
+   const points=o.points||[];if(points.length<2)continue;
+   const forward=o.lanesForward??o.lanes??1,reverse=o.lanesReverse??o.lanes??1;
+   const width=Math.max(1,(o.kind==="road"?forward+reverse:1))*3.2;
+   const color=o.kind!=="road"?"#343a40":o.structure==="tunnel"?"#383e45":COLORS.asphalt;
+   strokeLaneShape(ctx,{shape:points,round_start:o.roundStart,round_end:o.roundEnd},color,width);
+  }
+  for(const o of roads){
+   if(o.kind!=="road")continue;
+   const points=o.points||[];if(points.length<2)continue;
+   const forward=o.lanesForward??o.lanes??1,reverse=o.lanesReverse??o.lanes??1;
+   drawRoadLaneMarkings(points,forward,reverse);
+   drawDedicatedLaneMarkings(points,o.laneKindsForward,o.laneKindsReverse);
+   if(forward)drawLaneArrow(points,true,forward,reverse);
+   if(reverse)drawLaneArrow(points,false,forward,reverse);
+  }
+ }
  // Draw the asphalt hub after road shoulders so sidewalk strokes cannot paint
  // gray wedges across the junction or leave triangular gaps at road joins.
- if(showRoadOverlay||editMode)for(const junction of roadCoreJunctions){if(junction.surface?.length>2){polyline(ctx,junction.surface);ctx.closePath();ctx.fillStyle=COLORS.asphalt;ctx.fill();}}
+ if(!roadCoreSurfaces&&(showRoadOverlay||editMode))for(const junction of roadCoreJunctions){if(junction.surface?.length>2){polyline(ctx,junction.surface);ctx.closePath();ctx.fillStyle=COLORS.asphalt;ctx.fill();}}
  if(!showRoadOverlay)for(const road of structureRoads){const points=road.points||[],forward=road.lanesForward??road.lanes??1,reverse=road.lanesReverse??road.lanes??1,width=Math.max(1,forward+reverse)*3.2;if(points.length<2)continue;ctx.save();ctx.lineCap="round";ctx.setLineDash(road.structure==="tunnel"?[px(2),px(1.5)]:[]);for(const side of [-1,1]){polyline(ctx,offsetRoadPath(points,side*(width/2+.5)));ctx.strokeStyle=road.structure==="bridge"?"#aeb6bf":"#252a30";ctx.lineWidth=Math.max(1.5,px(.55));ctx.stroke();}ctx.setLineDash([]);ctx.restore();}
  for(const item of laneConnections){const points=item.points||[];if(points.length<2)continue;const a=W2S(...points[0]),b=W2S(...points[1]),angle=Math.atan2(b[1]-a[1],b[0]-a[0]);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle="#0284c7";ctx.lineWidth=Math.max(2,px(.38));ctx.stroke();ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-8*Math.cos(angle-.45),b[1]-8*Math.sin(angle-.45));ctx.lineTo(b[0]-8*Math.cos(angle+.45),b[1]-8*Math.sin(angle+.45));ctx.closePath();ctx.fillStyle="#0284c7";ctx.fill();}
  if(editMode&&$("#editKind").value==="move_node"){for(const node of roadCoreNodes){const[x,y]=W2S(...node.point);ctx.beginPath();ctx.arc(x,y,Math.max(5,px(.9)),0,Math.PI*2);ctx.fillStyle="#f59e0b";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();}if(roadNodeDrag){const[x,y]=W2S(...roadNodeDrag.point);ctx.beginPath();ctx.arc(x,y,Math.max(7,px(1.2)),0,Math.PI*2);ctx.fillStyle="#16a34a";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();}}
@@ -446,15 +524,21 @@ function drawEditItems(){
   for(const junction of roadCoreJunctions)for(const lane of junction.lanes||[]){const[x,y]=W2S(...lane.point);ctx.beginPath();ctx.arc(x,y,Math.max(4,px(.85)),0,Math.PI*2);ctx.fillStyle=lane.role==="in"?"#16a34a":"#2563eb";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#fff";ctx.font=`${Math.max(8,px(2))}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(lane.role==="in"?"↓":"↑",x,y);}
  }
  if(editMode&&selectedRoadNode){const node=roadCoreJunctions.find(item=>item.nodeId===selectedRoadNode);if(node){const[x,y]=W2S(...node.center);ctx.beginPath();ctx.arc(x,y,Math.max(8,px(2)),0,Math.PI*2);ctx.strokeStyle="#f59e0b";ctx.lineWidth=2;ctx.stroke();}}
- if(showRoadOverlay||editMode)for(const junction of roadCoreJunctions)for(const curve of junction.corners||[]){const [a,b,c,d]=curve.map(point=>W2S(...point));ctx.beginPath();ctx.moveTo(...a);ctx.bezierCurveTo(...b,...c,...d);ctx.strokeStyle="#c5cbd0";ctx.lineWidth=Math.max(1,px(.42));ctx.lineCap="round";ctx.stroke();}
+ // Junction corner curves define the asphalt hub polygon. Stroking them in
+ // sidewalk gray here paints a false curb across the middle of the junction.
  if(editMode&&roadStart&&editHover&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadCircleGuide")?.checked){const center=W2S(...roadStart),cursor=W2S(...editHover),radius=Math.hypot(cursor[0]-center[0],cursor[1]-center[1]);if(radius>8){ctx.beginPath();ctx.arc(center[0],center[1],radius,0,Math.PI*2);ctx.strokeStyle="#2563eb66";ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);}}
  if(editMode&&editHover){const p=W2S(...editHover);ctx.beginPath();ctx.arc(p[0],p[1],lastSnap?7:4,0,Math.PI*2);ctx.fillStyle=lastSnap?"#16a34a":"#2563eb";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();if(editPending){const target=editControl||editHover;polyline(ctx,[editPending,target]);ctx.strokeStyle="#2563ebaa";ctx.lineWidth=px(1.2);ctx.setLineDash([px(2),px(1.5)]);ctx.stroke();ctx.setLineDash([]);}}
+ if(editMode&&editHover&&$("#editKind").value==="roundabout"){
+  const [x,y]=W2S(...editHover),radius=px(Number($("#roundaboutRadius").value)),width=px(Number($("#roundaboutLanes").value)*3.2);
+  ctx.save();ctx.globalAlpha=.6;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.strokeStyle="#16a34a";ctx.lineWidth=width;ctx.stroke();ctx.restore();
+ }
  if(editMode&&roadCorePreview?.points?.length>1){polyline(ctx,roadCorePreview.points);ctx.strokeStyle=roadCorePreview.color;ctx.lineWidth=px(Math.max(1,($("#editKind").value==="slip_lane"?1:(+$("#editLanes")?.value||1))*3.2));ctx.lineCap="round";ctx.setLineDash([px(2),px(1.5)]);ctx.stroke();ctx.setLineDash([]);}
  // Round asphalt islands cover segment ends and turn seams; curved guides show vehicle turns inside junction.
  for(const o of nodes){const [x,y]=W2S(...o.point);ctx.beginPath();ctx.arc(x,y,Math.max(3,px(.5)),0,Math.PI*2);ctx.fillStyle="#f59e0b";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();}
  if(editMode&&networkDirty)drawGraphSignalPreview();
  if(networkDirty)for(const crossing of roadCoreCrossings)drawCrosswalkMarking(crossing);
  for(const crossing of crossings)drawCrosswalkMarking(crossing);
+ drawYieldSigns(networkDirty?roadCoreJunctions.flatMap(junction=>junction.yieldSigns||[]):net.yield_signs||[]);
  for(const o of symbols){const [sx,sy]=W2S(...o.point),r=Math.max(4,px(o.kind==="signal"?1.4:.85));ctx.fillStyle="#26313a";ctx.fillRect(sx-r*.7,sy-r*1.6,r*1.4,r*3.2);ctx.beginPath();ctx.arc(sx,sy,r*.48,0,Math.PI*2);ctx.fillStyle=o.kind==="signal"?"#ef4444":"#a855f7";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.stroke();}
 }
 
@@ -521,13 +605,13 @@ function updatePanel(m) {
   latestSeries = Array.isArray(m.series) ? m.series.slice(-60) : latestSeries;
   const c = m.ctrl;
   renderStages(c.stage, c.transition);
-  $("#phaseTime").textContent = c.transition ? "prechod (žltá / červená)" : c.elapsed.toFixed(0) + " s";
+  $("#phaseTime").textContent = c.uncontrolled ? "bez semaforov" : c.transition ? "prechod (žltá / červená)" : c.elapsed.toFixed(0) + " s";
   if (c.plan && c.plan.cycle) {
     $("#plan").textContent = `cyklus ${c.plan.cycle} s, zelené ${c.plan.green.join(" / ")} s`;
   } else if (c.plan && c.plan.green_planned !== undefined) {
     $("#plan").textContent = `plánovaná zelená ${c.plan.green_planned} s`;
   } else {
-    $("#plan").textContent = "podľa detektorov";
+    $("#plan").textContent = c.uncontrolled ? "prednosť podľa značiek" : "podľa detektorov";
   }
 
   const junctionMetrics = m.junction_metrics || {};
@@ -677,12 +761,42 @@ function strokeLaneShape(g, lane, color, width) {
   }
 }
 
+function drawRoadSurfaces(g,surfaces,preview=false){
+ for(const road of surfaces.roads)if(road.sidewalkWidth>0)strokeLaneShape(g,road,COLORS.sidewalk,road.width+2*road.sidewalkWidth);
+ for(const junction of surfaces.junctions){polyline(g,junction.sidewalkSurface);g.closePath();g.fillStyle=COLORS.sidewalk;g.fill();}
+ for(const road of surfaces.roads)strokeLaneShape(g,road,COLORS.asphalt,road.width);
+ for(const junction of surfaces.junctions){polyline(g,junction.surface);g.closePath();g.fillStyle=COLORS.asphalt;g.fill();}
+ // Lane markings stop at the same road mouths as the asphalt surfaces.
+ for(const road of surfaces.roads){
+  const forward=road.lanesForward,reverse=road.lanesReverse;
+  for(const mark of roadLaneMarkings(forward,reverse)){
+   polyline(g,offsetRoadPath(road.shape,mark.offset));g.strokeStyle=COLORS.marking;g.lineWidth=Math.max(.7,px(.16));g.lineCap="butt";
+   const dash=px(2.2);g.setLineDash(mark.style==="dashed"?[dash,dash]:[]);g.stroke();
+  }
+  g.setLineDash([]);
+  for(const lane of road.specialLanes||[]){
+   polyline(g,offsetRoadPath(road.shape,lane.offset));g.strokeStyle=lane.kind==="bus"?"#f0a343":"#48bb78";
+   g.lineWidth=Math.max(.8,px(.55));g.setLineDash([px(1.1),px(.8)]);g.stroke();
+  }
+  g.setLineDash([]);
+  if(preview){if(forward)drawLaneArrow(road.shape,true,forward,reverse);if(reverse)drawLaneArrow(road.shape,false,forward,reverse);}
+ }
+}
+
 function drawStatic() {
   const g = staticLayer.getContext("2d");
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = COLORS.grass;
   g.fillRect(0, 0, staticLayer.width, staticLayer.height);
   g.lineJoin = "round";
+  if(networkDirty&&roadCoreSurfaces){staticDirty=false;return;}
+  if(net.surfaces){
+    drawRoadSurfaces(g,net.surfaces);
+    for(const lane of net.lanes){
+      if(lane.kind==="crossing"&&lane.shape?.length>1)drawCrosswalkMarking({points:[lane.shape[0],lane.shape.at(-1)],halfWidth:lane.width/2},g);
+    }
+    staticDirty=false;return;
+  }
 
   // Edge sidewalks sit under roads so their inner edge cannot cover asphalt.
   for (const l of net.lanes) {
@@ -698,12 +812,41 @@ function drawStatic() {
   for (const l of roads) {
     strokeLaneShape(g, l, COLORS.asphalt, l.width + 0.1);
   }
-  for (const l of roads) {
-    if(l.kind==="bus_lane"||l.kind==="bicycle_lane")strokeLaneShape(g,l,l.kind==="bus_lane"?"#f0a343":"#48bb78",Math.max(.45,l.width*.16));
-  }
   // plocha krizovatky
   for (const j of net.junctions) {
     polyline(g, j.shape); g.closePath(); g.fillStyle = COLORS.asphalt; g.fill();
+  }
+  // Fill pedestrian corners after the junction asphalt. Drawing them first
+  // hid them under the junction polygon and left bare green gaps.
+  for (const l of net.lanes) {
+    if (l.kind !== "walkingarea") continue;
+    polyline(g, l.shape); g.closePath(); g.fillStyle = COLORS.sidewalk; g.fill();
+  }
+  // Fill the complete outside curb footprint at graph-built junctions. This
+  // replaces mismatched SUMO sidewalk tips at joins to imported base roads;
+  // keep it above walkingarea fills so they cannot reintroduce ragged seams.
+  for (const j of (net.graph_junctions || [])) {
+    if (j.sidewalk_surface?.length < 3) continue;
+    polyline(g, j.sidewalk_surface); g.closePath(); g.fillStyle = COLORS.sidewalk; g.fill();
+  }
+  // SUMO walkingarea polygons can extend across the carriageway at editor
+  // joins. Repaint the actual lane footprints above every sidewalk polygon so
+  // the road always wins where those shapes overlap.
+  for (const l of roads) strokeLaneShape(g, l, COLORS.asphalt, l.width + 0.1);
+  // Internal vehicle paths belong to the carriageway too. Skew junctions
+  // otherwise leave walking-area tips across the turning lanes.
+  for (const l of net.lanes) {
+    if (l.internal && ["road","bus_lane","bicycle_lane"].includes(l.kind))
+      strokeLaneShape(g, l, COLORS.asphalt, l.width + 0.1);
+  }
+  // Restore the graph-derived junction asphalt after the lane mask. This also
+  // keeps the center of a custom junction connected between lane endpoints.
+  for (const j of (net.graph_junctions || [])) {
+    if (j.surface?.length < 3) continue;
+    polyline(g, j.surface); g.closePath(); g.fillStyle = COLORS.asphalt; g.fill();
+  }
+  for (const l of roads) {
+    if(l.kind==="bus_lane"||l.kind==="bicycle_lane")strokeLaneShape(g,l,l.kind==="bus_lane"?"#f0a343":"#48bb78",Math.max(.45,l.width*.16));
   }
   for (const mark of (net.road_markings || [])) {
     if (mark.shape?.length < 2) continue;
@@ -716,12 +859,6 @@ function drawStatic() {
     g.stroke();
   }
   g.setLineDash([]);
-  // Fill pedestrian corners after the junction asphalt. Drawing them first
-  // hid them under the junction polygon and left bare green gaps.
-  for (const l of net.lanes) {
-    if (l.kind !== "walkingarea") continue;
-    polyline(g, l.shape); g.closePath(); g.fillStyle = COLORS.sidewalk; g.fill();
-  }
   // Paint narrow zebra bars inside the crossing band; lane.width is the full
   // crossing depth and must not be used as the thickness of every bar.
   for (const l of net.lanes) {
@@ -732,20 +869,8 @@ function drawStatic() {
     const dx = last[0] - first[0], dy = last[1] - first[1];
     const across = Math.hypot(dx, dy);
     if (across < 0.1) continue;
-    // SUMO gives the curb-to-curb crossing axis. Zebra bars run along that
-    // axis, spaced over the crossing depth (lane width) along the street.
-    const along = [-dy / across, dx / across];
     const depth = Math.max(0.8, Math.min(Number(l.width) || 3, 5));
-    const spacing = 0.85;
-    const count = Math.max(1, Math.floor(depth / spacing) + 1);
-    const firstOffset = -((count - 1) * spacing) / 2;
-    g.strokeStyle = COLORS.zebra; g.lineWidth = px(0.45); g.lineCap = "butt";
-    for (let index = 0; index < count; index++) {
-      const offset = firstOffset + index * spacing;
-      const a = W2S(first[0] + along[0] * offset, first[1] + along[1] * offset);
-      const b = W2S(last[0] + along[0] * offset, last[1] + along[1] * offset);
-      g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
-    }
+    drawCrosswalkMarking({points:[first,last],halfWidth:depth/2},g);
   }
   staticDirty = false;
 }
@@ -787,7 +912,7 @@ function render() {
 function stateColor(ch) { return COLORS[ch] || COLORS.r; }
 
 function drawSignals(tlsStates) {
-  if (!tlsStates) return;
+  if (!tlsStates || (editMode && networkDirty)) return;
   ctx.lineCap = "butt";
   for (const s of net.signals) {
     const [x1, y1] = W2S(...s.p1), [x2, y2] = W2S(...s.p2);
@@ -795,17 +920,17 @@ function drawSignals(tlsStates) {
     ctx.strokeStyle = stateColor(tls[s.idx]);
     ctx.lineWidth = Math.max(3, px(0.8));
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    if(s.point){
+      const states=(s.indices||[s.idx]).map(index=>tls[index]);
+      const color=states.some(ch=>ch==="G"||ch==="g")?COLORS.G:states.includes("y")?COLORS.y:COLORS.r;
+      drawTrafficLamp(s.point,color);
+    }
   }
   // semafory pre chodcov na oboch koncoch priechodu
   for (const s of net.ped_signals) {
     const tls = tlsStates[s.tls || net.tls] || cur?.tls || "";
     const col = stateColor(tls[s.idx]);
-    for (const p of [s.shape[0], s.shape[s.shape.length - 1]]) {
-      const [sx, sy] = W2S(...p);
-      ctx.beginPath(); ctx.arc(sx, sy, Math.max(3.5, px(0.7)), 0, 2 * Math.PI);
-      ctx.fillStyle = col; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = "#1f2933"; ctx.stroke();
-    }
+    for (const p of (s.points||[s.shape[0], s.shape[s.shape.length - 1]])) drawTrafficLamp(p,col,true);
   }
 }
 

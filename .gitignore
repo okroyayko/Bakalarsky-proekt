@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 network/osm/*.xml
+
+# Temporary browser profiles created by background UI checks.
+/artifacts/*_profile/

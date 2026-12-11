@@ -112,7 +112,9 @@ class Editor:
             def at_node(item: Segment) -> tuple[bool | None, bool]:
                 at_start = item.start_node == node.id
                 override = item.crosswalk_start if at_start else item.crosswalk_end
-                automatic = node.type == "traffic_light" and len(node.segment_ids) >= 3
+                at_roundabout = any(candidate.role == "roundabout" for candidate in incident)
+                automatic = len(node.segment_ids) >= 3 and (node.type == "traffic_light" or
+                             (at_roundabout and item.role != "roundabout"))
                 return override, automatic
 
             active = any(override if override is not None else automatic
@@ -462,8 +464,16 @@ class Editor:
 
     def _split_crossings(self, new_ids: list[str]) -> None:
         candidates = list(self.network.segments.values())
+        original_curves = {segment.id: self._curve(segment) for segment in candidates}
         new_set = set(new_ids)
-        split_points: dict[str, list[tuple[float, Point]]] = {}
+        split_points: dict[str, list[tuple[float, str]]] = {}
+        aliases: dict[str, str] = {}
+
+        def canonical(node_id):
+            while node_id in aliases:
+                node_id = aliases[node_id]
+            return node_id
+
         for index, first in enumerate(candidates):
             for second in candidates[index + 1:]:
                 if new_set and first.id not in new_set and second.id not in new_set:
@@ -476,40 +486,70 @@ class Editor:
                                  + self.network.nodes[second.end_node].elevation) / 2
                 if abs(first_height - second_height) > config.ELEVATION_CONNECT_THRESHOLD:
                     continue
-                for ta, tb, point in bezier_intersections(self._curve(first), self._curve(second), 48):
+                for ta, tb, point in bezier_intersections(original_curves[first.id], original_curves[second.id], 48):
                     first_z = self._elevation_between(first.start_node, first.end_node, ta)
                     second_z = self._elevation_between(second.start_node, second.end_node, tb)
                     if abs(first_z - second_z) > config.ELEVATION_CONNECT_THRESHOLD:
                         continue
-                    if 0.01 < ta < 0.99 and 0.01 < tb < 0.99:
-                        split_points.setdefault(first.id, []).append((ta, point))
-                        split_points.setdefault(second.id, []).append((tb, point))
-        shared_nodes: dict[tuple[int, int], str] = {}
+                    # Intersections at subdivision endpoints count too. Reuse
+                    # a nearby endpoint rather than making a sub-4m road stub
+                    # or skipping the connection because t is near 0 or 1.
+                    endpoints = {canonical(node_id) for segment in (first, second)
+                                 for node_id in (segment.start_node, segment.end_node)
+                                 if math.dist(self.network.nodes[node_id].point, point)
+                                 < config.MIN_SEGMENT_LENGTH}
+                    if endpoints:
+                        node_id = min(endpoints, key=lambda value: (
+                            "base" not in self.network.nodes[value].flags,
+                            -len(self.network.nodes[value].segment_ids), value))
+                        for other_id in endpoints - {node_id}:
+                            aliases[other_id] = node_id
+                    else:
+                        nearby = next((node for node in self.network.nodes.values()
+                                       if math.dist(node.point, point) < .03
+                                       and abs(node.elevation - first_z) <= config.ELEVATION_CONNECT_THRESHOLD), None)
+                        node_id = canonical(nearby.id) if nearby else self.network.add_node(point, first_z).id
+                    for segment, t in ((first, ta), (second, tb)):
+                        if node_id not in {canonical(segment.start_node), canonical(segment.end_node)}:
+                            split_points.setdefault(segment.id, []).append((t, node_id))
+
+        # Merge only endpoints that participate in an actual intersection;
+        # nearby parallel roads must keep their separate nodes.
+        for old_id in aliases:
+            target_id = canonical(old_id)
+            old, target = self.network.nodes[old_id], self.network.nodes[target_id]
+            target.flags.update(old.flags)
+            if old.type == "traffic_light":
+                target.type, target.signal_plan = old.type, old.signal_plan
+            for segment_id in old.segment_ids:
+                segment = self.network.segments[segment_id]
+                if segment.start_node == old_id:
+                    segment.start_node = target_id
+                if segment.end_node == old_id:
+                    segment.end_node = target_id
+                target.segment_ids.add(segment_id)
+            del self.network.nodes[old_id]
+
         for segment_id, hits in split_points.items():
             segment = self.network.segments.get(segment_id)
             if not segment:
                 continue
-            unique: list[tuple[float, Point]] = []
-            for t, point in sorted(hits):
-                if not unique or abs(t - unique[-1][0]) > 0.015:
-                    unique.append((t, point))
+            unique: list[tuple[float, str]] = []
+            for t, node_id in sorted(hits):
+                node_id = canonical(node_id)
+                if node_id in (segment.start_node, segment.end_node):
+                    continue
+                if not unique or node_id != unique[-1][1]:
+                    unique.append((t, node_id))
             if not unique:
                 continue
-            original = self._curve(segment)
+            original = original_curves[segment_id]
             remaining, previous = original, 0.0
             start_node = segment.start_node
             pieces: list[tuple[Bezier, str, str]] = []
-            for t, point in unique:
+            for t, node_id in unique:
                 local = (t - previous) / (1.0 - previous)
                 left, remaining = split_bezier(remaining, local)
-                key = round(point[0] * 100), round(point[1] * 100)
-                node_id = shared_nodes.get(key)
-                if node_id is None:
-                    nearby = next((node for node in self.network.nodes.values()
-                                   if math.dist(node.point, point) < 0.03), None)
-                    node_id = nearby.id if nearby else self.network.add_node(
-                        point, self._elevation_between(segment.start_node, segment.end_node, t)).id
-                    shared_nodes[key] = node_id
                 pieces.append((left, start_node, node_id))
                 start_node, previous = node_id, t
             pieces.append((remaining, start_node, segment.end_node))
