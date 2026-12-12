@@ -1,5 +1,7 @@
 """Visual road geometry stays aligned with lanes and internal vehicle paths."""
 import math
+import json
+from pathlib import Path
 
 import pytest
 
@@ -159,3 +161,23 @@ def test_roundabout_approach_keeps_its_width_all_the_way_to_the_ring(radius, ang
                 <= r["width"] / 2 + r["sidewalkWidth"] + .12 for r in surfaces["roads"])
     # The straight road keeps the requested physical width too.
     assert rendered["width"] == pytest.approx((forward + reverse) * 3.2)
+
+
+@pytest.mark.parametrize("index", range(6))
+def test_mixed_width_concave_junction_turns_stay_on_the_asphalt(tmp_path, index):
+    from roads.model import Network
+    from roads.surfaces import connection_paths
+
+    cases = json.loads((Path(__file__).parent / "fixtures/concave_junctions.json").read_text())
+    network = Network.from_dict(cases[index])
+    surfaces = network_surfaces(Editor(network))
+    for path in connection_paths(network, surfaces).values():
+        for a, b in zip(path, path[1:]):
+            for t in (0, .25, .5, .75, 1):
+                assert paved(surfaces, (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    compiled = sumolib.net.readNet(export_network(network, tmp_path)["net"], withInternal=True)
+    for edge in compiled.getEdges(withInternal=True):
+        for lane in edge.getLanes():
+            if not lane.allows("passenger"):
+                continue
+            assert all(paved(surfaces, point) for point in lane.getShape())

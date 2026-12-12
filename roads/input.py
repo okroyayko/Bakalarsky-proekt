@@ -111,7 +111,9 @@ def flatten_network(network: Network) -> Network:
         del network.nodes[node_id]
 
     if network.segments:
-        editor = Editor(network)
+        # Loading/undoing a map must not inject an unrelated default road
+        # profile into its serialized state.
+        editor = Editor(network, road_type=next(iter(network.road_types.values())))
         editor._split_crossings(list(network.segments))
     return network
 
@@ -426,14 +428,32 @@ def dispatch_editor(editor: Editor, action: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Úprava výšky je momentálne vypnutá; všetky cesty zostávajú na jednom úrovni.")
     elif command == "remove_node":
         result["changed"] = editor.remove_node(str(action.get("node_id", "")))
+    elif command == "upgrade_segment":
+        result["changed"] = editor.edit_segment(str(action.get("segment_id", "")), road_type=editor.road_type)
+    elif command == "remove_segment":
+        result["changed"] = editor.edit_segment(str(action.get("segment_id", "")), remove=True)
+    elif command == "convert_slip_lane":
+        road_type = RoadType.from_lane_counts(1, 0, sidewalk_width=0, speed_limit=13.888889)
+        result["changed"] = editor.edit_segment(str(action.get("segment_id", "")), road_type=road_type, slip_lane=True)
     elif command == "load_graph":
         graph = Network.from_dict(action.get("network", {}))
+        before = copy.deepcopy(editor.network.to_dict())
         editor.network.replace_with(flatten_network(graph))
         legacy_items = action.get("items", [])
         if isinstance(legacy_items, list):
             import_legacy_controls(editor, legacy_items)
         editor.cancel_pending()
+        _record_graph_change(editor, "Load map", before)
         result["changed"] = True
+    elif command == "load_example":
+        from roads.examples import example_network
+
+        graph = example_network(str(action.get("name", "")))
+        before = copy.deepcopy(editor.network.to_dict())
+        editor.network.replace_with(graph)
+        editor.cancel_pending()
+        _record_graph_change(editor, "Load example village", before)
+        result.update(changed=True, message="Ukážková obec načítaná: dva kruhy, svetelné križovatky a priechody.")
     elif command == "set_node_type":
         node_id = str(action.get("node_id", ""))
         before = copy.deepcopy(editor.network.to_dict())

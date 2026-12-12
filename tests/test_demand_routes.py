@@ -64,3 +64,37 @@ def test_count_loader_rejects_duplicate_approaches_in_the_selected_hour(tmp_path
     with pytest.raises(ValueError, match="duplicitný záznam"):
         load_counts(counts, 10)
 
+
+def test_bus_only_street_generates_buses_instead_of_crashing_with_a_car(tmp_path):
+    import copy
+    from roads.editor import Editor
+    from roads.model import RoadType
+    from roads.sumo_export import export_network
+    from sim.config import load_config, path
+    from sim.simulation import Simulation
+    from sim.sumo_api import traci
+
+    editor = Editor()
+    editor.set_road_type(RoadType.from_lane_counts(
+        1, 1, forward_outer_kind="bus", backward_outer_kind="bus"))
+    editor.click((-80, 0))
+    assert editor.click((80, 0))["committed"]
+    output = export_network(editor.network, tmp_path)
+    cfg = copy.deepcopy(load_config())
+    cfg["network"].update(net_file=output["net"], tls_id=None,
+                           additional=[path("network/vtypes.add.xml")])
+    sim = Simulation(cfg, "fixed", level=.3, ped_level=0, seed=5,
+                     duration=120, warmup=0, step_length=.5)
+    seen, arrived = set(), 0
+    sim.start()
+    try:
+        while not sim.finished():
+            sim.step()
+            arrived += len(traci.simulation.getArrivedIDList())
+            for vehicle in traci.vehicle.getIDList():
+                seen.add(traci.vehicle.getTypeID(vehicle))
+        assert seen == {"autobus"}
+        assert arrived > 0 and sim.metrics.teleports == 0
+    finally:
+        sim.close()
+

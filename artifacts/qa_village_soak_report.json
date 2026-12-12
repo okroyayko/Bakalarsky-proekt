@@ -1,0 +1,5767 @@
+{
+  "minutes": 80,
+  "samples": [
+    {
+      "time": 3.5,
+      "vehicles": 1,
+      "pedestrians": 0,
+      "metrics": {
+        "avg_wait_veh": 0,
+        "avg_wait_ped": 0,
+        "passed": 0,
+        "throughput_veh_h": 0,
+        "max_queue_veh": 0,
+        "max_queue_m": 0,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 0,
+        "in_network": 1,
+        "persons": 0,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 0,
+      "heap": 7961893,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 6.0
+    },
+    {
+      "time": 33.5,
+      "vehicles": 12,
+      "pedestrians": 1,
+      "metrics": {
+        "avg_wait_veh": 0,
+        "avg_wait_ped": 0,
+        "passed": 2,
+        "throughput_veh_h": 214.9,
+        "max_queue_veh": 0,
+        "max_queue_m": 0,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 0,
+        "in_network": 12,
+        "persons": 1,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 3,
+      "heap": 2775761,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 36.3
+    },
+    {
+      "time": 63.5,
+      "vehicles": 22,
+      "pedestrians": 2,
+      "metrics": {
+        "avg_wait_veh": 0,
+        "avg_wait_ped": 0,
+        "passed": 7,
+        "throughput_veh_h": 396.9,
+        "max_queue_veh": 1,
+        "max_queue_m": 7,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 0,
+        "in_network": 22,
+        "persons": 2,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 6,
+      "heap": 2947813,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 66.3
+    },
+    {
+      "time": 93.5,
+      "vehicles": 25,
+      "pedestrians": 2,
+      "metrics": {
+        "avg_wait_veh": 1.4,
+        "avg_wait_ped": 0,
+        "passed": 13,
+        "throughput_veh_h": 500.5,
+        "max_queue_veh": 1,
+        "max_queue_m": 7,
+        "queue_now": {
+          "vychod": 1,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 7,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 1.4,
+        "in_network": 25,
+        "persons": 2,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 9,
+      "heap": 3134088,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 96.4
+    },
+    {
+      "time": 123.5,
+      "vehicles": 25,
+      "pedestrians": 7,
+      "metrics": {
+        "avg_wait_veh": 3.55,
+        "avg_wait_ped": 0,
+        "passed": 20,
+        "throughput_veh_h": 583,
+        "max_queue_veh": 1,
+        "max_queue_m": 7,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 3.5,
+        "in_network": 25,
+        "persons": 7,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 12,
+      "heap": 3334669,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 126.4
+    },
+    {
+      "time": 153.5,
+      "vehicles": 26,
+      "pedestrians": 8,
+      "metrics": {
+        "avg_wait_veh": 4.05,
+        "avg_wait_ped": 0,
+        "passed": 25,
+        "throughput_veh_h": 586.3,
+        "max_queue_veh": 1,
+        "max_queue_m": 7,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 4,
+        "in_network": 26,
+        "persons": 8,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 15,
+      "heap": 2959126,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 156.4
+    },
+    {
+      "time": 183.5,
+      "vehicles": 26,
+      "pedestrians": 10,
+      "metrics": {
+        "avg_wait_veh": 5.09,
+        "avg_wait_ped": 0.5,
+        "passed": 32,
+        "throughput_veh_h": 627.8,
+        "max_queue_veh": 2,
+        "max_queue_m": 14,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 5.1,
+        "in_network": 26,
+        "persons": 10,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 18,
+      "heap": 3255232,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 186.4
+    },
+    {
+      "time": 213.5,
+      "vehicles": 29,
+      "pedestrians": 12,
+      "metrics": {
+        "avg_wait_veh": 6.56,
+        "avg_wait_ped": 0.5,
+        "passed": 40,
+        "throughput_veh_h": 674.5,
+        "max_queue_veh": 2,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 2,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 14,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 6.6,
+        "in_network": 29,
+        "persons": 12,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 21,
+      "heap": 3545486,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 216.4
+    },
+    {
+      "time": 243.5,
+      "vehicles": 30,
+      "pedestrians": 14,
+      "metrics": {
+        "avg_wait_veh": 6.24,
+        "avg_wait_ped": 0.5,
+        "passed": 49,
+        "throughput_veh_h": 724.4,
+        "max_queue_veh": 3,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 1,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 7,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 6.2,
+        "in_network": 30,
+        "persons": 14,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 24,
+      "heap": 3751289,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 246.4
+    },
+    {
+      "time": 273.5,
+      "vehicles": 29,
+      "pedestrians": 20,
+      "metrics": {
+        "avg_wait_veh": 7.28,
+        "avg_wait_ped": 0.5,
+        "passed": 56,
+        "throughput_veh_h": 737.1,
+        "max_queue_veh": 3,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 7.3,
+        "in_network": 29,
+        "persons": 20,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 27,
+      "heap": 2976645,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 276.4
+    },
+    {
+      "time": 303.5,
+      "vehicles": 32,
+      "pedestrians": 21,
+      "metrics": {
+        "avg_wait_veh": 7.75,
+        "avg_wait_ped": 0.5,
+        "passed": 63,
+        "throughput_veh_h": 747.3,
+        "max_queue_veh": 3,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 2,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 14,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 7.7,
+        "in_network": 32,
+        "persons": 21,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 30,
+      "heap": 3270702,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 306.4
+    },
+    {
+      "time": 333.5,
+      "vehicles": 24,
+      "pedestrians": 23,
+      "metrics": {
+        "avg_wait_veh": 8.29,
+        "avg_wait_ped": 0.5,
+        "passed": 72,
+        "throughput_veh_h": 777.2,
+        "max_queue_veh": 3,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 8.3,
+        "in_network": 24,
+        "persons": 23,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 33,
+      "heap": 3501660,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 336.4
+    },
+    {
+      "time": 363.5,
+      "vehicles": 25,
+      "pedestrians": 25,
+      "metrics": {
+        "avg_wait_veh": 8.48,
+        "avg_wait_ped": 2,
+        "passed": 77,
+        "throughput_veh_h": 762.6,
+        "max_queue_veh": 3,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 8.5,
+        "in_network": 25,
+        "persons": 25,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 36,
+      "heap": 3775829,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 366.4
+    },
+    {
+      "time": 393.5,
+      "vehicles": 27,
+      "pedestrians": 25,
+      "metrics": {
+        "avg_wait_veh": 8.69,
+        "avg_wait_ped": 6.64,
+        "passed": 82,
+        "throughput_veh_h": 750.2,
+        "max_queue_veh": 3,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 8.7,
+        "in_network": 27,
+        "persons": 25,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 39,
+      "heap": 2814227,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 396.4
+    },
+    {
+      "time": 423.5,
+      "vehicles": 25,
+      "pedestrians": 25,
+      "metrics": {
+        "avg_wait_veh": 8.64,
+        "avg_wait_ped": 9,
+        "passed": 89,
+        "throughput_veh_h": 756.6,
+        "max_queue_veh": 3,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 1,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 7,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 8.6,
+        "in_network": 25,
+        "persons": 25,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 42,
+      "heap": 3128071,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 426.5
+    },
+    {
+      "time": 453.5,
+      "vehicles": 28,
+      "pedestrians": 23,
+      "metrics": {
+        "avg_wait_veh": 8.66,
+        "avg_wait_ped": 7.29,
+        "passed": 95,
+        "throughput_veh_h": 754.1,
+        "max_queue_veh": 3,
+        "max_queue_m": 21.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 2
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 18.5
+        },
+        "teleports": 0,
+        "avg_wait_recent": 9.1,
+        "in_network": 28,
+        "persons": 23,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 45,
+      "heap": 3430441,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 456.5
+    },
+    {
+      "time": 483.5,
+      "vehicles": 32,
+      "pedestrians": 24,
+      "metrics": {
+        "avg_wait_veh": 8.8,
+        "avg_wait_ped": 6.68,
+        "passed": 103,
+        "throughput_veh_h": 766.9,
+        "max_queue_veh": 4,
+        "max_queue_m": 35.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 4,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 35.5,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 9.4,
+        "in_network": 32,
+        "persons": 24,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 48,
+      "heap": 3743805,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 486.5
+    },
+    {
+      "time": 514,
+      "vehicles": 28,
+      "pedestrians": 24,
+      "metrics": {
+        "avg_wait_veh": 8.79,
+        "avg_wait_ped": 7.38,
+        "passed": 113,
+        "throughput_veh_h": 791.4,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 2,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 14,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 9.8,
+        "in_network": 28,
+        "persons": 24,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 51,
+      "heap": 2726516,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 516.5
+    },
+    {
+      "time": 544,
+      "vehicles": 28,
+      "pedestrians": 24,
+      "metrics": {
+        "avg_wait_veh": 9.16,
+        "avg_wait_ped": 6.66,
+        "passed": 120,
+        "throughput_veh_h": 794.1,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 10.1,
+        "in_network": 28,
+        "persons": 24,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 54,
+      "heap": 3114955,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 546.5
+    },
+    {
+      "time": 574,
+      "vehicles": 29,
+      "pedestrians": 22,
+      "metrics": {
+        "avg_wait_veh": 9.6,
+        "avg_wait_ped": 6.18,
+        "passed": 123,
+        "throughput_veh_h": 771.4,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 10.9,
+        "in_network": 29,
+        "persons": 22,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 57,
+      "heap": 3486990,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 576.5
+    },
+    {
+      "time": 604,
+      "vehicles": 35,
+      "pedestrians": 20,
+      "metrics": {
+        "avg_wait_veh": 9.76,
+        "avg_wait_ped": 6.14,
+        "passed": 127,
+        "throughput_veh_h": 757,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 11.3,
+        "in_network": 35,
+        "persons": 20,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3056925,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 606.5
+    },
+    {
+      "time": 634,
+      "vehicles": 35,
+      "pedestrians": 18,
+      "metrics": {
+        "avg_wait_veh": 9.9,
+        "avg_wait_ped": 7.31,
+        "passed": 134,
+        "throughput_veh_h": 760.9,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 5,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 35,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 11.3,
+        "in_network": 35,
+        "persons": 18,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 2933361,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 636.9
+    },
+    {
+      "time": 664,
+      "vehicles": 31,
+      "pedestrians": 22,
+      "metrics": {
+        "avg_wait_veh": 10.19,
+        "avg_wait_ped": 7.08,
+        "passed": 143,
+        "throughput_veh_h": 775.3,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 1,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 7,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 11.3,
+        "in_network": 31,
+        "persons": 22,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3324648,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 666.9
+    },
+    {
+      "time": 694,
+      "vehicles": 29,
+      "pedestrians": 20,
+      "metrics": {
+        "avg_wait_veh": 10.28,
+        "avg_wait_ped": 6.72,
+        "passed": 153,
+        "throughput_veh_h": 793.7,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 11.8,
+        "in_network": 29,
+        "persons": 20,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3651785,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 696.9
+    },
+    {
+      "time": 724,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 10.39,
+        "avg_wait_ped": 6.4,
+        "passed": 158,
+        "throughput_veh_h": 785.6,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.1,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3208771,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 726.9
+    },
+    {
+      "time": 754,
+      "vehicles": 36,
+      "pedestrians": 19,
+      "metrics": {
+        "avg_wait_veh": 10.64,
+        "avg_wait_ped": 6.4,
+        "passed": 168,
+        "throughput_veh_h": 802.1,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 2,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 14,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.4,
+        "in_network": 36,
+        "persons": 19,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3008185,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 756.9
+    },
+    {
+      "time": 784,
+      "vehicles": 39,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 10.54,
+        "avg_wait_ped": 6.27,
+        "passed": 180,
+        "throughput_veh_h": 826.5,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.6,
+        "in_network": 39,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3383798,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 786.9
+    },
+    {
+      "time": 814,
+      "vehicles": 35,
+      "pedestrians": 14,
+      "metrics": {
+        "avg_wait_veh": 10.68,
+        "avg_wait_ped": 6.49,
+        "passed": 188,
+        "throughput_veh_h": 831.4,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 2,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 14,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 13,
+        "in_network": 35,
+        "persons": 14,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3708581,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 816.9
+    },
+    {
+      "time": 844,
+      "vehicles": 30,
+      "pedestrians": 13,
+      "metrics": {
+        "avg_wait_veh": 10.89,
+        "avg_wait_ped": 6.76,
+        "passed": 197,
+        "throughput_veh_h": 840.3,
+        "max_queue_veh": 5,
+        "max_queue_m": 42.5,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 13.6,
+        "in_network": 30,
+        "persons": 13,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3196604,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 846.9
+    },
+    {
+      "time": 874,
+      "vehicles": 32,
+      "pedestrians": 14,
+      "metrics": {
+        "avg_wait_veh": 10.96,
+        "avg_wait_ped": 6.61,
+        "passed": 202,
+        "throughput_veh_h": 832,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 3,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 25.5,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 13.4,
+        "in_network": 32,
+        "persons": 14,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 2913697,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 876.9
+    },
+    {
+      "time": 904,
+      "vehicles": 31,
+      "pedestrians": 16,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.77,
+        "passed": 211,
+        "throughput_veh_h": 840.3,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 1,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 7,
+          "vychod2": 0,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 13.2,
+        "in_network": 31,
+        "persons": 16,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3271616,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 907.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3310477,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 937.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3312121,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 967.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3313765,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 997.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3315409,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1027.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3317053,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1057.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3318697,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1087.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3320341,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1117.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3321985,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1147.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3323629,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1177.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3325273,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1207.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3060980,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1239.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3062753,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1269.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3064397,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1299.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3066041,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1329.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3067685,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1359.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3069329,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1389.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3070973,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1419.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3072617,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1449.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3074261,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1479.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3075905,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1509.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3077549,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1539.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3079193,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1569.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3080837,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1599.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3082481,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1629.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3084125,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1659.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3085769,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1689.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3087413,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1719.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3089057,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1749.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3090701,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1779.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3092345,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1809.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3457129,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1842.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3458773,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1872.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3460417,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1902.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3462061,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1932.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3463705,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1962.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3465349,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 1992.0
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3466993,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2022.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3468637,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2052.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3470281,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2082.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3471925,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2112.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3473569,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2142.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3475213,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2172.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3476857,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2202.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3478501,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2232.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3480145,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2262.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3481789,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2292.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3483433,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2322.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3485077,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2352.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3486721,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2382.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3488365,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2412.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3056453,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2444.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3058097,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2474.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3059741,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2504.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3061385,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2534.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3063029,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2564.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3064673,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2594.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3066317,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2624.6
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3067961,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2654.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3069605,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2684.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3071249,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2714.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3072893,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2744.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3074537,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2774.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3076181,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2804.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3077825,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2834.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3079469,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2864.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3081113,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2894.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3082757,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2924.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3084401,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2954.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3086045,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 2984.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3087689,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3014.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3400861,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3046.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3402505,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3076.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3404149,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3106.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3405793,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3136.1
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3407437,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3166.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3409081,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3196.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3410725,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3226.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3412369,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3256.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3414013,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3286.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3415657,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3316.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3417301,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3346.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3418945,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3376.2
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3420589,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3406.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3422233,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3436.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3423877,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3466.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3425521,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3496.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3427165,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3526.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3428809,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3556.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3430453,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3586.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3432097,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3616.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3019701,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3648.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3021345,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3678.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3022989,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3708.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3024633,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3738.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3026277,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3768.7
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3027921,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3798.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3029565,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3828.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3031209,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3858.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3032853,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3888.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3034497,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3918.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3036141,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3948.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3037785,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 3978.8
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3039429,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4008.9
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3041073,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4038.9
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3042717,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4068.9
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3044361,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4098.9
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3046005,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4128.9
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3047649,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4158.9
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3049293,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4188.9
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3050937,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4218.9
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3364129,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4250.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3365773,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4280.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3367417,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4310.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3369061,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4340.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3370705,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4370.3
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3372349,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4400.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3373993,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4430.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3375637,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4460.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3377281,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4490.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3378925,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4520.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3380569,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4550.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3382213,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4580.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3383857,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4610.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3385501,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4640.4
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3387145,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4670.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3388789,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4700.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3390433,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4730.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3392077,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4760.5
+    },
+    {
+      "time": 918.5,
+      "vehicles": 35,
+      "pedestrians": 17,
+      "metrics": {
+        "avg_wait_veh": 11.06,
+        "avg_wait_ped": 6.63,
+        "passed": 213,
+        "throughput_veh_h": 834.8,
+        "max_queue_veh": 5,
+        "max_queue_m": 44,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 1
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 7
+        },
+        "teleports": 0,
+        "avg_wait_recent": 12.8,
+        "in_network": 35,
+        "persons": 17,
+        "pending": 0
+      },
+      "errors": [],
+      "series": 60,
+      "heap": 3393721,
+      "ws": 1,
+      "status": "pripojen\u00e9",
+      "elapsed": 4790.5
+    }
+  ],
+  "errors": [],
+  "elapsed": 4820.5
+}

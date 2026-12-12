@@ -1,0 +1,42 @@
+{
+  "checks": [
+    "canvas-built village, 2 rings, 4 signals, custom crossings",
+    "signal undo/redo preserves full canonical graph",
+    "results tab renders without JavaScript errors",
+    "example village button and fit map"
+  ],
+  "frames": [
+    {
+      "time": 304.5,
+      "vehicles": 18,
+      "pedestrians": 12,
+      "metrics": {
+        "avg_wait_veh": 5.92,
+        "avg_wait_ped": 2,
+        "passed": 37,
+        "throughput_veh_h": 437.4,
+        "max_queue_veh": 2,
+        "max_queue_m": 14,
+        "queue_now": {
+          "vychod": 0,
+          "vychod2": 1,
+          "juh": 0,
+          "zapad": 0
+        },
+        "queue_m_now": {
+          "vychod": 0,
+          "vychod2": 7,
+          "juh": 0,
+          "zapad": 0
+        },
+        "teleports": 0,
+        "avg_wait_recent": 5.9,
+        "in_network": 18,
+        "persons": 12,
+        "pending": 0
+      },
+      "errors": []
+    }
+  ],
+  "errors": []
+}

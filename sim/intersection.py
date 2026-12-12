@@ -136,7 +136,12 @@ class Intersection:
                 first, last = self.net.getEdge(source.edge), self.net.getEdge(target.edge)
                 if first.getFromNode() == last.getToNode():
                     continue
-                route, _ = self.net.getShortestPath(first, last, vClass="passenger")
+                route = None
+                for kind in VEH_CLASSES:
+                    if first.allows(kind) and last.allows(kind):
+                        route, _ = self.net.getShortestPath(first, last, vClass=kind)
+                        if route:
+                            break
                 if not route:
                     continue
                 angle = ((target.bearing - source.bearing + 360) % 360) - 180

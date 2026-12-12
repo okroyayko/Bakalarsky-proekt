@@ -150,6 +150,7 @@ class TrafficDemand:
         # Alternate routes may visit another street before/after the chosen
         # controlled turn, while keeping the signal model's movement intact.
         self.route_variants = {}
+        self._route_type_cache = {}
 
         self.vehicle_info = {}      # vid -> (cas vlozenia, rameno)
         self._n_veh = 0
@@ -166,12 +167,12 @@ class TrafficDemand:
             a, b = edge.getFromNode().getID(), edge.getToNode().getID()
             adjacent.setdefault(a, set()).add(b)
             adjacent.setdefault(b, set()).add(a)
-        known_sources = {a.source for a in self.inter.approaches}
-        known_sinks = {x.sink for x in self.inter.exits}
+        used_routes = [traci.route.getEdges(route_id) for variants in self.route_variants.values()
+                       for route_id in variants]
+        known_sources = {route[0] for route in used_routes if route}
         sources = [e for e in edges if len(adjacent[e.getFromNode().getID()]) == 1
                    and e.getID() not in known_sources]
-        sinks = [e for e in edges if len(adjacent[e.getToNode().getID()]) == 1
-                 and e.getID() not in known_sinks]
+        sinks = [e for e in edges if len(adjacent[e.getToNode().getID()]) == 1]
         rate = mean["vozidla_h"] / 3600.0
         p_type = vehicle_type_probabilities(mean["nakladne"], mean["autobusy"])
         for source_index, source in enumerate(sources):
@@ -179,11 +180,7 @@ class TrafficDemand:
             for dest_index, dest in enumerate(sinks):
                 if source.getToNode() == dest.getFromNode():
                     continue
-                try:
-                    route = traci.simulation.findRoute(source.getID(), dest.getID())
-                except traci.TraCIException:
-                    continue
-                route_edges = tuple(route.edges)
+                route_edges = self._route_between(source.getID(), dest.getID())
                 if len(route_edges) < 2 or not route_edges[0] == source.getID() or route_edges[-1] != dest.getID():
                     continue
                 moves.append(SimpleNamespace(
@@ -210,6 +207,7 @@ class TrafficDemand:
             # a requested straight movement into a loop/side-road turn.
             traci.route.add(m.id, m.edges)
             self.route_variants[m.id] = [m.id]
+        self._complete_controlled_routes()
         self._add_random_route_variants()
         self._add_editor_routes(self._mean_counts)
         for arm in self.arms:
@@ -282,13 +280,60 @@ class TrafficDemand:
                 joined.extend(part)
         return tuple(joined)
 
-    @staticmethod
-    def _route_between(start, end):
-        try:
-            route = traci.simulation.findRoute(start, end)
-        except traci.TraCIException:
-            return ()
-        return tuple(route.edges)
+    def _route_between(self, start, end):
+        first, last = self.inter.net.getEdge(start), self.inter.net.getEdge(end)
+        for vclass, vtype in (("passenger", "osobne"), ("truck", "nakladne"), ("bus", "autobus")):
+            if not first.allows(vclass) or not last.allows(vclass):
+                continue
+            try:
+                route = traci.simulation.findRoute(start, end, vType=vtype)
+            except traci.TraCIException:
+                continue
+            if route.edges:
+                return tuple(route.edges)
+        return ()
+
+    def _boundary_edges(self):
+        edges = [edge for edge in self.inter.net.getEdges(withInternal=False)
+                 if edge.getFunction() == "" and any(edge.allows(kind) for kind in ("passenger", "truck", "bus"))]
+        adjacent = {}
+        for edge in edges:
+            a, b = edge.getFromNode().getID(), edge.getToNode().getID()
+            adjacent.setdefault(a, set()).add(b)
+            adjacent.setdefault(b, set()).add(a)
+        sources = [edge for edge in edges if len(adjacent[edge.getFromNode().getID()]) == 1]
+        sinks = [edge for edge in edges if len(adjacent[edge.getToNode().getID()]) == 1]
+        return sources, sinks
+
+    def _complete_to_boundaries(self, route):
+        """Keep a chosen turn/waypoint, adding a legal trip to/from the map edge."""
+        route = tuple(route)
+        sources, sinks = self._boundary_edges()
+        # A deliberately closed map has no boundary. Keep its local trips.
+        if not route or not sources or not sinks:
+            return route
+        source_ids, sink_ids = {edge.getID() for edge in sources}, {edge.getID() for edge in sinks}
+        prefixes = [self._route_between(edge.getID(), route[0]) for edge in sources] if route[0] not in source_ids else [(route[0],)]
+        suffixes = [self._route_between(route[-1], edge.getID()) for edge in sinks] if route[-1] not in sink_ids else [(route[-1],)]
+        candidates = []
+        for prefix in prefixes:
+            for suffix in suffixes:
+                candidate = self._join_routes(prefix, route, suffix)
+                if not candidate:
+                    continue
+                first, last = self.inter.net.getEdge(candidate[0]), self.inter.net.getEdge(candidate[-1])
+                if first.getFromNode() == last.getToNode():
+                    continue
+                candidates.append(candidate)
+        return min(candidates, key=lambda edges: sum(self.inter.net.getEdge(e).getLength() for e in edges), default=())
+
+    def _complete_controlled_routes(self):
+        for movement in self.inter.movements:
+            completed = self._complete_to_boundaries(movement.edges)
+            if completed and completed != tuple(movement.edges):
+                route_id = f"{movement.id}-boundary"
+                traci.route.add(route_id, completed)
+                self.route_variants[movement.id] = [route_id]
 
     def _add_random_route_variants(self, variants_per_movement=3):
         """Add destinations on editor streets without changing TLS turns.
@@ -324,6 +369,7 @@ class TrafficDemand:
                 target = targets[int(target_index)]
                 extension = self._route_between(outbound, target)
                 route = self._join_routes(prefix, extension)
+                route = self._complete_to_boundaries(route)
                 if (not route or target not in route or route[0] != movement.edges[0]
                         or len(route) <= len(movement.edges)):
                     continue
@@ -364,6 +410,21 @@ class TrafficDemand:
                 self._n_veh += 1
                 route_ids = self.route_variants.get(m.id, [m.id])
                 route_id = route_ids[int(self.rng.integers(len(route_ids)))]
+                allowed = self._route_type_cache.get(route_id)
+                if allowed is None:
+                    edges = [self.inter.net.getEdge(edge) for edge in traci.route.getEdges(route_id)]
+                    allowed = np.array([all(edge.allows(kind) for edge in edges)
+                                        for kind in ("passenger", "truck", "bus")], dtype=bool)
+                    self._route_type_cache[route_id] = allowed
+                type_index = ("osobne", "nakladne", "autobus").index(vtype)
+                if not allowed[type_index]:
+                    probabilities = arm["p_type"] * allowed
+                    if probabilities.sum() == 0:
+                        probabilities = allowed.astype(float)
+                    if probabilities.sum() == 0:
+                        continue
+                    probabilities = probabilities / probabilities.sum()
+                    vtype = ("osobne", "nakladne", "autobus")[self.rng.choice(3, p=probabilities)]
                 traci.vehicle.add(vid, route_id, typeID=vtype, departLane="best", departSpeed="max")
                 self.vehicle_info[vid] = (t, arm["name"])
                 added.append(vid)

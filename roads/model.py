@@ -392,9 +392,11 @@ class Network:
 
     def to_dict(self) -> dict[str, Any]:
         return {"format": "krizovatka-roads", "version": 5,
-                "nodes": [node.to_dict() for node in self.nodes.values()],
-                "segments": [segment.to_dict() for segment in self.segments.values()],
-                "road_types": [road_type.to_dict() for road_type in self.road_types.values()],
+                # Stable serialization keeps undo/redo and saved map replay
+                # independent of the order in which graph records return.
+                "nodes": [self.nodes[key].to_dict() for key in sorted(self.nodes)],
+                "segments": [self.segments[key].to_dict() for key in sorted(self.segments)],
+                "road_types": [self.road_types[key].to_dict() for key in sorted(self.road_types)],
                 "next_node_id": self.next_node_id, "next_segment_id": self.next_segment_id}
 
     @classmethod

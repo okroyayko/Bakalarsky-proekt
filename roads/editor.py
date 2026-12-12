@@ -228,6 +228,63 @@ class Editor:
         self.history.execute(NetworkSnapshotCommand.between("Bulldoze junction", before, after), self.network)
         return True
 
+    def edit_segment(self, segment_id: str, *, road_type: RoadType | None = None,
+                     remove: bool = False, slip_lane: bool = False) -> bool:
+        """Edit canonical roads without reconstructing unrelated junction data."""
+        segment = self.network.segments.get(segment_id)
+        if segment is None:
+            raise ValueError("Cesta sa v cestnom grafe nenašla.")
+        if remove and self.network.road_types[segment.road_type].id.startswith("base-"):
+            raise ValueError("Základnú cestu nemožno vymazať; vlastné cesty môžeš odstrániť gumou.")
+        before = copy.deepcopy(self.network.to_dict())
+        try:
+            changed = [segment]
+            if road_type is not None and segment.role == "roundabout":
+                from roads.model import Lane
+                from roads.roundabout import roundabout_loops
+
+                count = len(road_type.lanes)
+                if count not in (1, 2) or any(lane.direction != "forward" for lane in road_type.lanes):
+                    raise ValueError("Pre kruh vyber jednosmerný profil s jedným alebo dvoma pruhmi.")
+                road_type = RoadType(f"roundabout-{count}", "Kruhový objazd", [
+                    Lane(f"forward-{i}", (count / 2 - i - .5) * 3.2, 3.2, "forward", speed_limit=8.33)
+                    for i in range(count)], sidewalk_width=road_type.sidewalk_width)
+                loop = next((loop for loop in roundabout_loops(self.network) if segment_id in loop), [segment_id])
+                changed = [self.network.segments[key] for key in loop]
+            affected = {node_id for item in changed for node_id in (item.start_node, item.end_node)}
+            old_connections = {key: self.network.connection_keys_at_node(key) for key in affected}
+            if remove:
+                self.network.remove_segment(segment_id)
+                for key in affected:
+                    node = self.network.nodes[key]
+                    if not node.segment_ids and "base" not in node.flags:
+                        del self.network.nodes[key]
+            elif road_type is not None:
+                self.network.road_types[road_type.id] = road_type
+                for item in changed:
+                    item.road_type = road_type.id
+                    if slip_lane:
+                        item.role = "slip_lane"
+                        for key in (item.start_node, item.end_node):
+                            if "base" not in self.network.nodes[key].flags:
+                                self.network.nodes[key].flags.add("slip_lane_merge")
+            for key in affected:
+                node = self.network.nodes.get(key)
+                if node and old_connections[key] != self.network.connection_keys_at_node(key):
+                    # A program referencing deleted lanes, or missing new ones,
+                    # would leave movements permanently red. Regenerate only
+                    # the signals whose lane topology actually changed.
+                    node.signal_plan = None
+            after = self.network.to_dict()
+            if before == after:
+                return False
+            self.cancel_pending()
+            self.history.execute(NetworkSnapshotCommand.between("Delete road" if remove else "Upgrade road", before, after), self.network)
+            return True
+        except Exception:
+            self.network.replace_with(Network.from_dict(before))
+            raise
+
     def snap(self, point: Point, elevation: float = 0.0,
              radius: float | None = None) -> SnapResult:
         threshold = config.SNAP_RADIUS if radius is None else float(radius)

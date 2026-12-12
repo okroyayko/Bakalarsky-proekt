@@ -24,8 +24,10 @@
     <canvas id="map" tabindex="0" aria-label="Mapa cestnej simulácie. Použi WASD alebo šípky na posun mapy."></canvas>
     <button id="editToggle" class="edit-toggle">✎ Editor</button>
     <button id="overviewToggle" class="overview-toggle" type="button" aria-pressed="false" title="Režim prehľadu: potiahnutím myšou posunieš mapu">◎ Prehľad mapy</button>
+    <button id="fitMap" class="fit-map" type="button" title="Zobraziť celú cestnú sieť">⛶ Celá mapa</button>
     <div class="road-editor" id="roadEditor">
       <div class="editor-heading"><strong>Stavba ciest</strong><small>Vyber profil a klikni na mapu.</small></div>
+      <button id="loadVillage" type="button">⌂ Ukážková obec</button>
       <div class="road-guides"><label><input id="roadGridSnap" type="checkbox"><span>Mriežka</span><select id="roadGridSize" aria-label="Veľkosť mriežky"><option value="8">8 m</option><option value="16" selected>16 m</option><option value="32">32 m</option></select></label><label><input id="roadCircleGuide" type="checkbox"><span>Kruhová pomôcka</span></label></div>
       <div class="tool-group"><b>Profil</b><div class="tool-grid profile-grid"><button data-road-preset="oneway">Jednosmerná · 1</button><button data-road-preset="both">1 + 1 pruhy</button><button data-road-preset="two">2 + 2 pruhy</button><button id="customRoadProfile">Vlastné pruhy</button></div></div>
       <div id="laneCounts" class="tool-grid">

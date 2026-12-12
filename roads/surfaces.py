@@ -256,6 +256,88 @@ def _contains(poly, point):
     return inside
 
 
+def _interior_route(first, last, poly, holes, paved):
+    """Find a visible path around concave curbs instead of crossing grass.
+
+    A junction's area centroid need not be visible from every lane mouth.
+    Visibility edges are checked at every polygon boundary, including the
+    central islands, so a failed cubic never becomes an unchecked fallback.
+    """
+    import heapq
+
+    def visible(a, b):
+        crossings = [0.0, 1.0]
+        for boundary in [poly, *holes]:
+            for c, d in zip(boundary, boundary[1:] + boundary[:1]):
+                hit = line_intersection(a, b, c, d)
+                if hit:
+                    crossings.append(hit[0])
+        crossings.sort()
+        return all(paved((a[0] + (b[0] - a[0]) * ((lo + hi) / 2),
+                          a[1] + (b[1] - a[1]) * ((lo + hi) / 2)))
+                   for lo, hi in zip(crossings, crossings[1:]) if hi - lo > 1e-7)
+
+    candidates = [first, last]
+    for boundary_index, boundary in enumerate([poly, *holes]):
+        area = sum(a[0] * b[1] - a[1] * b[0]
+                   for a, b in zip(boundary, boundary[1:] + boundary[:1]))
+        sign = (1 if area >= 0 else -1) * (1 if boundary_index == 0 else -1)
+        for i, point in enumerate(boundary):
+            previous, following = boundary[i - 1], boundary[(i + 1) % len(boundary)]
+            a, b = math.dist(previous, point), math.dist(point, following)
+            if min(a, b) < 1e-7:
+                continue
+            normal = (sign * (-(point[1] - previous[1]) / a - (following[1] - point[1]) / b),
+                      sign * ((point[0] - previous[0]) / a + (following[0] - point[0]) / b))
+            magnitude = math.hypot(*normal) or 1
+            for inset in (.8, .04):
+                trial = (point[0] + normal[0] * inset / magnitude,
+                         point[1] + normal[1] * inset / magnitude)
+                if paved(trial):
+                    candidates.append(trial)
+                    break
+    pending = [(0.0, 0)]
+    costs, previous, closed = {0: 0.0}, {}, set()
+    while pending:
+        cost, index = heapq.heappop(pending)
+        if index in closed:
+            continue
+        closed.add(index)
+        if index == 1:
+            route = [last]
+            while index:
+                index = previous[index]
+                route.append(candidates[index])
+            return list(reversed(route))
+        for target, point in enumerate(candidates):
+            distance = cost + math.dist(candidates[index], point)
+            if target not in closed and distance < costs.get(target, math.inf) and visible(candidates[index], point):
+                costs[target], previous[target] = distance, index
+                heapq.heappush(pending, (distance, target))
+    return []
+
+
+def _smooth_route(route, paved):
+    result = [route[0]]
+    for i, point in enumerate(route[1:-1], 1):
+        previous, following = route[i - 1], route[i + 1]
+        a, b = math.dist(previous, point), math.dist(point, following)
+        if min(a, b) < 1e-7:
+            continue
+        for radius in (min(3, a / 3, b / 3), .25, 0):
+            radius = min(radius, a / 3, b / 3)
+            start = tuple(point[k] + (previous[k] - point[k]) * radius / a for k in (0, 1))
+            end = tuple(point[k] + (following[k] - point[k]) * radius / b for k in (0, 1))
+            curve = (start, tuple(start[k] + (point[k] - start[k]) * 2 / 3 for k in (0, 1)),
+                     tuple(end[k] + (point[k] - end[k]) * 2 / 3 for k in (0, 1)), end)
+            samples = sample_bezier(curve, 10)
+            if all(paved(p) for p in samples):
+                result.extend(samples)
+                break
+    result.append(route[-1])
+    return result
+
+
 def connection_paths(network, surfaces):
     """Keep generated vehicle turns inside the same paved junction outline."""
     roads = {road["segmentId"]: road for road in surfaces["roads"]}
@@ -290,22 +372,38 @@ def connection_paths(network, surfaces):
             first, incoming = endpoint(connection.in_lane, True)
             last, outgoing = endpoint(connection.out_lane, False)
             distance = math.dist(first, last)
-            handle = distance * .4
-            direct = (first, (first[0] + incoming[0] * handle, first[1] + incoming[1] * handle),
-                      (last[0] - outgoing[0] * handle, last[1] - outgoing[1] * handle), last)
-            path = sample_bezier(direct, 32)
-            if not all(paved(point) for point in path):
+            valid = False
+            for factor in (.4, .25, .12, .04, 0):
+                handle = distance * factor
+                direct = (first, (first[0] + incoming[0] * handle, first[1] + incoming[1] * handle),
+                          (last[0] - outgoing[0] * handle, last[1] - outgoing[1] * handle), last)
+                path = sample_bezier(direct, 32)
+                if all(paved(point) for point in path):
+                    valid = True
+                    break
+            if not valid:
                 tangent = (outgoing[0] + incoming[0], outgoing[1] + incoming[1])
                 magnitude = math.hypot(*tangent) or 1
                 tangent = tangent[0] / magnitude, tangent[1] / magnitude
-                for factor in (.25, .12, .04, 0):
-                    h = distance * factor
-                    a = (first, (first[0] + incoming[0] * h, first[1] + incoming[1] * h),
-                         (center[0] - tangent[0] * h / 2, center[1] - tangent[1] * h / 2), center)
-                    b = (center, (center[0] + tangent[0] * h / 2, center[1] + tangent[1] * h / 2),
-                         (last[0] - outgoing[0] * h, last[1] - outgoing[1] * h), last)
-                    path = sample_bezier(a, 20)[:-1] + sample_bezier(b, 20)
-                    if all(paved(point) for point in path):
+                for via in (network.nodes[node_id].point, center):
+                    if not paved(via):
+                        continue
+                    for factor in (.25, .12, .04, 0):
+                        h = distance * factor
+                        a = (first, (first[0] + incoming[0] * h, first[1] + incoming[1] * h),
+                             (via[0] - tangent[0] * h / 2, via[1] - tangent[1] * h / 2), via)
+                        b = (via, (via[0] + tangent[0] * h / 2, via[1] + tangent[1] * h / 2),
+                             (last[0] - outgoing[0] * h, last[1] - outgoing[1] * h), last)
+                        path = sample_bezier(a, 20)[:-1] + sample_bezier(b, 20)
+                        if all(paved(point) for point in path):
+                            valid = True
+                            break
+                    if valid:
                         break
+            if not valid:
+                route = _interior_route(first, last, poly,
+                                        [island["curb"] for island in surfaces.get("islands", [])], paved)
+                if route:
+                    path = _smooth_route(route, paved)
             result[f"{connection.in_lane}>{connection.out_lane}"] = path
     return result
