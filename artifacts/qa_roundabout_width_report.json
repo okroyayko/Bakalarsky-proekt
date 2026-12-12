@@ -1,0 +1,16 @@
+{
+  "scenes": [
+    {
+      "scene": "ring_tiny",
+      "errors": [],
+      "vehicles": 7,
+      "time": 121.5
+    },
+    {
+      "scene": "ring_normal",
+      "errors": [],
+      "vehicles": 16,
+      "time": 121.5
+    }
+  ]
+}

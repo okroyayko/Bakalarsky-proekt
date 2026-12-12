@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-from roads.geometry import bezier_length, infinite_line_intersection, polyline_offset, sample_bezier
+from roads.geometry import bezier_length, infinite_line_intersection, line_intersection, polyline_offset, sample_bezier
 
 
 def _at(shape, distance):
@@ -69,6 +69,71 @@ def _outline(center, arms, sidewalk=False):
     return [list(point) for point in points]
 
 
+def _crosses_itself(poly):
+    edges = list(zip(poly, poly[1:] + poly[:1]))
+    for i, (a, b) in enumerate(edges):
+        for j in range(i + 2, len(edges)):
+            if i == 0 and j == len(edges) - 1:
+                continue
+            hit = line_intersection(a, b, *edges[j])
+            if hit and 1e-5 < hit[0] < 1 - 1e-5 and 1e-5 < hit[1] < 1 - 1e-5:
+                return True
+    return False
+
+
+def _convex_hull(poly):
+    vertices = sorted(set((round(x, 8), round(y, 8)) for x, y in poly))
+
+    def cross(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    lower, upper = [], []
+    for collection, points in ((lower, vertices), (upper, reversed(vertices))):
+        for point in points:
+            while len(collection) > 1 and cross(collection[-2], collection[-1], point) <= 1e-8:
+                collection.pop()
+            collection.append(point)
+    return lower[:-1] + upper[:-1]
+
+
+def _beveled_hull(poly):
+    """A bounded join when a very short hairpin cannot fit two curb fillets."""
+    hull = _convex_hull(poly)
+    result = []
+    for i, point in enumerate(hull):
+        previous, following = hull[i - 1], hull[(i + 1) % len(hull)]
+        a, b = math.dist(point, previous), math.dist(point, following)
+        trim = min(1.5, a / 4, b / 4)
+        start = tuple(point[k] + (previous[k] - point[k]) * trim / a for k in (0, 1))
+        end = tuple(point[k] + (following[k] - point[k]) * trim / b for k in (0, 1))
+        curve = (start, tuple(start[k] + (point[k] - start[k]) * 2 / 3 for k in (0, 1)),
+                 tuple(end[k] + (point[k] - end[k]) * 2 / 3 for k in (0, 1)), end)
+        result.extend([list(p) for p in sample_bezier(curve, 6)])
+    return result
+
+
+def _roundabout_outline(center, arms, ring_keys, sidewalk=False):
+    """Join a ring without squeezing the full-width approach into its arcs.
+
+    Tiny ring arcs have mouths closer together than the approach is wide.
+    An ordinary three-arm fillet then folds the approach edges inwards.
+    Keep the entire approach ribbon up to the ring axis and bridge its
+    outside corners to the ring mouths. The shared island clips the inside.
+    """
+    points = _outline(center, arms, sidewalk)
+    for arm in arms:
+        if arm["key"] in ring_keys:
+            continue
+        length = sum(math.dist(a, b) for a, b in zip(arm["path"], arm["path"][1:]))
+        ribbon = _trim(arm["path"], 0, max(0, length - arm["trim"]))
+        for side in (0, 1):
+            offset = arm["bounds"][side]
+            if sidewalk:
+                offset += (-1 if side == 0 else 1) * arm["sidewalk"]
+            points.extend(polyline_offset(ribbon, offset))
+    return [list(point) for point in _convex_hull(points)]
+
+
 def network_surfaces(editor):
     network = editor.network
     shapes, bounds, lengths = {}, {}, {}
@@ -125,8 +190,15 @@ def network_surfaces(editor):
             arm["trim"] = min(arm["wanted"], lengths[arm["key"]] * .38)
             arm["mouth"], arm["unit"] = _at(arm["path"], arm["trim"])
             cuts[arm["key"], arm["start"]] = arm["trim"]
-        junctions.append({"nodeId": node.id, "surface": _outline(node.point, arms),
-                          "sidewalkSurface": _outline(node.point, arms, True)})
+        ring_keys = {arm["key"] for arm in arms if network.segments[arm["key"]].role == "roundabout"}
+        if ring_keys:
+            surface = _roundabout_outline(node.point, arms, ring_keys)
+            curb = _roundabout_outline(node.point, arms, ring_keys, True)
+        else:
+            surface, curb = _outline(node.point, arms), _outline(node.point, arms, True)
+            if _crosses_itself(surface) or _crosses_itself(curb):
+                surface, curb = _beveled_hull(surface), _beveled_hull(curb)
+        junctions.append({"nodeId": node.id, "surface": surface, "sidewalkSurface": curb})
     roads = []
     for key, segment in network.segments.items():
         road = network.road_types[segment.road_type]
@@ -134,6 +206,17 @@ def network_surfaces(editor):
         # A tiny overlap hides antialiasing seams at shared mouth planes.
         path = _trim(shapes[key], max(0, cuts.get((key, True), 0) - .15),
                      max(0, cuts.get((key, False), 0) - .15))
+        # Consecutive curved segments share a tangent; overlap their butt
+        # caps slightly so a ring never shows radial antialiasing cracks.
+        for at_start in (True, False):
+            node_id = segment.start_node if at_start else segment.end_node
+            if len(network.nodes[node_id].segment_ids) <= 1 or cuts.get((key, at_start), 0):
+                continue
+            a, b = (path[0], path[1]) if at_start else (path[-1], path[-2])
+            distance = math.dist(a, b) or 1
+            extended = (a[0] + (a[0] - b[0]) * .25 / distance,
+                        a[1] + (a[1] - b[1]) * .25 / distance)
+            path[0 if at_start else -1] = extended
         centered = polyline_offset(path, (low + high) / 2)
         roads.append({"segmentId": key, "shape": [list(point) for point in centered],
                       "startMouth": _at(shapes[key], cuts.get((key, True), 0)),
@@ -145,7 +228,19 @@ def network_surfaces(editor):
                                        for lane in road.lanes if lane.kind in ("bus", "bicycle")],
                       "round_start": len(network.nodes[segment.start_node].segment_ids) == 1,
                       "round_end": len(network.nodes[segment.end_node].segment_ids) == 1})
-    return {"roads": roads, "junctions": junctions}
+    from roads.roundabout import roundabout_loops
+
+    islands = []
+    for loop in roundabout_loops(network):
+        curb, grass = [], []
+        for key in loop:
+            # Ring direction is CCW, so the positive normal is the island.
+            high = bounds[key][1]
+            curb.extend(polyline_offset(shapes[key], high)[:-1])
+            grass.extend(polyline_offset(shapes[key], high + .5)[:-1])
+        islands.append({"curb": [list(point) for point in curb],
+                        "grass": [list(point) for point in grass]})
+    return {"roads": roads, "junctions": junctions, "islands": islands}
 
 
 def _contains(poly, point):
@@ -176,6 +271,12 @@ def connection_paths(network, surfaces):
         center = tuple(sum((a[i] + b[i]) * value for a, b, value in
                            zip(poly, poly[1:] + poly[:1], cross)) / (3 * area)
                        for i in (0, 1)) if abs(area) > 1e-8 else network.nodes[node_id].point
+        if any(network.segments[key].role == "roundabout" for key in network.nodes[node_id].segment_ids):
+            center = network.nodes[node_id].point
+
+        def paved(point):
+            return _contains(poly, point) and not any(_contains(island["curb"], point)
+                                                      for island in surfaces.get("islands", []))
 
         def endpoint(key, incoming):
             segment, lane = lane_lookup[key]
@@ -193,7 +294,7 @@ def connection_paths(network, surfaces):
             direct = (first, (first[0] + incoming[0] * handle, first[1] + incoming[1] * handle),
                       (last[0] - outgoing[0] * handle, last[1] - outgoing[1] * handle), last)
             path = sample_bezier(direct, 32)
-            if not all(_contains(poly, point) for point in path):
+            if not all(paved(point) for point in path):
                 tangent = (outgoing[0] + incoming[0], outgoing[1] + incoming[1])
                 magnitude = math.hypot(*tangent) or 1
                 tangent = tangent[0] / magnitude, tangent[1] / magnitude
@@ -204,7 +305,7 @@ def connection_paths(network, surfaces):
                     b = (center, (center[0] + tangent[0] * h / 2, center[1] + tangent[1] * h / 2),
                          (last[0] - outgoing[0] * h, last[1] - outgoing[1] * h), last)
                     path = sample_bezier(a, 20)[:-1] + sample_bezier(b, 20)
-                    if all(_contains(poly, point) for point in path):
+                    if all(paved(point) for point in path):
                         break
             result[f"{connection.in_lane}>{connection.out_lane}"] = path
     return result

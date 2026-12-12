@@ -84,6 +84,24 @@ def test_zoom_aware_editor_click_splits_and_connects_existing_road():
                 if math.dist(node.point, (50, 0)) < 0.1 and len(node.segment_ids) == 3]) == 1
 
 
+@pytest.mark.parametrize("forward,reverse", [(1, 0), (4, 0), (3, 1), (1, 3)])
+def test_zoomed_click_on_visible_asymmetric_carriageway_connects_to_graph(forward, reverse):
+    editor = Editor()
+    editor.set_road_type(RoadType.from_lane_counts(forward, reverse))
+    assert draw_straight(editor, (0, -80), (0, 80))["committed"]
+    # Northbound road: its visible centre is to the right of the graph axis
+    # when there are more forward lanes. A zoomed snap radius is only .75m.
+    visible_x = (forward - reverse) * 1.6
+    target = editor.snap((visible_x, 20), radius=.75)
+    assert target.kind == "segment"
+    assert target.point == pytest.approx((0, 20), abs=.02)
+    editor.click((-80, 20), snap_radius=.75)
+    result = editor.click((visible_x, 20), snap_radius=.75)
+    assert result["committed"], result
+    assert any(node.point == pytest.approx((0, 20), abs=.02) and len(node.segment_ids) == 3
+               for node in editor.network.nodes.values())
+
+
 def test_long_straight_road_is_split_under_maximum_length():
     editor = Editor()
     draw_straight(editor, (0, 0), (600, 0))

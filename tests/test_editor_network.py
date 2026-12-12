@@ -515,8 +515,12 @@ def test_manual_signal_plan_uses_editor_green_durations_in_live_simulation(tmp_p
         assert plan["source"] == "map"
         assert 9 in plan["green"] and 13 in plan["green"]
         initial = controller.cur
-        for _ in range(24):
+        # A completed phase change includes yellow, all-red and any required
+        # pedestrian clearance. Test the change, not one wall-clock snapshot.
+        for _ in range(180):
             runner.advance(1)
+            if controller.cur != initial:
+                break
         assert controller.switches > 0
         assert controller.cur != initial
     finally:

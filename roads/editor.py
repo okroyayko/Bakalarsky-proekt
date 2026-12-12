@@ -9,7 +9,7 @@ from typing import Any
 from roads import config
 from roads.commands import CommandHistory, NetworkSnapshotCommand
 from roads.geometry import (Bezier, bezier_intersections, bezier_length, bezier_point, bezier_tangent,
-                            nearest_point_on_bezier, rounded_junction_corners, sample_bezier, split_bezier)
+                            nearest_point_on_bezier, nearest_road_point, rounded_junction_corners, sample_bezier, split_bezier)
 from roads.model import Network, Point, RoadType, Segment
 
 
@@ -75,7 +75,10 @@ class Editor:
         before = copy.deepcopy(self.network.to_dict())
         try:
             curve = self._curve(segment)
-            t, projected, distance = nearest_point_on_bezier(point, curve)
+            lanes = self.network.road_types[segment.road_type].lanes
+            low = min(lane.offset - lane.width / 2 for lane in lanes)
+            high = max(lane.offset + lane.width / 2 for lane in lanes)
+            t, projected, distance = nearest_road_point(point, curve, low, high)
             if distance > config.MAX_SNAP_RADIUS:
                 raise ValueError("Klikni bližšie ku stredu vybranej cesty.")
             length = bezier_length(curve)
@@ -241,7 +244,11 @@ class Editor:
                     or abs(self.network.nodes[segment.end_node].elevation - elevation) > config.ELEVATION_CONNECT_THRESHOLD):
                 continue
             curve = self._curve(segment)
-            t, projected, distance = nearest_point_on_bezier(point, curve)
+            lanes = self.network.road_types[segment.road_type].lanes
+            low = min(lane.offset - lane.width / 2 for lane in lanes)
+            high = max(lane.offset + lane.width / 2 for lane in lanes)
+            t, projected, distance = (nearest_road_point(point, curve, low, high) if threshold > 0 else
+                                      nearest_point_on_bezier(point, curve))
             if distance <= threshold and (best is None or distance < best[0]):
                 best = distance, segment, t, projected
         segment_distance = best[0] if best else math.inf
@@ -252,6 +259,11 @@ class Editor:
             return SnapResult(node.point, "node", node_id=node.id)
         if best and segment_distance <= threshold:
             _, segment, t, projected = best
+            endpoint_id = min((segment.start_node, segment.end_node),
+                              key=lambda key: math.dist(self.network.nodes[key].point, projected))
+            endpoint = self.network.nodes[endpoint_id]
+            if math.dist(endpoint.point, projected) < config.MIN_SEGMENT_LENGTH:
+                return SnapResult(endpoint.point, "node", node_id=endpoint.id)
             return SnapResult(projected, "segment", segment_id=segment.id, t=t)
         return SnapResult((float(point[0]), float(point[1])), "free")
 

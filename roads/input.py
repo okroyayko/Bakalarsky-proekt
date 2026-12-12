@@ -10,6 +10,7 @@ from roads.commands import NetworkSnapshotCommand
 from roads.editor import Editor
 from roads.model import DRIVING_LANE_KINDS, Lane, Network, RoadType, SignalPlan
 from roads.render import crosswalk_items, junction_items, preview_item, road_items, road_node_items
+from roads.geometry import sample_bezier
 
 
 def create_editor(base_network_file: str, items: list[dict[str, Any]] | None = None) -> Editor:
@@ -175,6 +176,49 @@ def import_road_items(editor: Editor, items: list[dict[str, Any]]) -> None:
             end_snap = editor.snap(end)
             end_node = editor._materialize(end_snap, 0.0)
             nodes[start_key], nodes[end_key] = start_node.id, end_node.id
+            if not is_roundabout and not item.get("slipLane"):
+                # Legacy maps often contain a new road drawn exactly over a
+                # base road. Reuse that chain instead of creating parallel
+                # duplicate edges and a false five-arm junction at its end.
+                from roads.geometry import project_to_line
+
+                aligned = {}
+                for existing in editor.network.segments.values():
+                    if existing.role != "road":
+                        continue
+                    if all(project_to_line(point, start_node.point, end_node.point)[2] < .02
+                           for point in sample_bezier(editor.curve_for(existing), 8)):
+                        aligned.setdefault(existing.start_node, []).append((existing.end_node, existing))
+                        aligned.setdefault(existing.end_node, []).append((existing.start_node, existing))
+                pending, visited = [(start_node.id, [])], {start_node.id}
+                reused = None
+                while pending:
+                    current, chain = pending.pop()
+                    if current == end_node.id:
+                        reused = chain
+                        break
+                    for target, existing in aligned.get(current, []):
+                        if target not in visited:
+                            visited.add(target)
+                            pending.append((target, chain + [existing]))
+                if reused:
+                    for existing in reused:
+                        a = editor.network.nodes[existing.start_node].point
+                        b = editor.network.nodes[existing.end_node].point
+                        same_direction = ((b[0] - a[0]) * (end[0] - start[0])
+                                          + (b[1] - a[1]) * (end[1] - start[1])) >= 0
+                        matched_type = road_type
+                        if not same_direction:
+                            matched_type = RoadType.from_lane_counts(backward, forward, sidewalk_width=sidewalk,
+                                speed_limit=speed, forward_outer_kind=backward_outer,
+                                backward_outer_kind=forward_outer)
+                            editor.network.road_types[matched_type.id] = matched_type
+                        existing.road_type = matched_type.id
+                        for flag, endpoint_id in (("crosswalkStart", start_node.id), ("crosswalkEnd", end_node.id)):
+                            if flag in item and endpoint_id in (existing.start_node, existing.end_node):
+                                editor.network.set_crosswalk(existing.id, existing.start_node == endpoint_id, item[flag])
+                        imported_ids.append(existing.id)
+                    continue
             if item.get("slipLane"):
                 for node in (start_node, end_node):
                     if "base" not in node.flags:

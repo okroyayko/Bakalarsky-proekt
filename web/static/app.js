@@ -46,8 +46,8 @@ function animateMapPan(time) {
   let dy = (panKeys.has("down") ? 1 : 0) - (panKeys.has("up") ? 1 : 0);
   const magnitude = Math.hypot(dx, dy) || 1;
   const step = (overviewMode ? 440 : 320) * elapsed / Math.max(0.05, view.scale) / magnitude;
-  view.cx -= dx * step;
-  view.cy += dy * step;
+  view.cx += dx * step;
+  view.cy -= dy * step;
   if (elapsed) staticDirty = true;
   panFrame = requestAnimationFrame(animateMapPan);
 }
@@ -285,7 +285,20 @@ async function postRoadAction(action){const response=await fetch("/api/roads/edi
 const graphOwnedLegacyItems=new Set(["crossing","signal","ped_signal","lane_connection","intersection"]);
 function applyRoadCore(data,persist=true){const previousGraph=roadCoreGraph?JSON.stringify(roadCoreGraph):null;roadCoreSurfaces=data.surfaces||null;roadCorePreview=data.preview||null;roadCoreJunctions=data.junctions||[];roadCoreNodes=data.nodes||[];roadCoreCrossings=data.crossings||[];if(data.start_snap!==undefined)roadStart=data.start_snap?.point||null;if(data.control_point!==undefined)roadControl=data.control_point||null;if(data.network){roadCoreGraph=data.network;localStorage.setItem("road-editor-graph",JSON.stringify(roadCoreGraph));}if(Number.isFinite(data.snap_radius)&&data.snap_radius>0)roadSnapRadius=data.snap_radius;if(Number.isFinite(data.snap_radius_max)&&data.snap_radius_max>=roadSnapRadius)roadSnapMaxRadius=data.snap_radius_max;rebuildSnapIndex();if(!persist)return;const graphChanged=previousGraph!==null&&data.network&&previousGraph!==JSON.stringify(data.network),other=editItems.filter(item=>item.kind!=="road"&&!graphOwnedLegacyItems.has(item.kind));editItems=[...other,...(data.items||[])];const itemChanged=saveEdit();if(graphChanged&&!itemChanged){editorRevision++;networkDirty=true;staticDirty=true;scheduleNetworkApply();}}
 function initializeRoadCore(){roadCoreReady=(async()=>{try{if(!roadCoreSession){roadCoreSession=newRoadEditorSession();localStorage.setItem("road-editor-session",roadCoreSession);}const response=await fetch(`/api/roads/editor?session_id=${encodeURIComponent(roadCoreSession)}`);if(!response.ok)throw Error(`Chyba editora ciest HTTP ${response.status}`);const initial=await response.json();if(initial.created&&roadCoreGraph){const data=await postRoadAction({type:"load_graph",network:roadCoreGraph,items:editItems});applyRoadCore(data);}else if(initial.created&&editItems.length){const data=await postRoadAction({type:"import",items:editItems});applyRoadCore(data);}else applyRoadCore(initial);localStorage.removeItem("road-editor-core");}catch(error){console.error("Road core init failed",error);$("#editStatus").textContent=`Editor ciest sa nepripojil: ${error.message}`;}})();return roadCoreReady;}
-function roadSettings(){let forward=Number($("#editLanes").value),reverse=Number($("#editReverseLanes").value);if(forward+reverse===0){reverse=1;$("#editReverseLanes").value="1";$("#editStatus").textContent="Cesta musí mať aspoň jeden jazdný pruh.";}return{mode:$("#editCurve").value==="curve"?"curve":"straight",lanes_forward:forward,lanes_reverse:reverse,forward_outer_kind:$("#editForwardOuterKind").value,backward_outer_kind:$("#editBackwardOuterKind").value,sidewalk_width:Number($("#editSidewalk").value),speed_limit:Number($("#editSpeed").value)||13.888889,start_elevation:0,elevation:0,structure:"ground"};}
+function roadSettings(){
+ const fields=[$("#editLanes"),$("#editReverseLanes")];
+ const counts=fields.map(field=>{const value=Number(field.value);return Number.isFinite(value)?Math.min(8,Math.max(0,Math.floor(value))):0;});
+ if(counts[0]+counts[1]===0){counts[0]=1;$("#editStatus").textContent="Cesta musí mať aspoň jeden jazdný pruh.";}
+ fields.forEach((field,index)=>field.value=counts[index]);
+ return{mode:$("#editCurve").value==="curve"?"curve":"straight",lanes_forward:counts[0],lanes_reverse:counts[1],forward_outer_kind:$("#editForwardOuterKind").value,backward_outer_kind:$("#editBackwardOuterKind").value,sidewalk_width:Number($("#editSidewalk").value),speed_limit:Number($("#editSpeed").value)||13.888889,start_elevation:0,elevation:0,structure:"ground"};
+}
+function refreshRoadProfile(){
+ const forward=Number($("#editLanes").value),reverse=Number($("#editReverseLanes").value);
+ $("#roadProfileSummary").textContent=`${forward} v smere kreslenia + ${reverse} v protismere`;
+ const key=forward===1&&reverse===0?"oneway":forward===1&&reverse===1?"both":forward===2&&reverse===2?"two":null;
+ document.querySelectorAll("[data-road-preset]").forEach(button=>button.classList.toggle("selected",button.dataset.roadPreset===key));
+ $("#customRoadProfile").classList.toggle("selected",!key);
+}
 function updateLocalRoadPreview(end){if(!roadStart||!end){roadCorePreview=null;return;}let points;if(!roadControl)points=[roadStart,end];else{const p0=roadStart,p3=end,p1=[p0[0]+(roadControl[0]-p0[0])*2/3,p0[1]+(roadControl[1]-p0[1])*2/3],p2=[p3[0]+(roadControl[0]-p3[0])*2/3,p3[1]+(roadControl[1]-p3[1])*2/3];points=Array.from({length:25},(_,i)=>{const t=i/24,u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];});}const length=Math.hypot(end[0]-roadStart[0],end[1]-roadStart[1]),valid=length>=4;roadCorePreview={points,color:valid?"#16a34a":"#dc2626",valid,message:valid?"":"Cesta musí mať dĺžku aspoň 4 m."};}
 function sendRoadAction(action){roadCoreQueue=roadCoreQueue.then(async()=>{await roadCoreReady;if(!roadCoreSession)throw Error("Relácia editora ciest nie je pripravená");let data=await postRoadAction(action);if(data.session_created&&action.type!=="import"){await postRoadAction({type:"import",items:editItems});data=await postRoadAction(action);}const persist=action.type!=="move"&&!(action.type==="click"&&!data.event?.committed);applyRoadCore(data,persist);return data;}).catch(error=>{$("#editStatus").textContent=`Editor ciest: ${error.message}`;console.error(error);return null;});return roadCoreQueue;}
 function rebuildRoadCore(){return sendRoadAction({type:"import",items:editItems});}
@@ -303,7 +316,18 @@ function initEditor(){
  $("#editToggle").onclick=()=>{if(!editMode)setOverviewMode(false);editMode=!editMode;$("#roadEditor").classList.toggle("open",editMode);$("#editToggle").classList.toggle("editor-open",editMode);$("#editToggle").textContent=editMode?"Zavrieť editor":"✎ Editor";canvas.style.cursor=editMode&&!overviewMode?"crosshair":"grab";if(!editMode){editPending=null;editControl=null;cancelPendingRoad();canvas.focus({preventScroll:true});}};
  $("#editExit").onclick=closeEditor;
  document.querySelectorAll("[data-tool]").forEach(button=>button.onclick=()=>{selectedLaneStart=null;document.querySelectorAll("[data-tool]").forEach(item=>item.classList.toggle("selected",item===button));$("#editKind").value=button.dataset.tool;$("#editKind").dispatchEvent(new Event("change"));});
- document.querySelectorAll("[data-road-preset]").forEach(button=>button.onclick=()=>{const presets={two:[2,2,2.5,"car","car"],four:[4,4,3,"car","car"],eight:[8,8,3,"car","car"],oneway:[2,0,2.5,"car","car"],avenue:[2,1,4,"car","car"],busway:[2,2,3,"bus","bus"]},[forward,reverse,walk,forwardKind,backwardKind]=presets[button.dataset.roadPreset];$("#editLanes").value=forward;$("#editReverseLanes").value=reverse;$("#editSidewalk").value=walk;$("#editForwardOuterKind").value=forwardKind;$("#editBackwardOuterKind").value=backwardKind;$("#editKind").value="road";document.querySelectorAll("[data-tool]").forEach(item=>item.classList.toggle("selected",item.dataset.tool==="road"));$("#editStatus").textContent=`Profil cesty: ${forward}+${reverse} pruhy, chodník ${walk} m.`;});
+ document.querySelectorAll("[data-road-preset]").forEach(button=>button.onclick=()=>{
+  const presets={oneway:[1,0],both:[1,1],two:[2,2]},[forward,reverse]=presets[button.dataset.roadPreset];
+  $("#editLanes").value=forward;$("#editReverseLanes").value=reverse;$("#editSidewalk").value="2.5";
+  $("#editForwardOuterKind").value="car";$("#editBackwardOuterKind").value="car";
+  document.querySelector('[data-tool="road"]').click();refreshRoadProfile();
+ });
+ $("#customRoadProfile").onclick=()=>{$("#editLanes").focus();$("#editLanes").select();};
+ for(const field of [$("#editLanes"),$("#editReverseLanes")]){
+  field.oninput=()=>{refreshRoadProfile();if(roadStart)updateLocalRoadPreview(editHover);};
+  field.onchange=()=>{const value=Number(field.value);field.value=Number.isFinite(value)?Math.min(8,Math.max(0,Math.floor(value))):0;refreshRoadProfile();};
+ }
+ refreshRoadProfile();
  $("#applyNodeType").onclick=async()=>{if(!selectedRoadNode){$("#editStatus").textContent="Najprv klikni na uzol križovatky.";return;}const data=await sendRoadAction({type:"set_node_type",node_id:selectedRoadNode,node_type:$("#nodeType").value});if(data?.changed)$("#editStatus").textContent="Pravidlo križovatky uložené v grafe.";};
  $("#applySignalPlan").onclick=async()=>{if(!selectedRoadNode||$("#nodeType").value!=="traffic_light"){$("#editStatus").textContent="Najprv vyber uzol so semaforom.";return;}try{const phases=[],durations=[];for(const line of $("#signalPlan").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){const parts=line.split("|");if(parts.length!==2)throw Error("Použi tvar: sekundy | spojenie, spojenie");const duration=Number(parts[0].trim()),keys=parts[1].split(",").map(x=>x.trim()).filter(Boolean);if(!(duration>0)||!keys.length)throw Error("Každá fáza potrebuje kladný čas a aspoň jedno zelené spojenie.");durations.push(duration);phases.push(keys);}if(!phases.length)throw Error("Pridaj aspoň jednu fázu.");const data=await sendRoadAction({type:"set_signal_plan",node_id:selectedRoadNode,phases,durations});if(data?.changed)$("#editStatus").textContent="Program semafora uložený do cestného grafu.";}catch(error){$("#editStatus").textContent=error.message;}};
  $("#editUndo").onclick=async()=>{if(!editorUndoStack.length)return;editorRedoStack.push(JSON.stringify(editItems));editItems=JSON.parse(editorUndoStack.pop());replayingEditHistory=true;saveEdit();replayingEditHistory=false;await rebuildRoadCore();};
@@ -331,16 +355,27 @@ function initEditor(){
 }
 function worldCenter(){return net?.center||[0,0];}
 function screenToWorld(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left-r.width/2)/view.scale+view.cx,view.cy-(e.clientY-r.top-r.height/2)/view.scale];}
-function addSnapLine(cells,line){for(let i=0;i<line.length-1;i++){const a=line[i],b=line[i+1];if(!a||!b)continue;const segment={a,b},minX=Math.floor(Math.min(a[0],b[0])/snapBucketSize),maxX=Math.floor(Math.max(a[0],b[0])/snapBucketSize),minY=Math.floor(Math.min(a[1],b[1])/snapBucketSize),maxY=Math.floor(Math.max(a[1],b[1])/snapBucketSize);for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){const key=`${x},${y}`,bucket=cells.get(key)||[];bucket.push(segment);cells.set(key,bucket);}}}
+function addSnapLine(cells,line,reference=line,halfWidth=0){for(let i=0;i<line.length-1;i++){const a=line[i],b=line[i+1];if(!a||!b)continue;const segment={a,b,refA:reference[i],refB:reference[i+1],startReference:reference[0],endReference:reference.at(-1),halfWidth},minX=Math.floor(Math.min(a[0],b[0])/snapBucketSize),maxX=Math.floor(Math.max(a[0],b[0])/snapBucketSize),minY=Math.floor(Math.min(a[1],b[1])/snapBucketSize),maxY=Math.floor(Math.max(a[1],b[1])/snapBucketSize);for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){const key=`${x},${y}`,bucket=cells.get(key)||[];bucket.push(segment);cells.set(key,bucket);}}}
 function addSnapNode(cells,point){const x=Math.floor(point[0]/snapBucketSize),y=Math.floor(point[1]/snapBucketSize),key=`${x},${y}`,bucket=cells.get(key)||[];bucket.push(point);cells.set(key,bucket);}
-function rebuildSnapIndex(){editorSnapCells=new Map();editorSnapNodeCells=new Map();const graph=roadCoreGraph,nodes=new Map((graph?.nodes||[]).map(node=>[node.id,node]));if(graph?.segments?.length){for(const node of nodes.values())addSnapNode(editorSnapNodeCells,[node.x,node.y]);for(const segment of graph.segments){const start=nodes.get(segment.start_node),end=nodes.get(segment.end_node);if(!start||!end)continue;const d0=segment.start_direction||[0,0],d1=segment.end_direction||[0,0],p0=[start.x,start.y],p1=[start.x+d0[0],start.y+d0[1]],p2=[end.x-d1[0],end.y-d1[1]],p3=[end.x,end.y],estimate=Math.hypot(p3[0]-p0[0],p3[1]-p0[1])+Math.hypot(d0[0],d0[1])+Math.hypot(d1[0],d1[1]),count=Math.max(8,Math.min(96,Math.ceil(estimate/8))),points=Array.from({length:count+1},(_,i)=>{const t=i/count,u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];});addSnapLine(editorSnapCells,points);}return;}for(const item of editItems)if(item.kind==="road"||item.kind==="rail")addSnapLine(editorSnapCells,item.points||[]);}
+function rebuildSnapIndex(){editorSnapCells=new Map();editorSnapNodeCells=new Map();const graph=roadCoreGraph,nodes=new Map((graph?.nodes||[]).map(node=>[node.id,node])),types=new Map((graph?.road_types||[]).map(road=>[road.id,road]));if(graph?.segments?.length){for(const node of nodes.values())addSnapNode(editorSnapNodeCells,[node.x,node.y]);for(const segment of graph.segments){const start=nodes.get(segment.start_node),end=nodes.get(segment.end_node);if(!start||!end)continue;const d0=segment.start_direction||[0,0],d1=segment.end_direction||[0,0],p0=[start.x,start.y],p1=[start.x+d0[0],start.y+d0[1]],p2=[end.x-d1[0],end.y-d1[1]],p3=[end.x,end.y],estimate=Math.hypot(p3[0]-p0[0],p3[1]-p0[1])+Math.hypot(d0[0],d0[1])+Math.hypot(d1[0],d1[1]),count=Math.max(8,Math.min(96,Math.ceil(estimate/8))),points=Array.from({length:count+1},(_,i)=>{const t=i/count,u=1-t;return[u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1]];});const lanes=types.get(segment.road_type)?.lanes||[],low=Math.min(...lanes.map(lane=>lane.offset-lane.width/2)),high=Math.max(...lanes.map(lane=>lane.offset+lane.width/2));
+if(lanes.length)addSnapLine(editorSnapCells,offsetRoadPath(points,(low+high)/2),points,(high-low)/2);else addSnapLine(editorSnapCells,points);}return;}for(const item of editItems)if(item.kind==="road"||item.kind==="rail")addSnapLine(editorSnapCells,item.points||[]);}
 function rebuildBaseSnapIndex(){baseSnapCells=new Map();if(roadCoreGraph?.segments?.length){rebuildSnapIndex();return;}const byEdge=new Map();for(const lane of net?.lanes||[]){if(lane.kind!=="road"||lane.internal)continue;const rows=byEdge.get(lane.edge)||[];rows.push(lane.shape||[]);byEdge.set(lane.edge,rows);}for(const shapes of byEdge.values()){const length=Math.min(...shapes.map(shape=>shape.length));if(length<2)continue;const centerline=Array.from({length},(_,i)=>[shapes.reduce((sum,shape)=>sum+shape[i][0],0)/shapes.length,shapes.reduce((sum,shape)=>sum+shape[i][1],0)/shapes.length]);addSnapLine(baseSnapCells,centerline);}}
 function snapRadiusForView(){return Math.min(roadSnapMaxRadius,Math.max(.5,14/Math.max(.05,view.scale)));}
 function snapRoadPoint(p,anchor=roadStart){
  const threshold=snapRadiusForView();let best=[...p],distance=threshold,nodeBest=null,nodeDistance=threshold;
  const cellX=Math.floor(p[0]/snapBucketSize),cellY=Math.floor(p[1]/snapBucketSize),radius=Math.ceil(threshold/snapBucketSize)+1,visitedSegments=new Set();
  for(let x=cellX-radius;x<=cellX+radius;x++)for(let y=cellY-radius;y<=cellY+radius;y++){
-  for(const segment of editorSnapCells.get(`${x},${y}`)||[]){if(visitedSegments.has(segment))continue;visitedSegments.add(segment);const{a,b}=segment,dx=b[0]-a[0],dy=b[1]-a[1],length2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/length2)),point=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(p[0]-point[0],p[1]-point[1]);if(d<distance){best=point;distance=d;}}
+  for(const segment of editorSnapCells.get(`${x},${y}`)||[]){
+   if(visitedSegments.has(segment))continue;visitedSegments.add(segment);
+   const {a,b}=segment,dx=b[0]-a[0],dy=b[1]-a[1],length2=dx*dx+dy*dy||1;
+   const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/length2)),point=[a[0]+t*dx,a[1]+t*dy];
+   const centerDistance=Math.hypot(p[0]-point[0],p[1]-point[1]),half=segment.halfWidth||0;
+   const d=Math.max(0,centerDistance-half)+Math.min(centerDistance,half)*.001;
+   if(d<distance){const ra=segment.refA||a,rb=segment.refB||b;best=[ra[0]+t*(rb[0]-ra[0]),ra[1]+t*(rb[1]-ra[1])];
+    const endpoints=[segment.startReference,segment.endReference].filter(Boolean).sort((a,b)=>Math.hypot(best[0]-a[0],best[1]-a[1])-Math.hypot(best[0]-b[0],best[1]-b[1]));
+    if(endpoints[0]&&Math.hypot(best[0]-endpoints[0][0],best[1]-endpoints[0][1])<4)best=endpoints[0];
+    distance=d;}
+  }
   for(const point of editorSnapNodeCells.get(`${x},${y}`)||[]){const d=Math.hypot(p[0]-point[0],p[1]-point[1]);if(d<nodeDistance){nodeBest=point;nodeDistance=d;}}
  }
  if(!editorSnapCells.size)for(const cells of [baseSnapCells])for(let x=cellX-radius;x<=cellX+radius;x++)for(let y=cellY-radius;y<=cellY+radius;y++)for(const segment of cells.get(`${x},${y}`)||[]){const{a,b}=segment,dx=b[0]-a[0],dy=b[1]-a[1],length2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/length2)),point=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(p[0]-point[0],p[1]-point[1]);if(d<distance){best=point;distance=d;}}
@@ -766,6 +801,10 @@ function drawRoadSurfaces(g,surfaces,preview=false){
  for(const junction of surfaces.junctions){polyline(g,junction.sidewalkSurface);g.closePath();g.fillStyle=COLORS.sidewalk;g.fill();}
  for(const road of surfaces.roads)strokeLaneShape(g,road,COLORS.asphalt,road.width);
  for(const junction of surfaces.junctions){polyline(g,junction.surface);g.closePath();g.fillStyle=COLORS.asphalt;g.fill();}
+ for(const island of surfaces.islands||[]){
+  polyline(g,island.curb);g.closePath();g.fillStyle=COLORS.sidewalk;g.fill();
+  polyline(g,island.grass);g.closePath();g.fillStyle=COLORS.grass;g.fill();
+ }
  // Lane markings stop at the same road mouths as the asphalt surfaces.
  for(const road of surfaces.roads){
   const forward=road.lanesForward,reverse=road.lanesReverse;

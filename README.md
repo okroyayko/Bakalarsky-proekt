@@ -50,6 +50,9 @@ python -m pytest -q
 
 ## Webová simulácia
 
+- Kamerou sa pohybuješ klávesmi **W** hore, **S** dole, **A** doľava a **D** doprava (alebo šípkami). Pri písaní do polí sa kamera nehýbe.
+- Základné profily ciest sú **Jednosmerná · 1**, **1 + 1** a **2 + 2**. V poliach **V smere kreslenia** a **V protismere** môžeš napísať vlastný počet 0–8 pruhov pre každý smer; celkovo musí zostať aspoň jeden pruh.
+
 - V editore vyber **Kruhový objazd**, nastav polomer a jeden alebo dva pruhy a klikni na mapu. Na voľnej ploche vznikne samotný kruh bez príjazdov (polomer 8–200 m); kliknutie do stredu existujúcej križovatky ju nahradí kruhom a pripojí pôvodné cesty. Ďalšie príjazdy môžeš dokresliť nástrojom **Cesta**.
 - Vozidlá jazdia po kruhu proti smeru hodín, vjazdy dávajú prednosť a označené priechody majú prednosť pre chodcov. Zmena sa dá vrátiť tlačidlom **Späť**. Samostatná mapa s kruhom funguje aj bez semaforov.
 

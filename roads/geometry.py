@@ -54,6 +54,24 @@ def nearest_point_on_bezier(point: Point, curve: Bezier, count: int = 64) -> tup
     return best
 
 
+def nearest_road_point(point: Point, curve: Bezier, low: float, high: float,
+                       count: int = 64) -> tuple[float, Point, float]:
+    """Hit the visible carriageway, while returning its canonical graph axis."""
+    samples = sample_bezier(curve, count)
+    centerline = polyline_offset(samples, (low + high) / 2)
+    half_width = (high - low) / 2
+    best = None
+    for index, (a, b) in enumerate(zip(centerline, centerline[1:])):
+        local_t, _, distance = project_to_line(point, a, b)
+        # Inside the road, use the centre distance only as a tie breaker.
+        # This lets clicks on an outer/asymmetric lane join the actual graph.
+        score = max(0.0, distance - half_width) + min(distance, half_width) * .001
+        t = (index + local_t) / count
+        if best is None or score < best[2]:
+            best = t, bezier_point(curve, t), score
+    return best
+
+
 def line_intersection(a: Point, b: Point, c: Point, d: Point) -> tuple[float, float, Point] | None:
     rx, ry = b[0] - a[0], b[1] - a[1]
     sx, sy = d[0] - c[0], d[1] - c[1]

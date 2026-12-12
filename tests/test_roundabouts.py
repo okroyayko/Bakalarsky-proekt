@@ -55,6 +55,17 @@ def test_roundabout_radius_is_free_and_never_adds_unrequested_approaches(radius)
     assert all(segment.role == "roundabout" for segment in editor.network.segments.values())
 
 
+def test_tiny_ring_attachment_reuses_a_node_instead_of_making_too_short_arcs():
+    editor = Editor()
+    create_roundabout(editor, (0, 0), 8)
+    angle = math.radians(20)
+    editor.click((8 * math.cos(angle), 8 * math.sin(angle)), snap_radius=.8)
+    result = editor.click((65 * math.cos(angle), 65 * math.sin(angle)), snap_radius=.8)
+    assert result["committed"], result
+    assert len(roundabout_loops(editor.network)) == 1
+    assert sum(len(node.segment_ids) == 3 for node in editor.network.nodes.values()) == 1
+
+
 def test_roundabout_replaces_existing_junction_and_undo_restores_it():
     editor = Editor()
     for start, end in (((-110, 0), (110, 0)), ((0, -110), (0, 110))):
@@ -152,14 +163,14 @@ def test_compiled_roundabout_yields_to_circulating_traffic_and_has_all_exit_rout
             assert route and any(edge.getID() in ring_ids for edge in route)
 
 
-@pytest.mark.parametrize("lanes", [1, 2])
-def test_standalone_roundabout_runs_traffic_without_any_traffic_light(tmp_path, lanes):
+@pytest.mark.parametrize("radius,lanes", [(8, 1), (8, 2), (28, 1), (28, 2)])
+def test_standalone_roundabout_runs_traffic_without_any_traffic_light(tmp_path, radius, lanes):
     from sim.simulation import Simulation
     from sim.sumo_api import tc, traci
 
     editor = Editor()
-    create_roundabout(editor, (0, 0), 28, lanes)
-    attach_arms(editor)
+    create_roundabout(editor, (0, 0), radius, lanes)
+    attach_arms(editor, radius)
     output = export_network(editor.network, tmp_path)
     config = copy.deepcopy(load_config())
     config["network"].update(net_file=output["net"], tls_id=None,

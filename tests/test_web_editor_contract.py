@@ -57,7 +57,7 @@ def test_editor_has_asymmetric_lane_speed_and_bulldoze_controls():
 def test_road_palette_and_graph_inspector_are_wired_to_canvas_tools():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
     markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
-    for preset in ("two", "four", "oneway", "avenue"):
+    for preset in ("oneway", "both", "two"):
         assert f'data-road-preset="{preset}"' in markup
     for tool in ("road", "upgrade", "move_node", "lane_connection", "crossing", "signal", "delete"):
         assert f'data-tool="{tool}"' in markup
@@ -81,9 +81,9 @@ def test_editor_keeps_roads_flat_and_uses_graph_snapping():
     assert 'id="editExit"' in markup
     assert 'Všetky cesty sa vytvárajú na jednej úrovni.' in markup
     assert 'data-tool="road" class="selected"' in markup
-    assert 'data-road-preset="eight">Diaľnica 8 + 8' in markup
-    assert '<option value="8">8</option>' in markup
-    assert 'eight:[8,8,3,"car","car"]' in script
+    assert 'id="editLanes" type="number" min="0" max="8"' in markup
+    assert 'id="editReverseLanes" type="number" min="0" max="8"' in markup
+    assert 'oneway:[1,0],both:[1,1],two:[2,2]' in script
     assert '.edit-toggle.editor-open { left:290px; }' in styles
 
 
@@ -190,13 +190,12 @@ def test_road_builder_has_optional_grid_and_circle_guides():
     assert 'const gridEnabled=editMode&&["road","slip_lane"].includes($("#editKind").value)&&$("#roadGridSnap")?.checked' in script
     assert 'Math.round(p[0]/size)*size,Math.round(p[1]/size)*size' in script
     assert 'ctx.arc(center[0],center[1],radius,0,Math.PI*2)' in script
-    assert 'style.css?v=15' in markup and 'app.js?v=50' in markup
+    assert 'style.css?v=15' in markup and 'app.js?v=51' in markup
 
 
 def test_bus_and_bicycle_road_profiles_are_exclusive_and_visually_marked():
     script = (ROOT / "web/static/app.js").read_text(encoding="utf-8")
     markup = (ROOT / "web/static/index.html").read_text(encoding="utf-8")
-    assert 'data-road-preset="busway"' in markup
     assert 'id="editForwardOuterKind"' in markup and 'id="editBackwardOuterKind"' in markup
     assert 'forward_outer_kind:$("#editForwardOuterKind").value' in script
     assert 'backward_outer_kind:$("#editBackwardOuterKind").value' in script

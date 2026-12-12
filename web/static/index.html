@@ -27,7 +27,12 @@
     <div class="road-editor" id="roadEditor">
       <div class="editor-heading"><strong>Stavba ciest</strong><small>Vyber profil a klikni na mapu.</small></div>
       <div class="road-guides"><label><input id="roadGridSnap" type="checkbox"><span>Mriežka</span><select id="roadGridSize" aria-label="Veľkosť mriežky"><option value="8">8 m</option><option value="16" selected>16 m</option><option value="32">32 m</option></select></label><label><input id="roadCircleGuide" type="checkbox"><span>Kruhová pomôcka</span></label></div>
-      <div class="tool-group"><b>Profil</b><div class="tool-grid profile-grid"><button data-road-preset="oneway">Jednosmerná</button><button data-road-preset="two">2 + 2 pruhy</button><button data-road-preset="four">4 + 4 pruhy</button><button data-road-preset="eight">Diaľnica 8 + 8</button><button data-road-preset="avenue">Alej 2 + 1</button><button data-road-preset="busway">Bus pruhy 2 + 2</button></div></div>
+      <div class="tool-group"><b>Profil</b><div class="tool-grid profile-grid"><button data-road-preset="oneway">Jednosmerná · 1</button><button data-road-preset="both">1 + 1 pruhy</button><button data-road-preset="two">2 + 2 pruhy</button><button id="customRoadProfile">Vlastné pruhy</button></div></div>
+      <div id="laneCounts" class="tool-grid">
+        <label>V smere kreslenia<input id="editLanes" type="number" min="0" max="8" step="1" value="1" aria-label="Počet pruhov v smere kreslenia"></label>
+        <label>V protismere<input id="editReverseLanes" type="number" min="0" max="8" step="1" value="0" aria-label="Počet pruhov v protismere"></label>
+      </div>
+      <small id="roadProfileSummary">1 pruh v smere kreslenia · jednosmerná</small>
       <div class="tool-group"><b>Nástroj</b><div class="tool-grid"><button data-tool="road" class="selected">＋ Cesta</button><button data-tool="slip_lane">Zjazd doprava</button><button data-tool="roundabout">⟳ Kruhový objazd</button><button data-tool="upgrade">Upraviť cestu</button><button data-tool="move_node">Posunúť uzol</button></div></div>
       <div id="roundaboutOptions" hidden>
         <label>Polomer kruhu (m)<input id="roundaboutRadius" type="number" min="8" max="200" step="1" value="28"><input id="roundaboutSize" type="range" min="8" max="200" step="1" value="28" aria-label="Veľkosť kruhu"></label>
@@ -35,8 +40,6 @@
         <small>Vznikne samotný kruh. Cesty pripoj nástrojom Cesta kdekoľvek po obvode. Existujúce príjazdy sa pri nahradení križovatky zachovajú.</small>
       </div>
       <details class="editor-advanced"><summary>Pruhy, chodníky a oblúky</summary>
-        <label>Pruhy v smere kreslenia<select id="editLanes"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
-        <label>Pruhy v protismere<select id="editReverseLanes"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
         <label>Krajný pruh v smere kreslenia<select id="editForwardOuterKind"><option value="car">Bežný</option><option value="bus">Autobusový</option><option value="bicycle">Cyklistický</option></select></label>
         <label>Krajný pruh v protismere<select id="editBackwardOuterKind"><option value="car">Bežný</option><option value="bus">Autobusový</option><option value="bicycle">Cyklistický</option></select></label>
         <label>Rýchlosť<select id="editSpeed"><option value="8.333333">30 km/h</option><option value="13.888889" selected>50 km/h</option><option value="19.444444">70 km/h</option><option value="25">90 km/h</option></select></label>
@@ -147,6 +150,6 @@
   </div>
 </main>
 
-<script src="/static/app.js?v=50"></script>
+<script src="/static/app.js?v=51"></script>
 </body>
 </html>
